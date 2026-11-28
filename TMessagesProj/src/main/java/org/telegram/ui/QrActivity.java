@@ -166,6 +166,7 @@ public class QrActivity extends BaseFragment {
     private ValueAnimator patternIntensityAnimator;
 
     private View backgroundView;
+    private AiqiyiQrTopBarView topBarView;
     private FrameLayout themeLayout;
     private BackupImageView avatarImageView;
     private QrView qrView;
@@ -436,7 +437,7 @@ public class QrActivity extends BaseFragment {
         rootLayout.addView(themeLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
         // 爱琦艺：顶部液态玻璃条——左侧关闭圆钮 + 右侧「扫描二维码」胶囊，接替原来的裸图标返回键
-        final AiqiyiQrTopBarView topBarView = new AiqiyiQrTopBarView(context, new AiqiyiQrTopBarView.Listener() {
+        topBarView = new AiqiyiQrTopBarView(context, new AiqiyiQrTopBarView.Listener() {
             @Override
             public void onTopBarClose() {
                 finishFragment();
@@ -455,6 +456,20 @@ public class QrActivity extends BaseFragment {
             }
         });
         topBarView.setLightScene(!isCurrentThemeDark);
+        // 顶栏真实模糊：把背景那一截重画进顶栏自己的 RenderNode 再做 RenderEffect 模糊
+        topBarView.setBackdrop(new AiqiyiQrTopBarView.Backdrop() {
+            @Override
+            public void drawBackdrop(Canvas canvas, int w, int h) {
+                if (backgroundView != null && backgroundView.getVisibility() == View.VISIBLE) {
+                    backgroundView.draw(canvas);
+                }
+            }
+        });
+        topBarView.postDelayed(() -> {
+            if (topBarView != null) {
+                topBarView.invalidateBlur();
+            }
+        }, 400);
         rootLayout.addView(topBarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), Gravity.TOP));
         closeImageView.setVisibility(View.GONE);
 
@@ -781,6 +796,9 @@ public class QrActivity extends BaseFragment {
             }
             prevMotionDrawable = null;
             backgroundView.invalidate();
+            if (topBarView != null) {
+                topBarView.invalidateBlur();
+            }
         }
 
         Theme.ThemeInfo currentThemeInfo = isCurrentThemeDark ? Theme.getCurrentNightTheme() : Theme.getCurrentTheme();
