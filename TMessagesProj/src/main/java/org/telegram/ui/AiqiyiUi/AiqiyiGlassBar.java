@@ -189,7 +189,7 @@ public class AiqiyiGlassBar extends View implements AiqiyiQrTopBar.GlassBackdrop
             final Paint.FontMetrics fm = titlePaint.getFontMetrics();
             final float y = backRect.centerY() - (fm.ascent + fm.descent) / 2f;
             float maxW = getWidth() - AndroidUtilities.dp(29 + 23) * 2;
-            final CharSequence text = titlePaint.breakText(title, true, maxW, null) < title.length()
+            final CharSequence text = titlePaint.breakText(title.toString(), true, maxW, null) < title.length()
                     ? android.text.TextUtils.ellipsize(title, titlePaint, maxW, android.text.TextUtils.TruncateAt.END)
                     : title;
             canvas.drawText(text, 0, text.length(), getWidth() / 2f, y, titlePaint);
