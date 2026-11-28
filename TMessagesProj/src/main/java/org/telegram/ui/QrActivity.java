@@ -104,6 +104,8 @@ import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ChatThemeBottomSheet;
 import org.telegram.ui.QrShare.AiqiyiGlassDrawable;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.QrShare.AiqiyiQrTopBarView;
 import org.telegram.ui.QrShare.QrGlass;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.Easings;
@@ -432,6 +434,29 @@ public class QrActivity extends BaseFragment {
             });
         }
         rootLayout.addView(themeLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+
+        // 爱琦艺：顶部液态玻璃条——左侧关闭圆钮 + 右侧「扫描二维码」胶囊，接替原来的裸图标返回键
+        final AiqiyiQrTopBarView topBarView = new AiqiyiQrTopBarView(context, new AiqiyiQrTopBarView.Listener() {
+            @Override
+            public void onTopBarClose() {
+                finishFragment();
+            }
+
+            @Override
+            public void onTopBarScan() {
+                if (getParentActivity() == null) {
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 23 && getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                    getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, ActionIntroActivity.CAMERA_PERMISSION_REQUEST_CODE);
+                    return;
+                }
+                openCameraScanActivity(QrActivity.this);
+            }
+        });
+        topBarView.setLightScene(!isCurrentThemeDark);
+        rootLayout.addView(topBarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight(), Gravity.TOP));
+        closeImageView.setVisibility(View.GONE);
 
         currMotionDrawable.setIndeterminateAnimation(true);
 
@@ -1476,7 +1501,7 @@ public class QrActivity extends BaseFragment {
                     if (isPortrait) {
                         recyclerView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 104, Gravity.START, 0, 44, 0, 0));
                         recyclerView.setPadding(recyclerPadding, 0, recyclerPadding, 0);
-                        if (scanButtonWrap != null) {
+                        if (scanButtonWrap != null && scanButtonWrap.getVisibility() == View.VISIBLE) {
                             shareButton.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.START, 16, 162, 16, 8 + 48 + 16));
                             scanButtonWrap.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.START | Gravity.BOTTOM, 16, 162, 16, 16));
                         } else {
@@ -1484,7 +1509,7 @@ public class QrActivity extends BaseFragment {
                         }
                     } else {
                         recyclerView.setPadding(recyclerPadding, recyclerPadding / 2, recyclerPadding, recyclerPadding);
-                        if (scanButtonWrap != null) {
+                        if (scanButtonWrap != null && scanButtonWrap.getVisibility() == View.VISIBLE) {
                             recyclerView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 44, 0, 8 + 48 + 80));
                             shareButton.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM, 16, 0, 16, 8 + 48 + 16));
                             scanButtonWrap.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM, 16, 0, 16, 16));
@@ -1651,6 +1676,8 @@ public class QrActivity extends BaseFragment {
                 scanButtonWrap.addView(scanButton);
 
                 rootLayout.addView(scanButtonWrap);
+                // 爱琦艺：扫描已上移到顶部玻璃条，底部不再保留第二枚
+                scanButtonWrap.setVisibility(View.GONE);
             } else {
                 scanButtonWrap = null;
                 scanButtonIcon = null;
