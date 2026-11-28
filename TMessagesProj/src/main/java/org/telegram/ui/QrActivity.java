@@ -103,6 +103,8 @@ import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.ChatThemeBottomSheet;
+import org.telegram.ui.QrShare.AiqiyiGlassDrawable;
+import org.telegram.ui.QrShare.QrGlass;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.Easings;
 import org.telegram.ui.Components.FlickerLoadingView;
@@ -386,9 +388,10 @@ public class QrActivity extends BaseFragment {
 
         closeImageView = new ImageView(context);
         closeImageView.setContentDescription(getString(R.string.AccDescrGoBack));
-        closeImageView.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(34), 0x28000000, 0x28ffffff));
-        BackDrawable backDrawable = new BackDrawable(false);
-        backDrawable.setShowStick(!CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
+            closeImageView.setBackground(new AiqiyiGlassDrawable(17, isCurrentThemeDark ? 0x3DFFFFFF : 0x5CFFFFFF, !isCurrentThemeDark, QrGlass.RIM_BIG));
+            BackDrawable backDrawable = new BackDrawable(false);
+            backDrawable.setShowStick(!CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
+            backDrawable.setColor(isCurrentThemeDark ? 0xFFFFFFFF : 0xFF000000);
         closeImageView.setImageDrawable(backDrawable);
         closeImageView.setScaleType(ImageView.ScaleType.CENTER);
         closeImageView.setOnClickListener(v -> finishFragment());
@@ -1514,13 +1517,19 @@ public class QrActivity extends BaseFragment {
                 @Override
                 protected void dispatchDraw(@NonNull Canvas canvas) {
                     if (prevIsPortrait) {
-                        backgroundDrawable.setBounds(-backgroundPadding.left, -backgroundPadding.top, getWidth() + backgroundPadding.right, getHeight() + backgroundPadding.bottom);
-                        backgroundDrawable.draw(canvas);
+                        drawGlassPanel(canvas, getWidth(), getHeight() + dp(18), dp(18));
                     } else {
-                        AndroidUtilities.rectTmp.set(0, 0, getWidth() + dp(14), getHeight());
-                        canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(14), dp(14), backgroundPaint);
+                        drawGlassPanel(canvas, getWidth() + dp(14), getHeight(), dp(14));
                     }
                     super.dispatchDraw(canvas);
+                }
+
+                private void drawGlassPanel(Canvas canvas, int w, int h, int radius) {
+                    AndroidUtilities.rectTmp.set(0, 0, w, h);
+                    backgroundPaint.setColor(isCurrentThemeDark ? 0xC4141518 : 0xC4FFFFFF);
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, backgroundPaint);
+                    QrGlass.drawSheenRound(canvas, AndroidUtilities.rectTmp, radius, !isCurrentThemeDark, 0.85f);
+                    QrGlass.drawRim(canvas, AndroidUtilities.rectTmp, radius, QrGlass.RIM_BIG, 1f);
                 }
 
                 @Override
@@ -1606,13 +1615,13 @@ public class QrActivity extends BaseFragment {
             rootLayout.addView(bottomShadow);
 
             shareButton = new TextView(context);
-            shareButton.setBackground(Theme.AdaptiveRipple.filledRect(fragment.getThemedColor(Theme.key_featuredStickers_addButton), 24));
+            shareButton.setBackground(new AiqiyiGlassDrawable(24, isCurrentThemeDark ? 0x2EFFFFFF : 0x4DFFFFFF, !isCurrentThemeDark, QrGlass.RIM_BIG));
             shareButton.setEllipsize(TextUtils.TruncateAt.END);
             shareButton.setGravity(Gravity.CENTER);
             shareButton.setLines(1);
             shareButton.setSingleLine(true);
             shareButton.setText(getString(R.string.ShareQrCode));
-            shareButton.setTextColor(fragment.getThemedColor(Theme.key_featuredStickers_buttonText));
+            shareButton.setTextColor(fragment.getThemedColor(Theme.key_featuredStickers_addButton));
             shareButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             shareButton.setTypeface(AndroidUtilities.bold());
             rootLayout.addView(shareButton);
@@ -1620,7 +1629,7 @@ public class QrActivity extends BaseFragment {
 
             if (UserConfig.getInstance(currentAccount).getClientUserId() == userId) {
                 scanButtonWrap = new LinearLayout(context);
-                scanButtonWrap.setBackground(Theme.AdaptiveRipple.createRect(ColorUtils.setAlphaComponent(Theme.AdaptiveRipple.calcRippleColor(fragment.getThemedColor(Theme.key_featuredStickers_addButton)), 25), 24f));
+                scanButtonWrap.setBackground(new AiqiyiGlassDrawable(24, isCurrentThemeDark ? 0x26FFFFFF : 0x40FFFFFF, !isCurrentThemeDark, QrGlass.RIM_BIG));
                 scanButtonWrap.setOrientation(LinearLayout.HORIZONTAL);
                 scanButtonWrap.setGravity(Gravity.CENTER);
 
