@@ -82,8 +82,13 @@ public class DataUsage2Activity extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setTitle(LocaleController.getString(R.string.NetworkUsage));
-        actionBar.setBackgroundColor(getThemedColor(Theme.key_actionBarActionModeDefault));
+        // 爱琦艺新 UI：顶栏改 overlay + 透明，玻璃交给 AiqiyiGlassBar 自己画
+        actionBar.setTitle(null);
+        actionBar.setAddToContainer(false);
+        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        actionBar.setBackground(null);
+        actionBar.setCastShadows(false);
+        actionBar.setBackButtonDrawable(null);
         actionBar.setTitleColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         actionBar.setItemsColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), false);
         actionBar.setItemsBackgroundColor(getThemedColor(Theme.key_listSelector), false);
@@ -119,9 +124,15 @@ public class DataUsage2Activity extends BaseFragment {
 
         tabsView = pager.createTabsView(true, 8);
         tabsView.setBackgroundColor(getThemedColor(Theme.key_actionBarActionModeDefault));
-        frameLayout.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.FILL_HORIZONTAL));
-
-        frameLayout.addView(pager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48, 0, 0));
+        // 爱琦艺新 UI：内容整体下移出顶栏高度，顶栏是 overlay 玻璃条
+        final int aiqiyiBarHeight = org.telegram.messenger.AndroidUtilities.statusBarHeight
+                + org.telegram.ui.ActionBar.ActionBar.getCurrentActionBarHeight();
+        frameLayout.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, aiqiyiBarHeight, 0, 0));
+        frameLayout.addView(pager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 48 + aiqiyiBarHeight, 0, 0));
+        final org.telegram.ui.AiqiyiUi.AiqiyiGlassBar aiqiyiGlassBar = new org.telegram.ui.AiqiyiUi.AiqiyiGlassBar(
+                context, LocaleController.getString(R.string.NetworkUsage), this::finishFragment);
+        aiqiyiGlassBar.setLightScene(!Theme.isCurrentThemeDark());
+        frameLayout.addView(aiqiyiGlassBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, aiqiyiBarHeight, Gravity.TOP));
 
         return fragmentView = frameLayout;
     }
