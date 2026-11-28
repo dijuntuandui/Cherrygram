@@ -50,7 +50,7 @@ public class AiqiyiQrTopBar {
     private final RectF closeRect = new RectF();
     private final RectF scanRect = new RectF();
 
-    private final Drawable icClose;
+    private final BackDrawable icClose;
     private final Drawable icScan;
     private final Paint scanText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
