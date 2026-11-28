@@ -44,6 +44,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.QrShare.AiqiyiQrShareFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.DialogCell;
@@ -75,12 +76,14 @@ public class LinkActionView extends LinearLayout {
     private boolean canEdit = true;
     private final boolean isChannel;
     private final float[] point = new float[2];
+    private final BottomSheet bottomSheet;
 
     public LinkActionView(Context context, BaseFragment fragment, BottomSheet bottomSheet, long chatId, boolean permanent, boolean isChannel) {
         super(context);
         this.fragment = fragment;
         this.permanent = permanent;
         this.isChannel = isChannel;
+        this.bottomSheet = bottomSheet;
 
         setOrientation(VERTICAL);
         frameLayout = new FrameLayout(context);
@@ -390,18 +393,46 @@ public class LinkActionView extends LinearLayout {
     }
 
     private void showQrCode() {
-        final boolean direct = link != null && link.endsWith("?direct");
-        qrCodeBottomSheet = new QRCodeBottomSheet(getContext(), LocaleController.getString(R.string.InviteByQRCode), link, qrText == null ? (isChannel ? LocaleController.getString(direct ? R.string.QRCodeLinkHelpChannelDirect : R.string.QRCodeLinkHelpChannel) : LocaleController.getString(R.string.QRCodeLinkHelpGroup)) : qrText, false) {
-            @Override
-            public void dismiss() {
-                super.dismiss();
-                qrCodeBottomSheet = null;
-            }
-        };
-        qrCodeBottomSheet.setCenterAnimation(R.raw.qr_code_logo);
-        qrCodeBottomSheet.show();
         if (actionBarPopupWindow != null) {
             actionBarPopupWindow.dismiss();
+        }
+        if (link == null || fragment == null) {
+            return;
+        }
+        final boolean direct = link.endsWith("?direct");
+        final String help = qrText == null
+                ? (isChannel
+                    ? LocaleController.getString(direct ? R.string.QRCodeLinkHelpChannelDirect : R.string.QRCodeLinkHelpChannel)
+                    : LocaleController.getString(R.string.QRCodeLinkHelpGroup))
+                : qrText;
+        // 从 https://t.me/xxx 里取 @xxx 作为二维码下方的说明
+        String caption = null;
+        try {
+            final String marker = "t.me/";
+            final int idx = link.indexOf(marker);
+            if (idx >= 0) {
+                String name = link.substring(idx + marker.length());
+                final int qm = name.indexOf('?');
+                if (qm > 0) {
+                    name = name.substring(0, qm);
+                }
+                final int slash = name.indexOf('/');
+                if (slash > 0) {
+                    name = name.substring(0, slash);
+                }
+                if (name.length() > 0) {
+                    caption = "@" + name;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        if (bottomSheet != null) {
+            bottomSheet.dismiss();
+        }
+        try {
+            fragment.presentFragment(new AiqiyiQrShareFragment(link, caption, help));
+        } catch (Throwable t) {
+            FileLog.e(t);
         }
     }
 
