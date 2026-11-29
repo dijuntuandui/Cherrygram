@@ -4739,13 +4739,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
-            // [Aiqiyi] 888 典藏号码：仅单击弹本地典藏弹窗，长按走原菜单不受影响
+            // [Aiqiyi] 典藏号码：只有本人、或本机确实存过该人典藏记录时才拦截单击。
+            // 别人的真实 +888 号码不得被当成典藏 —— 否则会显示本地默认的假日期/金额。
             if (position == phoneRow && userId != 0) {
                 final TLRPC.User aqyCu = getMessagesController().getUser(userId);
                 if (aqyCu != null) {
                     final String aqyPhoneSrc = !android.text.TextUtils.isEmpty(getLocalProfileValue("phone", aqyCu.id))
                             ? getLocalProfileValue("phone", aqyCu.id) : aqyCu.phone;
-                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneSrc)) {
+                    final boolean aqySelf = aqyCu.id == getUserConfig().getClientUserId();
+                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneSrc)
+                            && (aqySelf || AiqiyiCollectibleInfo.hasCustom(currentAccount, aqyCu.id, aqyPhoneSrc))) {
                         AiqiyiCollectibleSheet.show(this, currentAccount, aqyCu, aqyPhoneSrc);
                         return;
                     }
