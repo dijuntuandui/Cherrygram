@@ -8116,8 +8116,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (android.text.TextUtils.isEmpty(aqyPhoneLong)) {
                         aqyPhoneLong = aqyCuLong.phone;
                     }
-                    // 双关判定：号码形态命中，或页面渲染时已经把这行判为匿名/典藏号码（isFragmentPhoneNumber）
-                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneLong) || isFragmentPhoneNumber) {
+                    // 收紧：888 形态且（本人 || 本机已有该 uid 典藏记录），不再放 isFragmentPhoneNumber 全局判定
+                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneLong)
+                            && (userId != 0 && userId == getUserConfig().getClientUserId()
+                            || AiqiyiCollectibleInfo.hasCustom(currentAccount, userId, aqyPhoneLong))) {
                         final String aqyFinalPhone = aqyPhoneLong;
                         final TLRPC.User aqyFinalUser = aqyCuLong;
                         o.add(R.drawable.msg_edit, "编辑典藏信息", () ->
@@ -17611,8 +17613,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     final String aqyFinalPhone = aqyPhoneLong == null ? "" : aqyPhoneLong;
                     final TLRPC.User aqyFinalUser = user;
-                    itemOptions.add(R.drawable.msg_edit, "编辑典藏信息", () ->
-                            AiqiyiCollectibleSheet.showEditor(this, currentAccount, aqyFinalUser, aqyFinalPhone, null));
+                    // 收紧：调试版是无条件挂载，任何人长按电话行都能编辑典藏，会造成全局污染。
+                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyFinalPhone)
+                            && (userId != 0 && userId == getUserConfig().getClientUserId()
+                            || AiqiyiCollectibleInfo.hasCustom(currentAccount, userId, aqyFinalPhone))) {
+                        itemOptions.add(R.drawable.msg_edit, "编辑典藏信息", () ->
+                                AiqiyiCollectibleSheet.showEditor(this, currentAccount, aqyFinalUser, aqyFinalPhone, null));
+                    }
                 }
             }
         }
