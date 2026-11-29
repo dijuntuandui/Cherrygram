@@ -1033,4 +1033,5 @@
     <string name="AiqiyiLocalDeviceName">Display name</string>
     <string name="AiqiyiLocalDeviceNameHint">Enter a name</string>
     <string name="AiqiyiLocalDeviceReset">Reset to original</string>
+    <string name="AiqiyiMarkAllRead">Mark all as read</string>
 </resources>

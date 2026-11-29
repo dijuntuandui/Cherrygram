@@ -1874,7 +1874,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         );
 
         o.add(R.drawable.msg_saved, getString(R.string.SavedMessages), () -> presentFragment(ChatActivity.of(ChatsHelper2.INSTANCE.getCustomChatID())));
-
+        o.add(R.drawable.msg_markread, getString(R.string.AiqiyiMarkAllRead), this::aiqiyiMarkAllAsRead);
         o.setBlur(true, false);
         if (!showFolders) {
             o.addGap();
@@ -1889,9 +1889,63 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         o.setScrimViewBackground(bg);
 
         o.show();
-
         return true;
     }
-    /** Cherrygram finish */
+    /**
+     * 一键已读：把当前账号下所有对话（含已归档）标记为已读。
+     * 社区聚合条目跳过；分片发送避免一次性上百个 readHistory 触发 FLOOD_WAIT。
+     */
+    private void aiqiyiMarkAllAsRead() {
+        final MessagesController mc = getMessagesController();
+        if (mc == null || mc.dialogs_dict == null) {
+            return;
+        }
+        final java.util.ArrayList<org.telegram.tgnet.TLRPC.Dialog> targets = new java.util.ArrayList<>();
+        for (int i = 0; i < mc.dialogs_dict.size(); i++) {
+            org.telegram.tgnet.TLRPC.Dialog d = mc.dialogs_dict.valueAt(i);
+            if (d == null || d.top_message <= 0) {
+                continue;
+            }
+            if (d instanceof org.telegram.tgnet.TLRPC.TL_dialogCommunity) {
+                continue;
+            }
+            if (d.unread_count == 0 && d.unread_mentions_count == 0 && d.unread_reactions_count == 0 && !d.unread_mark) {
+                continue;
+            }
+            targets.add(d);
+        }
+        if (targets.isEmpty()) {
+            android.widget.Toast.makeText(MainTabsActivity.this, "没有未读会话", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int total = targets.size();
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        handler.post(new Runnable() {
+            int index = 0;
 
+            @Override
+            public void run() {
+                int sent = 0;
+                while (index < total && sent < 4) {
+                    org.telegram.tgnet.TLRPC.Dialog d = targets.get(index++);
+                    sent++;
+                    try {
+                        if (d.unread_mentions_count > 0) {
+                            mc.markMentionsAsRead(d.id, 0);
+                        }
+                        mc.markDialogAsRead(d.id, d.top_message, d.top_message, d.last_message_date, false, 0, 0, true, 0);
+                    } catch (Throwable ignore) {
+                    }
+                }
+                if (index < total) {
+                    handler.postDelayed(this, 130);
+                } else {
+                    org.telegram.messenger.NotificationCenter.getInstance(currentAccount)
+                            .postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
+                    handler.postDelayed(() -> android.widget.Toast.makeText(MainTabsActivity.this, "已标记 " + total + " 个会话为已读", android.widget.Toast.LENGTH_SHORT).show(), 500);
+                }
+            }
+        });
+    }
+    /** Cherrygram finish */
 }
