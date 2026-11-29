@@ -1915,7 +1915,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             targets.add(d);
         }
         if (targets.isEmpty()) {
-            android.widget.Toast.makeText(MainTabsActivity.this, "没有未读会话", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(getParentActivity(), "没有未读会话", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         final int total = targets.size();
@@ -1942,7 +1942,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 } else {
                     org.telegram.messenger.NotificationCenter.getInstance(currentAccount)
                             .postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
-                    handler.postDelayed(() -> android.widget.Toast.makeText(MainTabsActivity.this, "已标记 " + total + " 个会话为已读", android.widget.Toast.LENGTH_SHORT).show(), 500);
+                    handler.postDelayed(() -> android.widget.Toast.makeText(getParentActivity(), "已标记 " + total + " 个会话为已读", android.widget.Toast.LENGTH_SHORT).show(), 500);
                 }
             }
         });
