@@ -169,7 +169,8 @@ public class AiqiyiLocalBusinessEntry extends BaseCGPreferencesEntry {
         if (raw == null) {
             return null;
         }
-        String s = raw.replace('：', ':').replace(' ', '');
+        // 全角冒号用 \uFF1A 转义，避免源码编码下 char 字面量报错
+        String s = raw.replace("\uFF1A", ":").replace(" ", "");
         if (s.isEmpty()) {
             return null;
         }
