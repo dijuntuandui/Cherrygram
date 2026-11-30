@@ -81,7 +81,10 @@ public final class AiqiyiSttHelper {
             return file;
         }
         // 本地还没下载：拉一次，最多等 20 秒
-        FileLoader.getInstance(account).loadFile(messageObject, 1, 0);
+        TLRPC.Document doc = messageObject.getDocument();
+        if (doc != null) {
+            FileLoader.getInstance(account).loadFile(doc, messageObject, 1, 1);
+        }
         long lastLen = -1;
         for (int i = 0; i < 40; i++) {
             try {
