@@ -168,6 +168,8 @@ public final class AiqiyiSttHelper {
                     m = "模型名或参数不被接受（" + m + "）";
                 } else if (m.startsWith("HTTP 429")) {
                     m = "被限流，稍后再试（" + m + "）";
+                } else if (m.startsWith("HTTP 415")) {
+                    m = "接口不接受该音频格式（415），本地转码重试也没通过，换模型或服务商试试";
                 }
                 error = m;
             } finally {
@@ -236,7 +238,171 @@ public final class AiqiyiSttHelper {
         return new byte[]{(byte) (v & 0xff), (byte) ((v >> 8) & 0xff)};
     }
 
+    private static class HttpError extends Exception {
+        final int code;
+
+        HttpError(int code, String message) {
+            super(message);
+            this.code = code;
+        }
+    }
+
+    /** 先按原格式传；被 415 拒绝就本地转成 WAV 再传一次 */
     private static String upload(File file) throws Exception {
+        try {
+            return uploadOnce(file);
+        } catch (HttpError e) {
+            if (e.code != 415 && e.code != 400) {
+                throw e;
+            }
+            File wav = null;
+            try {
+                wav = transcodeToWav(file);
+            } catch (Throwable t) {
+                FileLog.e(t);
+                wav = null;
+            }
+            if (wav == null) {
+                throw e;
+            }
+            try {
+                return uploadOnce(wav);
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                wav.delete();
+            }
+        }
+    }
+
+    /**
+     * 把任意音频（.ogg/.opus/.m4a/.mp3…）解成 16bit PCM 并写成 WAV。
+     * 设备解码器不支持时返回 null，由调用方把原始错误抛给用户。
+     */
+    private static File transcodeToWav(File in) throws Exception {
+        android.media.MediaExtractor ex = new android.media.MediaExtractor();
+        android.media.MediaCodec codec = null;
+        try {
+            ex.setDataSource(in.getAbsolutePath());
+            int track = -1;
+            android.media.MediaFormat fmt = null;
+            for (int i = 0; i < ex.getTrackCount(); i++) {
+                android.media.MediaFormat f = ex.getTrackFormat(i);
+                String mime = f.getString(android.media.MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) {
+                    track = i;
+                    fmt = f;
+                    break;
+                }
+            }
+            if (track < 0 || fmt == null) {
+                return null;
+            }
+            ex.selectTrack(track);
+            String mime = fmt.getString(android.media.MediaFormat.KEY_MIME);
+            int sampleRate = fmt.containsKey(android.media.MediaFormat.KEY_SAMPLE_RATE)
+                    ? fmt.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE) : 16000;
+            int channels = fmt.containsKey(android.media.MediaFormat.KEY_CHANNEL_COUNT)
+                    ? fmt.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            codec = android.media.MediaCodec.createDecoderByType(mime);
+            codec.configure(fmt, null, null, 0);
+            codec.start();
+
+            java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
+            android.media.MediaCodec.BufferInfo info = new android.media.MediaCodec.BufferInfo();
+            boolean inputDone = false, outputDone = false;
+            int guard = 0;
+            while (!outputDone && guard++ < 200000) {
+                if (!inputDone) {
+                    int idx = codec.dequeueInputBuffer(10000);
+                    if (idx >= 0) {
+                        java.nio.ByteBuffer buf = codec.getInputBuffer(idx);
+                        int size = buf == null ? -1 : ex.readSampleData(buf, 0);
+                        if (size < 0) {
+                            codec.queueInputBuffer(idx, 0, 0, 0, android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            inputDone = true;
+                        } else {
+                            codec.queueInputBuffer(idx, 0, size, ex.getSampleTime(), 0);
+                            ex.advance();
+                        }
+                    }
+                }
+                int outIdx = codec.dequeueOutputBuffer(info, 10000);
+                if (outIdx >= 0) {
+                    java.nio.ByteBuffer ob = codec.getOutputBuffer(outIdx);
+                    if (ob != null && info.size > 0) {
+                        byte[] chunk = new byte[info.size];
+                        ob.position(info.offset);
+                        ob.get(chunk);
+                        pcm.write(chunk);
+                    }
+                    codec.releaseOutputBuffer(outIdx, false);
+                    if ((info.flags & android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        outputDone = true;
+                    }
+                } else if (outIdx == android.media.MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    android.media.MediaFormat of = codec.getOutputFormat();
+                    if (of.containsKey(android.media.MediaFormat.KEY_SAMPLE_RATE)) {
+                        sampleRate = of.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE);
+                    }
+                    if (of.containsKey(android.media.MediaFormat.KEY_CHANNEL_COUNT)) {
+                        channels = of.getInteger(android.media.MediaFormat.KEY_CHANNEL_COUNT);
+                    }
+                    if (of.containsKey("pcm-encoding")
+                            && of.getInteger("pcm-encoding") != android.media.AudioFormat.ENCODING_PCM_16BIT) {
+                        // 浮点 PCM 之类，不做二次转换
+                        return null;
+                    }
+                }
+            }
+            byte[] data = pcm.toByteArray();
+            if (data.length == 0) {
+                return null;
+            }
+            File dir = new File(org.telegram.messenger.ApplicationLoader.applicationContext.getCacheDir(), "aiqiyi_stt");
+            if (!dir.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+            }
+            File out = new File(dir, "upload_" + System.currentTimeMillis() + ".wav");
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream(44 + data.length);
+            DataOutputStream dos = new DataOutputStream(bos);
+            dos.writeBytes("RIFF");
+            dos.write(intLE(36 + data.length));
+            dos.writeBytes("WAVEfmt ");
+            dos.write(intLE(16));
+            dos.write(shortLE(1));
+            dos.write(shortLE(channels));
+            dos.write(intLE(sampleRate));
+            dos.write(intLE(sampleRate * channels * 2));
+            dos.write(shortLE(channels * 2));
+            dos.write(shortLE(16));
+            dos.writeBytes("data");
+            dos.write(intLE(data.length));
+            dos.write(data);
+            dos.flush();
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                fos.write(bos.toByteArray());
+            }
+            return out;
+        } finally {
+            if (codec != null) {
+                try {
+                    codec.stop();
+                } catch (Throwable ignore) {
+                }
+                try {
+                    codec.release();
+                } catch (Throwable ignore) {
+                }
+            }
+            try {
+                ex.release();
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    private static String uploadOnce(File file) throws Exception {
         String endpoint = getEndpoint();
         String boundary = "----AiqiyiStt" + System.currentTimeMillis();
         HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
@@ -255,9 +421,14 @@ public final class AiqiyiSttHelper {
         try (DataOutputStream out = new DataOutputStream(conn.getOutputStream())) {
             writeField(out, boundary, "model", model);
             writeField(out, boundary, "response_format", "json");
+            String fileName = file.getName();
+            if (fileName.lastIndexOf('.') <= 0) {
+                fileName = fileName + ".ogg";
+            }
+            String partType = guessAudioMime(fileName);
             out.writeBytes("--" + boundary + "\r\n");
-            out.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"" + file.getName() + "\"\r\n");
-            out.writeBytes("Content-Type: application/octet-stream\r\n\r\n");
+            out.writeBytes("Content-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\n");
+            out.writeBytes("Content-Type: " + partType + "\r\n\r\n");
             try (FileInputStream in = new FileInputStream(file)) {
                 byte[] buf = new byte[8192];
                 int n;
@@ -275,7 +446,7 @@ public final class AiqiyiSttHelper {
         conn.disconnect();
 
         if (code < 200 || code >= 300) {
-            throw new Exception("HTTP " + code + (TextUtils.isEmpty(body) ? "" : " " + body.trim()));
+            throw new HttpError(code, "HTTP " + code + (TextUtils.isEmpty(body) ? "" : " " + body.trim()));
         }
         if (TextUtils.isEmpty(body)) {
             throw new Exception("接口返回为空");
@@ -294,6 +465,29 @@ public final class AiqiyiSttHelper {
             throw new Exception("接口返回无法解析");
         }
         return trimmed;
+    }
+
+    private static String guessAudioMime(String fileName) {
+        String lower = fileName.toLowerCase();
+        if (lower.endsWith(".wav")) {
+            return "audio/wav";
+        }
+        if (lower.endsWith(".mp3")) {
+            return "audio/mpeg";
+        }
+        if (lower.endsWith(".m4a") || lower.endsWith(".mp4")) {
+            return "audio/mp4";
+        }
+        if (lower.endsWith(".flac")) {
+            return "audio/flac";
+        }
+        if (lower.endsWith(".amr")) {
+            return "audio/amr";
+        }
+        if (lower.endsWith(".oga") || lower.endsWith(".ogg") || lower.endsWith(".opus")) {
+            return "audio/ogg";
+        }
+        return "application/octet-stream";
     }
 
     private static void writeField(DataOutputStream out, String boundary, String name, String value) throws Exception {
