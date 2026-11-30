@@ -120,6 +120,10 @@ public class TranscribeButton {
         this.isOpen = false;
         this.shouldBeOpen = false;
         premium = parent.getMessageObject() != null && UserConfig.getInstance(parent.getMessageObject().currentAccount).isPremium();
+        if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.isEnabled()) {
+            // [Aiqiyi] 自建转写线路生效时，解锁按钮（不再要求 Premium/试用额度）
+            premium = true;
+        }
 
         loadingFloat = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
         animatedDrawLock = new AnimatedFloat(parent, 250, CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -699,6 +703,23 @@ public class TranscribeButton {
         long dialogId = DialogObject.getPeerDialogId(peer);
         int messageId = messageObject.messageOwner.id;
         if (open) {
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.isEnabled()) {
+                // [Aiqiyi] 走自建 STT 线路，不发 Telegram 的 transcribeAudio 请求
+                messageObject.messageOwner.voiceTranscriptionOpen = true;
+                MessagesStorage.getInstance(account).updateMessageVoiceTranscriptionOpen(dialogId, messageId, messageObject.messageOwner);
+                AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) false, (Boolean) true));
+                uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.transcribe(messageObject, (text, error) -> AndroidUtilities.runOnUIThread(() -> {
+                    if (error != null) {
+                        FileLog.e("AiqiyiStt error=" + error);
+                        android.widget.Toast.makeText(org.telegram.messenger.ApplicationLoader.applicationContext, "转写失败：" + error, android.widget.Toast.LENGTH_LONG).show();
+                        messageObject.messageOwner.voiceTranscriptionOpen = false;
+                        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) false, null);
+                    } else {
+                        finishTranscription(messageObject, SystemClock.elapsedRealtime(), text == null ? "" : text);
+                    }
+                }));
+                return;
+            }
             if (messageObject.messageOwner.voiceTranscription != null && messageObject.messageOwner.voiceTranscriptionFinal) {
                 TranscribeButton.openVideoTranscription(messageObject);
                 messageObject.messageOwner.voiceTranscriptionOpen = true;
@@ -878,6 +899,10 @@ public class TranscribeButton {
 
     public static boolean showTranscribeLock(MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null) {
+            return false;
+        }
+        if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.isEnabled()) {
+            // [Aiqiyi] 自建线路没有额度限制，不显示锁标
             return false;
         }
         if (isFreeTranscribeInChat(messageObject)) {

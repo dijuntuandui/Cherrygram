@@ -644,6 +644,11 @@
     <string name="AQY_ForceForward_Desc">Allow forwarding protected content. This works by resending the content; self-destructing media and live locations are not supported</string>
     <string name="AQY_ForceSave">Force Save Media</string>
     <string name="AQY_ForceSave_Desc">Allow saving photos and videos to gallery from chats that restrict saving; self-destructing media is not affected</string>
+    <string name="AQY_Stt">Self-hosted transcription</string>
+    <string name="AQY_Stt_Desc">Transcribe voice messages with your own STT API, so the transcribe button works for free accounts without Premium or weekly quota</string>
+    <string name="AQY_SttEndpoint">STT endpoint</string>
+    <string name="AQY_SttKey">STT API key</string>
+    <string name="AQY_SttModel">STT model</string>
     <!-- 第一批：黄昏迁移 -->
     <string name="AQY_SpecialAttention">Special Attention</string>
     <string name="AQY_SpecialAttention_Desc">Get a separate alert when a specially-watched person messages you</string>

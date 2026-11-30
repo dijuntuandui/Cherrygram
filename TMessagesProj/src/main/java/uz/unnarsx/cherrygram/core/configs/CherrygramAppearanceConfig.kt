@@ -49,6 +49,14 @@ object CherrygramAppearanceConfig {
 
     /** [Aiqiyi] 强制突破下载限制 - 对「禁止保存内容」的频道/消息放开「保存到相册」与分享入口 */
     var aiqiyiForceSave by sharedPreferences.boolean("AP_AiqiyiForceSave", true)
+    /** [Aiqiyi] 自建语音转写 - 开关 */
+    var aiqiyiStt by sharedPreferences.boolean("AP_AiqiyiStt", false)
+    /** [Aiqiyi] 自建语音转写 - 接口地址（OpenAI 兼容 /v1/audio/transcriptions） */
+    var aiqiyiSttEndpoint by sharedPreferences.string("AP_AiqiyiSttEndpoint", "https://api.siliconflow.cn/v1/audio/transcriptions")
+    /** [Aiqiyi] 自建语音转写 - 密钥 */
+    var aiqiyiSttApiKey by sharedPreferences.string("AP_AiqiyiSttApiKey", "")
+    /** [Aiqiyi] 自建语音转写 - 模型 */
+    var aiqiyiSttModel by sharedPreferences.string("AP_AiqiyiSttModel", "FunAudioLLM/SenseVoiceSmall")
 
     // ===== 第一批（黄昏迁移）=====
     /** 爱琦艺插件 - 特别关注 */

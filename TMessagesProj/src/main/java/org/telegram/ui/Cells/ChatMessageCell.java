@@ -12764,6 +12764,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             !currentMessageObject.isRepostPreview &&
             (!currentMessageObject.isOutOwner() || currentMessageObject.isSent()) &&
             (
+                uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.isEnabled() ||
                 UserConfig.getInstance(currentAccount).isPremium()
                 ||
                 TranscribeButton.useGeminiTranscription()
