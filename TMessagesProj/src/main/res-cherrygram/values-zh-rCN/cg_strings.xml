@@ -518,6 +518,12 @@
     <string name="AQY_Stt_Api_Note">接口需兼容 OpenAI 的 /v1/audio/transcriptions 格式：OpenAI、硅基流动、Groq 或自建服务都可以，选好厂商后填自己的密钥即可。</string>
     <string name="AQY_Stt_Provider">服务商</string>
     <string name="AQY_Stt_Provider_Custom">自定义</string>
+    <string name="AQY_Stt_SelfTest">自检当前模型</string>
+    <string name="AQY_Stt_SelfTest_Desc">用一段测试音频实打一次请求，确认地址、密钥、模型是否可用</string>
+    <string name="AQY_Stt_SelfTest_Running">正在请求接口，最多等 3 分钟…</string>
+    <string name="AQY_Stt_SelfTest_Result">自检结果</string>
+    <string name="AQY_Stt_SelfTest_OK">通过</string>
+    <string name="AQY_Stt_SelfTest_Fail">失败</string>
     <string name="AQY_Stt_Tools_Header">工具</string>
     <string name="AQY_Stt_Preset">恢复默认线路</string>
     <string name="AQY_Stt_Preset_Desc">把地址与模型改回内置默认值（硅基流动）</string>

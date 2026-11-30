@@ -655,6 +655,12 @@
     <string name="AQY_Stt_Api_Note">Any OpenAI compatible /v1/audio/transcriptions endpoint works — OpenAI, SiliconFlow, Groq or your own server. Pick a provider, then paste your own key.</string>
     <string name="AQY_Stt_Provider">Provider</string>
     <string name="AQY_Stt_Provider_Custom">Custom</string>
+    <string name="AQY_Stt_SelfTest">Test model</string>
+    <string name="AQY_Stt_SelfTest_Desc">Send a short test audio to the endpoint to verify the address, key and model</string>
+    <string name="AQY_Stt_SelfTest_Running">Requesting the endpoint, up to 3 minutes…</string>
+    <string name="AQY_Stt_SelfTest_Result">Self-test result</string>
+    <string name="AQY_Stt_SelfTest_OK">Passed</string>
+    <string name="AQY_Stt_SelfTest_Fail">Failed</string>
     <string name="AQY_Stt_Tools_Header">Tools</string>
     <string name="AQY_Stt_Preset">Restore default route</string>
     <string name="AQY_Stt_Preset_Desc">Reset endpoint and model to the built-in defaults (SiliconFlow)</string>

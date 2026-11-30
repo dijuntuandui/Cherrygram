@@ -38,6 +38,7 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
     private final int clearKeyRow = 365;
 
     private final int providerRow = 366;
+    private final int selfTestRow = 367;
 
     private static final String[] PROVIDER_NAMES = {"OpenAI", "硅基流动", "Groq", "自定义"};
 
@@ -89,6 +90,9 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
                 .slug("aiqiyi_stt_model"));
         items.add(UItem.asShadow(getString(R.string.AQY_Stt_Api_Note)));
         items.add(UItem.asHeader(getString(R.string.AQY_Stt_Tools_Header)));
+        items.add(UItem.asButton(selfTestRow, getString(R.string.AQY_Stt_SelfTest),
+                        getString(R.string.AQY_Stt_SelfTest_Desc))
+                .slug("aiqiyi_stt_selftest"));
         items.add(UItem.asButton(presetRow, getString(R.string.AQY_Stt_Preset),
                         getString(R.string.AQY_Stt_Preset_Desc))
                 .slug("aiqiyi_stt_preset"));
@@ -122,6 +126,8 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
                         CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttModel(value);
                         listView.adapter.update(true);
                     });
+        } else if (item.id == selfTestRow) {
+            runSelfTest();
         } else if (item.id == presetRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttEndpoint("https://api.siliconflow.cn/v1/audio/transcriptions");
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttModel("FunAudioLLM/SenseVoiceSmall");
@@ -134,6 +140,37 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
             super.onClick(item, view, position, x, y);
         }
     }
+    private void runSelfTest() {
+        final android.content.Context ctx = getContext();
+        if (ctx == null) {
+            return;
+        }
+        final AlertDialog progress = new AlertDialog.Builder(ctx)
+                .setTitle(getString(R.string.AQY_Stt_SelfTest))
+                .setMessage(getString(R.string.AQY_Stt_SelfTest_Running))
+                .create();
+        progress.setCanceledOnTouchOutside(false);
+        progress.show();
+        uz.unnarsx.cherrygram.aiqiyi.AiqiyiSttHelper.selfTest((text, error) ->
+                AndroidUtilities.runOnUIThread(() -> {
+                    try {
+                        progress.dismiss();
+                    } catch (Throwable ignore) {
+                    }
+                    if (getParentActivity() == null) {
+                        return;
+                    }
+                    String body = error == null
+                            ? getString(R.string.AQY_Stt_SelfTest_OK) + "\n" + text
+                            : getString(R.string.AQY_Stt_SelfTest_Fail) + "\n" + error;
+                    new AlertDialog.Builder(getParentActivity())
+                            .setTitle(getString(R.string.AQY_Stt_SelfTest_Result))
+                            .setMessage(body)
+                            .setPositiveButton(getString(R.string.OK), null)
+                            .show();
+                }));
+    }
+
     private String getProviderLabel() {
         String ep = CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint();
         if (ep == null) {
