@@ -652,10 +652,12 @@
     <string name="AQY_Stt_Header">Transcription</string>
     <string name="AQY_Stt_Note">When enabled, the transcribe button uses your own endpoint instead of the official quota, so free accounts can use it directly. Endpoint, key and model are stored on this device only.</string>
     <string name="AQY_Stt_Api_Header">API</string>
-    <string name="AQY_Stt_Api_Note">The endpoint must be OpenAI compatible (/v1/audio/transcriptions). The key comes from your provider.</string>
+    <string name="AQY_Stt_Api_Note">Any OpenAI compatible /v1/audio/transcriptions endpoint works — OpenAI, SiliconFlow, Groq or your own server. Pick a provider, then paste your own key.</string>
+    <string name="AQY_Stt_Provider">Provider</string>
+    <string name="AQY_Stt_Provider_Custom">Custom</string>
     <string name="AQY_Stt_Tools_Header">Tools</string>
     <string name="AQY_Stt_Preset">Restore default route</string>
-    <string name="AQY_Stt_Preset_Desc">Reset endpoint and model to the built-in defaults</string>
+    <string name="AQY_Stt_Preset_Desc">Reset endpoint and model to the built-in defaults (SiliconFlow)</string>
     <string name="AQY_Stt_ClearKey">Clear API key</string>
     <string name="AQY_Stt_ClearKey_Desc">Remove the API key saved on this device</string>
     <string name="AQY_Stt_NotSet">Not set</string>

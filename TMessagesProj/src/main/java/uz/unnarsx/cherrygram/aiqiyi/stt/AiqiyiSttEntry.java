@@ -37,6 +37,24 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
     private final int presetRow = 364;
     private final int clearKeyRow = 365;
 
+    private final int providerRow = 366;
+
+    private static final String[] PROVIDER_NAMES = {"OpenAI", "硅基流动", "Groq", "自定义"};
+
+    private static final String[] PROVIDER_ENDPOINTS = {
+            "https://api.openai.com/v1/audio/transcriptions",
+            "https://api.siliconflow.cn/v1/audio/transcriptions",
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            null
+    };
+
+    private static final String[] PROVIDER_MODELS = {
+            "whisper-1",
+            "FunAudioLLM/SenseVoiceSmall",
+            "whisper-large-v3",
+            null
+    };
+
     @Override
     protected CharSequence getTitle() {
         return getString(R.string.AQY_Stt);
@@ -58,6 +76,8 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
         );
         items.add(UItem.asShadow(getString(R.string.AQY_Stt_Note)));
         items.add(UItem.asHeader(getString(R.string.AQY_Stt_Api_Header)));
+        items.add(UItem.asButton(providerRow, getString(R.string.AQY_Stt_Provider), getProviderLabel())
+                .slug("aiqiyi_stt_provider"));
         items.add(UItem.asButton(endpointRow, getString(R.string.AQY_SttEndpoint),
                         CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint())
                 .slug("aiqiyi_stt_endpoint"));
@@ -82,6 +102,8 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
         if (item.id == enabledRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiStt(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt());
             listView.adapter.update(true);
+        } else if (item.id == providerRow) {
+            showProviderDialog();
         } else if (item.id == endpointRow) {
             showInput(getString(R.string.AQY_SttEndpoint),
                     CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint(), value -> {
@@ -111,6 +133,43 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
         } else {
             super.onClick(item, view, position, x, y);
         }
+    }
+    private String getProviderLabel() {
+        String ep = CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint();
+        if (ep == null) {
+            ep = "";
+        }
+        for (int i = 0; i < PROVIDER_ENDPOINTS.length; i++) {
+            if (PROVIDER_ENDPOINTS[i] != null && PROVIDER_ENDPOINTS[i].equals(ep)) {
+                return PROVIDER_NAMES[i];
+            }
+        }
+        return getString(R.string.AQY_Stt_Provider_Custom);
+    }
+
+    private void showProviderDialog() {
+        final android.content.Context ctx = getContext();
+        if (ctx == null) {
+            return;
+        }
+        new AlertDialog.Builder(ctx)
+                .setTitle(getString(R.string.AQY_Stt_Provider))
+                .setItems(PROVIDER_NAMES, (android.content.DialogInterface dialog, int which) -> {
+                    if (which == PROVIDER_NAMES.length - 1) {
+                        // 自定义：自己填地址与模型
+                        showInput(getString(R.string.AQY_SttEndpoint),
+                                CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint(), value -> {
+                                    CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttEndpoint(value);
+                                    listView.adapter.update(true);
+                                });
+                        return;
+                    }
+                    CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttEndpoint(PROVIDER_ENDPOINTS[which]);
+                    CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttModel(PROVIDER_MODELS[which]);
+                    listView.adapter.update(true);
+                })
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .show();
     }
 
     private String maskKey(String key) {

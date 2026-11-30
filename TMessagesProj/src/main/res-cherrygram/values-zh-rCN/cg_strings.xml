@@ -515,10 +515,12 @@
     <string name="AQY_Stt_Header">转写设置</string>
     <string name="AQY_Stt_Note">开启后，语音消息和圆视频的「转文字」不再走官方额度，普通账号也能直接使用。地址、密钥、模型只保存在本机。</string>
     <string name="AQY_Stt_Api_Header">接口</string>
-    <string name="AQY_Stt_Api_Note">接口需要兼容 OpenAI 的 /v1/audio/transcriptions 格式，密钥由服务方提供。</string>
+    <string name="AQY_Stt_Api_Note">接口需兼容 OpenAI 的 /v1/audio/transcriptions 格式：OpenAI、硅基流动、Groq 或自建服务都可以，选好厂商后填自己的密钥即可。</string>
+    <string name="AQY_Stt_Provider">服务商</string>
+    <string name="AQY_Stt_Provider_Custom">自定义</string>
     <string name="AQY_Stt_Tools_Header">工具</string>
     <string name="AQY_Stt_Preset">恢复默认线路</string>
-    <string name="AQY_Stt_Preset_Desc">把地址与模型改回内置默认值</string>
+    <string name="AQY_Stt_Preset_Desc">把地址与模型改回内置默认值（硅基流动）</string>
     <string name="AQY_Stt_ClearKey">清除密钥</string>
     <string name="AQY_Stt_ClearKey_Desc">清空本机保存的接口密钥</string>
     <string name="AQY_Stt_NotSet">未填写</string>
