@@ -44,8 +44,9 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     private final int localGramBalanceRow = 324;
     private final int localPremiumRow = 325;
     private final int localBusinessRow = 326;
-    // Aiqiyi: 本地营业信息二级页
+    // Aiqiyi: 本地营业信息二级页（直接复用官方企业位置/营业时间页）
     private final int localBusinessInfoRow = 338;
+    private final int localBusinessHoursRow = 339;
     private final int localGiftCountRow = 327;
     private final int clearLocalGiftsRow = 328;
     private final int localMessageOverrideRow = 329;
@@ -120,8 +121,11 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                 .slug("aqy_local_business")
         );
         items.add(UItem.asButton(localBusinessInfoRow, getString(R.string.AQY_LocalBusiness_Page),
-                        getString(R.string.AQY_LocalBusiness_Page_Desc))
+                        "用官方企业位置页编辑，保存后只在本机显示")
                 .slug("aqy_local_business_info"));
+        items.add(UItem.asButton(localBusinessHoursRow, getString(R.string.AQY_LocalBusiness_Hours_Header),
+                        "用官方营业时间页编辑，保存后只在本机显示")
+                .slug("aqy_local_business_hours"));
         items.add(UItem.asShadow(getString(R.string.AQY_LocalPremium_Note)));
 
         // ===== 本地虚拟礼物 =====
@@ -200,7 +204,9 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             AiqiyiLocalDataConfig.INSTANCE.setLocalBusinessOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride());
             listView.adapter.update(true);
         } else if (item.id == localBusinessInfoRow) {
-            presentFragment(new AiqiyiLocalBusinessEntry());
+            presentFragment(new org.telegram.ui.Business.LocationActivity());
+        } else if (item.id == localBusinessHoursRow) {
+            presentFragment(new org.telegram.ui.Business.OpeningHoursActivity());
         } else if (item.id == localStarsBalanceRow) {
             showBalanceInput(account, true);
         } else if (item.id == localGramBalanceRow) {

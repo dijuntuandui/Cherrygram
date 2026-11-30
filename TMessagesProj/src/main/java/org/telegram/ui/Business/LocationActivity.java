@@ -384,6 +384,28 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         }
 
         doneButtonDrawable.animateToProgress(1f);
+        // [Aiqiyi] 本地企业模式：官方页面照用，保存结果只落本机，不发请求
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.isLocalMode()) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.saveLocation(
+                    empty ? "" : (this.address == null ? "" : this.address.trim()),
+                    geo == null ? 0 : geo.lat,
+                    geo == null ? 0 : geo._long);
+            TLRPC.UserFull localFull = getMessagesController().getUserFull(getUserConfig().getClientUserId());
+            if (localFull != null) {
+                TLRPC.TL_businessLocation saved = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness
+                        .buildLocation(currentAccount, getUserConfig().getClientUserId());
+                if (saved != null) {
+                    localFull.flags2 |= 2;
+                    localFull.business_location = saved;
+                } else {
+                    localFull.flags2 &= ~2;
+                    localFull.business_location = null;
+                }
+                getMessagesStorage().updateUserInfo(localFull, false);
+            }
+            finishFragment();
+            return;
+        }
         TLRPC.UserFull userFull = getMessagesController().getUserFull(getUserConfig().getClientUserId());
         TL_account.updateBusinessLocation req = new TL_account.updateBusinessLocation();
         if (!empty) {
@@ -395,7 +417,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             }
             req.flags |= 1;
             req.address = address;
-
             if (userFull != null) {
                 userFull.flags2 |= 2;
                 userFull.business_location = new TLRPC.TL_businessLocation();
@@ -413,7 +434,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 userFull.business_location = null;
             }
         }
-
         getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             if (err != null) {
                 doneButtonDrawable.animateToProgress(0f);

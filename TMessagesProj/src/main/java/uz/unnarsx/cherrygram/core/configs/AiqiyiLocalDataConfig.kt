@@ -62,6 +62,12 @@ object AiqiyiLocalDataConfig {
     var localBusinessOpenTime by sharedPreferences.string("AQY_LocalBusiness_OpenTime", "09:00")
     /** 本地营业结束时间 HH:mm */
     var localBusinessCloseTime by sharedPreferences.string("AQY_LocalBusiness_CloseTime", "18:00")
+    /** 本地营业时间：每周时段，格式 "s-e;s-e;"（周内分钟） */
+    var localBusinessWeekly by sharedPreferences.string("AQY_LocalBusiness_Weekly", "")
+    /** 本地营业位置纬度（空表示未标记地图） */
+    var localBusinessLat by sharedPreferences.string("AQY_LocalBusiness_Lat", "")
+    /** 本地营业位置经度 */
+    var localBusinessLon by sharedPreferences.string("AQY_LocalBusiness_Lon", "")
 
     // ============ 本地资料修改 ============
 

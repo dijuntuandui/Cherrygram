@@ -380,6 +380,26 @@ public class OpeningHoursActivity extends BaseFragment implements NotificationCe
         }
 
         doneButtonDrawable.animateToProgress(1f);
+        // [Aiqiyi] 本地企业模式：官方营业时间页照用，结果只落本机
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.isLocalMode()) {
+            java.util.ArrayList<TL_account.TL_businessWeeklyOpen> localPeriods = fromDaysHours(value);
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.saveHours(enabled, localPeriods);
+            TLRPC.UserFull localFull = getMessagesController().getUserFull(getUserConfig().getClientUserId());
+            if (localFull != null) {
+                TL_account.TL_businessWorkHours built = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness
+                        .buildHours(currentAccount, getUserConfig().getClientUserId());
+                if (built != null) {
+                    localFull.flags2 |= 1;
+                    localFull.business_work_hours = built;
+                } else {
+                    localFull.flags2 &= ~1;
+                    localFull.business_work_hours = null;
+                }
+                getMessagesStorage().updateUserInfo(localFull, false);
+            }
+            finishFragment();
+            return;
+        }
         TLRPC.UserFull userFull = getMessagesController().getUserFull(getUserConfig().getClientUserId());
         TL_account.updateBusinessWorkHours req = new TL_account.updateBusinessWorkHours();
         ArrayList<TL_account.TL_businessWeeklyOpen> periods = fromDaysHours(value);

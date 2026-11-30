@@ -38,14 +38,55 @@ public final class AiqiyiLocalBusiness {
 
     /** 总开关 + 只对本人生效 */
     public static boolean isActive(int account, long userId) {
-        if (!AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()) {
-            return false;
-        }
-        if (!AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride()) {
+        if (!isLocalMode()) {
             return false;
         }
         long self = selfId(account);
         return self > 0 && userId == self;
+    }
+
+    /** 本地企业模式：只表示「官方企业页的保存结果写在本机」，与登录/服务端无关 */
+    public static boolean isLocalMode() {
+        return AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
+                && AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride();
+    }
+
+    /** 官方位置页保存：把地址与坐标写进本机 */
+    public static void saveLocation(String address, double lat, double lon) {
+        AiqiyiLocalDataConfig cfg = AiqiyiLocalDataConfig.INSTANCE;
+        cfg.setLocalBusinessLocationText(address == null ? "" : address.trim());
+        if (TextUtils.isEmpty(cfg.getLocalBusinessLocationText())) {
+            cfg.setLocalBusinessShowLocation(false);
+            cfg.setLocalBusinessLat("");
+            cfg.setLocalBusinessLon("");
+        } else if (lat != 0 || lon != 0) {
+            cfg.setLocalBusinessShowLocation(true);
+            cfg.setLocalBusinessLat(String.valueOf(lat));
+            cfg.setLocalBusinessLon(String.valueOf(lon));
+        } else {
+            cfg.setLocalBusinessShowLocation(true);
+            cfg.setLocalBusinessLat("");
+            cfg.setLocalBusinessLon("");
+        }
+    }
+
+    /** 官方营业时间页保存：把每周时段写进本机 */
+    public static void saveHours(boolean enabled, java.util.List<TL_account.TL_businessWeeklyOpen> periods) {
+        AiqiyiLocalDataConfig cfg = AiqiyiLocalDataConfig.INSTANCE;
+        if (!enabled || periods == null || periods.isEmpty()) {
+            cfg.setLocalBusinessShowHours(false);
+            cfg.setLocalBusinessWeekly("");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (TL_account.TL_businessWeeklyOpen p : periods) {
+            if (p == null) {
+                continue;
+            }
+            sb.append(p.start_minute).append('-').append(p.end_minute).append(';');
+        }
+        cfg.setLocalBusinessWeekly(sb.toString());
+        cfg.setLocalBusinessShowHours(true);
     }
 
     public static boolean hasLocation(int account, long userId) {
@@ -66,7 +107,19 @@ public final class AiqiyiLocalBusiness {
         }
         TLRPC.TL_businessLocation loc = new TLRPC.TL_businessLocation();
         loc.address = AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessLocationText();
-        loc.geo_point = null;
+        // 官方位置页「在地图上标记位置」留下的坐标
+        String lat = AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessLat();
+        String lon = AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessLon();
+        if (!TextUtils.isEmpty(lat) && !TextUtils.isEmpty(lon)) {
+            try {
+                TLRPC.TL_geoPoint point = new TLRPC.TL_geoPoint();
+                point.lat = Double.parseDouble(lat);
+                point._long = Double.parseDouble(lon);
+                loc.flags |= 1;
+                loc.geo_point = point;
+            } catch (Throwable ignore) {
+            }
+        }
         return loc;
     }
 
@@ -86,6 +139,32 @@ public final class AiqiyiLocalBusiness {
         TL_account.TL_businessWorkHours hours = new TL_account.TL_businessWorkHours();
         hours.timezone_id = TimeZone.getDefault().getID();
         hours.weekly_open = new ArrayList<>();
+        // 官方营业时间页保存的每周时段优先
+        String weekly = AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessWeekly();
+        if (!TextUtils.isEmpty(weekly)) {
+            for (String item : weekly.split(";")) {
+                if (TextUtils.isEmpty(item)) {
+                    continue;
+                }
+                int dash = item.indexOf('-');
+                if (dash <= 0) {
+                    continue;
+                }
+                try {
+                    TL_account.TL_businessWeeklyOpen w = new TL_account.TL_businessWeeklyOpen();
+                    w.start_minute = Integer.parseInt(item.substring(0, dash).trim());
+                    w.end_minute = Integer.parseInt(item.substring(dash + 1).trim());
+                    if (w.end_minute > w.start_minute) {
+                        hours.weekly_open.add(w);
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+            if (!hours.weekly_open.isEmpty()) {
+                hours.open_now = false;
+                return hours;
+            }
+        }
         for (int day = 0; day < 7; day++) {
             TL_account.TL_businessWeeklyOpen w = new TL_account.TL_businessWeeklyOpen();
             w.start_minute = day * 1440 + open;

@@ -648,8 +648,10 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
             currentChannel = 0;
             channel = null;
         }
-        hadHours = userFull.business_work_hours != null;
-        hadLocation = userFull.business_location != null;
+        hadHours = userFull.business_work_hours != null
+                || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.hasHours(currentAccount, userFull.id);
+        hadLocation = userFull.business_location != null
+                || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.hasLocation(currentAccount, userFull.id);
         checkDone(true);
 
         if (listView != null && listView.adapter != null) {

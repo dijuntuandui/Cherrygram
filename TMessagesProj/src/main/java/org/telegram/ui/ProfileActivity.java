@@ -17458,8 +17458,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void openLocation(boolean inMapsApp) {
-        if (userInfo == null || userInfo.business_location == null) return;
-        if (userInfo.business_location.geo_point != null && !inMapsApp) {
+        // [Aiqiyi] 本地营业位置优先，没有本地值才回落到服务端数据
+        TLRPC.TL_businessLocation aqyLocalLoc = userInfo != null
+                ? uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.buildLocation(currentAccount, userInfo.id) : null;
+        final TLRPC.TL_businessLocation loc = aqyLocalLoc != null ? aqyLocalLoc
+                : (userInfo == null ? null : userInfo.business_location);
+        if (loc == null) return;
+        if (loc.geo_point != null && !inMapsApp) {
             LocationActivity fragment = new LocationActivity(3) {
                 @Override
                 protected boolean disablePermissionCheck() {
@@ -17471,8 +17476,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             message.local_id = -1;
             message.peer_id = getMessagesController().getPeer(getDialogId());
             TLRPC.TL_messageMediaGeo media = new TLRPC.TL_messageMediaGeo();
-            media.geo = userInfo.business_location.geo_point;
-            media.address = userInfo.business_location.address;
+            media.geo = loc.geo_point;
+            media.address = loc.address;
             message.media = media;
             fragment.setSharingAllowed(false);
             fragment.setMessageObject(new MessageObject(UserConfig.selectedAccount, message, false, false));
@@ -17493,7 +17498,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //                        }
 //                    } else {
             try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(String.format(Locale.US, domain + "?q=" + userInfo.business_location.address)));
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(String.format(Locale.US, domain + "?q=" + loc.address)));
                 getParentActivity().startActivity(intent);
             } catch (Exception e) {
                 FileLog.e(e);
@@ -17568,11 +17573,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (position == channelInfoRow || position == userInfoRow || position == bioRow) {
             textToCopy = userFull.about;
         } else if (position == bizHoursRow) {
-            textToCopy = OpeningHoursActivity.toString(currentAccount, user, userFull.business_work_hours);
+            TL_account.TL_businessWorkHours aqyCopyHours = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness
+                    .buildHours(currentAccount, userInfo == null ? 0 : userInfo.id);
+            textToCopy = OpeningHoursActivity.toString(currentAccount, user,
+                    aqyCopyHours != null ? aqyCopyHours : userFull.business_work_hours);
             copyButton = getString(R.string.ProfileHoursCopy);
         } else if (position == bizLocationRow) {
-            if (userInfo.business_location == null) return false;
-            textToCopy = userFull.business_location.address;
+            TLRPC.TL_businessLocation aqyCopyLoc = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness
+                    .buildLocation(currentAccount, userInfo == null ? 0 : userInfo.id);
+            if (aqyCopyLoc == null) {
+                aqyCopyLoc = userInfo == null ? null : userInfo.business_location;
+            }
+            if (aqyCopyLoc == null) return false;
+            textToCopy = aqyCopyLoc.address;
             copyButton = getString(R.string.ProfileLocationCopy);
         } else if (position == usernameRow) {
             textToCopy = UserObject.getPublicUsername(user);
@@ -17590,8 +17603,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         itemOptions.setLongPressSelectionEnabled(false);
         itemOptions.setGravity(Gravity.LEFT);
 
-        if (position == bizLocationRow && userFull.business_location != null) {
-            if (userFull.business_location.geo_point != null) {
+        TLRPC.TL_businessLocation aqyOptLoc = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness
+                .buildLocation(currentAccount, userInfo == null ? 0 : userInfo.id);
+        if (aqyOptLoc == null) {
+            aqyOptLoc = userFull.business_location;
+        }
+        if (position == bizLocationRow && aqyOptLoc != null) {
+            if (aqyOptLoc.geo_point != null) {
                 itemOptions.add(R.drawable.msg_view_file, getString(R.string.ProfileLocationView), () -> {
                     openLocation(false);
                 });
