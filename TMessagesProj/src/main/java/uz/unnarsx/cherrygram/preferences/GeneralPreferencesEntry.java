@@ -587,6 +587,9 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == aiqiyiForceForwardRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceForward(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
+        } else if (item.id == aiqiyiForceSaveRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceSave(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
         } else if (item.id == aiqiyiSelfCertRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSelfCertBadge(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
