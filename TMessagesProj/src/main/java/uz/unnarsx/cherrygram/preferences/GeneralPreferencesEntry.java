@@ -93,6 +93,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiUnlimitedChannelJoinRow = 60;
     private final int aiqiyiUnlimitedDialogFiltersRow = 61;
     private final int aiqiyiForceForwardRow = 62;
+    private final int aiqiyiForceSaveRow = 65;
 
     // ===== 第一批（黄昏迁移）=====
     private final int aiqiyiSpecialAttentionRow = 37;
@@ -333,6 +334,10 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asSwitchCG(aiqiyiForceForwardRow, getString(R.string.AQY_ForceForward), getString(R.string.AQY_ForceForward_Desc))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward())
                 .slug("aiqiyi_force_forward")
+        );
+        items.add(SettingsHelper.asSwitchCG(aiqiyiForceSaveRow, getString(R.string.AQY_ForceSave), getString(R.string.AQY_ForceSave_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave())
+                .slug("aiqiyi_force_save")
         );
         // ===== 第一批（黄昏迁移）=====
         items.add(SettingsHelper.asSwitchCG(aiqiyiSpecialAttentionRow, getString(R.string.AQY_SpecialAttention), getString(R.string.AQY_SpecialAttention_Desc))

@@ -47,6 +47,9 @@ object CherrygramAppearanceConfig {
     /** [Aiqiyi] 强制破解转发 - 对禁止转发的内容走「重新发送」通道 */
     var aiqiyiForceForward by sharedPreferences.boolean("AP_AiqiyiForceForward", true)
 
+    /** [Aiqiyi] 强制突破下载限制 - 对「禁止保存内容」的频道/消息放开「保存到相册」与分享入口 */
+    var aiqiyiForceSave by sharedPreferences.boolean("AP_AiqiyiForceSave", true)
+
     // ===== 第一批（黄昏迁移）=====
     /** 爱琦艺插件 - 特别关注 */
     var aiqiyiSpecialAttention by sharedPreferences.boolean("AP_AiqiyiSpecialAttention", true)
