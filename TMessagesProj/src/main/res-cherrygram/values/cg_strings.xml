@@ -649,6 +649,17 @@
     <string name="AQY_SttEndpoint">STT endpoint</string>
     <string name="AQY_SttKey">STT API key</string>
     <string name="AQY_SttModel">STT model</string>
+    <string name="AQY_Stt_Header">Transcription</string>
+    <string name="AQY_Stt_Note">When enabled, the transcribe button uses your own endpoint instead of the official quota, so free accounts can use it directly. Endpoint, key and model are stored on this device only.</string>
+    <string name="AQY_Stt_Api_Header">API</string>
+    <string name="AQY_Stt_Api_Note">The endpoint must be OpenAI compatible (/v1/audio/transcriptions). The key comes from your provider.</string>
+    <string name="AQY_Stt_Tools_Header">Tools</string>
+    <string name="AQY_Stt_Preset">Restore default route</string>
+    <string name="AQY_Stt_Preset_Desc">Reset endpoint and model to the built-in defaults</string>
+    <string name="AQY_Stt_ClearKey">Clear API key</string>
+    <string name="AQY_Stt_ClearKey_Desc">Remove the API key saved on this device</string>
+    <string name="AQY_Stt_NotSet">Not set</string>
+    <string name="AQY_Stt_NoKey">No API key</string>
     <!-- 第一批：黄昏迁移 -->
     <string name="AQY_SpecialAttention">Special Attention</string>
     <string name="AQY_SpecialAttention_Desc">Get a separate alert when a specially-watched person messages you</string>

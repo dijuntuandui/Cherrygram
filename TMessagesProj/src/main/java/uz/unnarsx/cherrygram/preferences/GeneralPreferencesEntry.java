@@ -94,10 +94,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiUnlimitedDialogFiltersRow = 61;
     private final int aiqiyiForceForwardRow = 62;
     private final int aiqiyiForceSaveRow = 65;
-    private final int aiqiyiSttRow = 66;
-    private final int aiqiyiSttEndpointRow = 67;
-    private final int aiqiyiSttKeyRow = 68;
-    private final int aiqiyiSttModelRow = 69;
+    private final int aiqiyiSttEntryRow = 70;
 
     private String maskKey(String key) {
         if (key == null || key.length() == 0) {
@@ -372,13 +369,6 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave())
                 .slug("aiqiyi_force_save")
         );
-        items.add(SettingsHelper.asSwitchCG(aiqiyiSttRow, getString(R.string.AQY_Stt), getString(R.string.AQY_Stt_Desc))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt())
-                .slug("aiqiyi_stt")
-        );
-        items.add(UItem.asButton(aiqiyiSttEndpointRow, getString(R.string.AQY_SttEndpoint), CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint()).slug("aiqiyi_stt_endpoint"));
-        items.add(UItem.asButton(aiqiyiSttKeyRow, getString(R.string.AQY_SttKey), maskKey(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttApiKey())).slug("aiqiyi_stt_key"));
-        items.add(UItem.asButton(aiqiyiSttModelRow, getString(R.string.AQY_SttModel), CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttModel()).slug("aiqiyi_stt_model"));
         // ===== 第一批（黄昏迁移）=====
         items.add(SettingsHelper.asSwitchCG(aiqiyiSpecialAttentionRow, getString(R.string.AQY_SpecialAttention), getString(R.string.AQY_SpecialAttention_Desc))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention())
@@ -426,6 +416,9 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         );
         items.add(SettingsHelper.asTextDetail(aiqiyiComebackRow, 0, getString(R.string.AQY_Comeback_Title), getAiqiyiComebackSummary())
                 .slug("aqy_comeback")
+        );
+        items.add(SettingsHelper.asTextDetail(aiqiyiSttEntryRow, 0, getString(R.string.AQY_Stt), getAiqiyiSttSummary())
+                .slug("aqy_stt_entry")
         );
         items.add(SettingsHelper.asTextDetail(aiqiyiActiveZoneRow, 0,
                         getString(R.string.AQY_ActiveZone), getZoneSummary())
@@ -630,24 +623,8 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == aiqiyiForceSaveRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceSave(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
-        } else if (item.id == aiqiyiSttRow) {
-            CherrygramAppearanceConfig.INSTANCE.setAiqiyiStt(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt());
-        } else if (item.id == aiqiyiSttEndpointRow) {
-            showSttInput(getString(R.string.AQY_SttEndpoint), CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttEndpoint(), value -> {
-                CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttEndpoint(value);
-                getParentLayout().rebuildAllFragmentViews(false, false);
-            });
-        } else if (item.id == aiqiyiSttKeyRow) {
-            showSttInput(getString(R.string.AQY_SttKey), CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttApiKey(), value -> {
-                CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttApiKey(value);
-                getParentLayout().rebuildAllFragmentViews(false, false);
-            });
-        } else if (item.id == aiqiyiSttModelRow) {
-            showSttInput(getString(R.string.AQY_SttModel), CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttModel(), value -> {
-                CherrygramAppearanceConfig.INSTANCE.setAiqiyiSttModel(value);
-                getParentLayout().rebuildAllFragmentViews(false, false);
-            });
+        } else if (item.id == aiqiyiSttEntryRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.stt.AiqiyiSttEntry());
         } else if (item.id == aiqiyiSelfCertRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSelfCertBadge(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
@@ -721,6 +698,18 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     private CharSequence getAiqiyiComebackSummary() {
         boolean on = uz.unnarsx.cherrygram.aiqiyi.comeback.AiqiyiComebackHelper.getInstance().isEnabled();
         return getString(on ? R.string.AQY_LocalZone_On : R.string.AQY_LocalZone_Off);
+    }
+
+    // [Aiqiyi] 语音转写入口摘要
+    private CharSequence getAiqiyiSttSummary() {
+        if (!CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt()) {
+            return getString(R.string.AQY_LocalZone_Off);
+        }
+        String key = CherrygramAppearanceConfig.INSTANCE.getAiqiyiSttApiKey();
+        if (key == null || key.length() == 0) {
+            return getString(R.string.AQY_Stt_NoKey);
+        }
+        return getString(R.string.AQY_LocalZone_On);
     }
 
 
