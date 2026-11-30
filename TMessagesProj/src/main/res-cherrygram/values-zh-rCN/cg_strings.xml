@@ -544,6 +544,8 @@
     <string name="AQY_HideReaction_Desc">隐藏长按消息时的表情回应按钮</string>
     <string name="AQY_SyntaxHighlight">语法高亮</string>
     <string name="AQY_SyntaxHighlight_Desc">代码消息自动上色，按语言高亮关键字</string>
+    <string name="AQY_RevealSpoilers">始终显示剧透内容</string>
+    <string name="AQY_RevealSpoilers_Desc">自动显示文字和媒体的剧透遮罩内容</string>
     <string name="AQY_ExtensionCleanup">扩展清理</string>
     <string name="AQY_ExtensionCleanup_Desc">按时间范围清理缓存、消息与文件</string>
     <string name="AQY_FakeLocation">伪造坐标</string>

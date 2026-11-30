@@ -108,6 +108,8 @@ object CherrygramAppearanceConfig {
     var aiqiyiHideReactionButton by sharedPreferences.boolean("AP_AiqiyiHideReactionButton", false)
     /** 爱琦艺插件 - 语法高亮 */
     var aiqiyiSyntaxHighlight by sharedPreferences.boolean("AP_AiqiyiSyntaxHighlight", true)
+    /** 爱琦艺插件 - 始终显示剧透内容 */
+    var aiqiyiRevealSpoilers by sharedPreferences.boolean("AP_AiqiyiRevealSpoilers", false)
     /** 爱琦艺插件 - 扩展清理 */
     var aiqiyiExtensionCleanup by sharedPreferences.boolean("AP_AiqiyiExtensionCleanup", false)
     /** 爱琦艺插件 - 坐标伪造 */

@@ -130,6 +130,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiBookmarksRow = 40;
     private final int aiqiyiBookmarksListRow = 44;
     private final int aiqiyiSyntaxHighlightRow = 41;
+    private final int aiqiyiRevealSpoilersRow = 54;
     private final int aiqiyiFakeLocationRow = 43;
     private final int aiqiyiDialogueBubbleRow = 45;
     private final int aiqiyiActiveZoneRow = 46;
@@ -392,6 +393,10 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asSwitchCG(aiqiyiSyntaxHighlightRow, getString(R.string.AQY_SyntaxHighlight), getString(R.string.AQY_SyntaxHighlight_Desc))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight())
                 .slug("aiqiyi_syntax_highlight")
+        );
+        items.add(SettingsHelper.asSwitchCG(aiqiyiRevealSpoilersRow, getString(R.string.AQY_RevealSpoilers), getString(R.string.AQY_RevealSpoilers_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers())
+                .slug("aiqiyi_reveal_spoilers")
         );
         items.add(SettingsHelper.asTextDetail(aiqiyiFakeLocationRow, 0,
                         getString(R.string.AQY_FakeLocation), getFakeLocationSummary())
@@ -659,6 +664,9 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == aiqiyiSyntaxHighlightRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSyntaxHighlight(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight());
+        } else if (item.id == aiqiyiRevealSpoilersRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiRevealSpoilers(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
         } else if (item.id == aiqiyiFakeLocationRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationEntry());
         } else if (item.id == aiqiyiDialogueBubbleRow) {

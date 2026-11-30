@@ -2465,7 +2465,10 @@ public class RichMessageLayout {
                 lastLineRight = (int) Math.ceil(layout.getLineRight(layout.getLineCount() - 1));
             }
 
-            SpoilerEffect.addSpoilers(null, layout, spoilersPool, spoilers);
+            // [Aiqiyi] 始终显示剧透内容：不收集文字剧透遮罩
+            if (!uz.unnarsx.cherrygram.aiqiyi.spoiler.AiqiyiSpoilers.reveal()) {
+                SpoilerEffect.addSpoilers(null, layout, spoilersPool, spoilers);
+            }
 
             if (layout.getText() instanceof Spanned) {
                 final Spanned spanned = (Spanned) layout.getText();

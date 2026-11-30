@@ -327,7 +327,7 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
         spoilersPool.addAll(spoilers);
         spoilers.clear();
 
-        if (isSpoilersRevealed) {
+        if (isSpoilersRevealed || uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers()) {
             invalidate();
             return;
         }

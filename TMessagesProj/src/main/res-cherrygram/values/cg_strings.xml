@@ -681,6 +681,8 @@
     <string name="AQY_HideReaction_Desc">Hide the reaction button when long-pressing a message</string>
     <string name="AQY_SyntaxHighlight">Syntax Highlighting</string>
     <string name="AQY_SyntaxHighlight_Desc">Automatically colorize code messages by language</string>
+    <string name="AQY_RevealSpoilers">Always Show Spoilers</string>
+    <string name="AQY_RevealSpoilers_Desc">Automatically reveal spoiler-covered text and media</string>
     <string name="AQY_ExtensionCleanup">Extended Cleanup</string>
     <string name="AQY_ExtensionCleanup_Desc">Clean cache, messages and files within a time range</string>
     <string name="AQY_FakeLocation">Fake Location</string>
