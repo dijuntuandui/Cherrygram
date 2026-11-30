@@ -52,6 +52,16 @@ object AiqiyiLocalDataConfig {
 
     /** 本地企业功能 */
     var localBusinessOverride by sharedPreferences.boolean("AQY_LocalBusiness_Override", false)
+    /** 本地营业位置：本机显示 */
+    var localBusinessShowLocation by sharedPreferences.boolean("AQY_LocalBusiness_ShowLocation", true)
+    /** 本地营业位置文本 */
+    var localBusinessLocationText by sharedPreferences.string("AQY_LocalBusiness_LocationText", "")
+    /** 本地营业时间：本机显示 */
+    var localBusinessShowHours by sharedPreferences.boolean("AQY_LocalBusiness_ShowHours", true)
+    /** 本地营业开始时间 HH:mm */
+    var localBusinessOpenTime by sharedPreferences.string("AQY_LocalBusiness_OpenTime", "09:00")
+    /** 本地营业结束时间 HH:mm */
+    var localBusinessCloseTime by sharedPreferences.string("AQY_LocalBusiness_CloseTime", "18:00")
 
     // ============ 本地资料修改 ============
 

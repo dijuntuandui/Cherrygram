@@ -4739,16 +4739,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
-            // [Aiqiyi] 典藏号码：只有本人、或本机确实存过该人典藏记录时才拦截单击。
-            // 别人的真实 +888 号码不得被当成典藏 —— 否则会显示本地默认的假日期/金额。
+            // [Aiqiyi] 888 典藏号码：仅单击弹本地典藏弹窗，长按走原菜单不受影响
             if (position == phoneRow && userId != 0) {
                 final TLRPC.User aqyCu = getMessagesController().getUser(userId);
                 if (aqyCu != null) {
                     final String aqyPhoneSrc = !android.text.TextUtils.isEmpty(getLocalProfileValue("phone", aqyCu.id))
                             ? getLocalProfileValue("phone", aqyCu.id) : aqyCu.phone;
-                    final boolean aqySelf = aqyCu.id == getUserConfig().getClientUserId();
-                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneSrc)
-                            && (aqySelf || AiqiyiCollectibleInfo.hasCustom(currentAccount, aqyCu.id, aqyPhoneSrc))) {
+                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneSrc)) {
                         AiqiyiCollectibleSheet.show(this, currentAccount, aqyCu, aqyPhoneSrc);
                         return;
                     }
@@ -8119,10 +8116,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (android.text.TextUtils.isEmpty(aqyPhoneLong)) {
                         aqyPhoneLong = aqyCuLong.phone;
                     }
-                    // 收紧：888 形态且（本人 || 本机已有该 uid 典藏记录），不再放 isFragmentPhoneNumber 全局判定
-                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyPhoneLong)
-                            && (userId != 0 && userId == getUserConfig().getClientUserId()
-                            || AiqiyiCollectibleInfo.hasCustom(currentAccount, userId, aqyPhoneLong))) {
+                    // 双关判定收紧：只认「本人」或「本机已有该 uid 的典藏记录」。
+                    // 旧实现里 || isFragmentPhoneNumber 会让任何 +888 匿名号用户都长出典藏入口，
+                    // 等于把典藏做成全局，必须去掉。
+                    final boolean aqyIsSelf = userId != 0 && userId == getUserConfig().getClientUserId();
+                    final boolean aqyHasLocalRecord = !android.text.TextUtils.isEmpty(aqyPhoneLong)
+                            && AiqiyiCollectibleInfo.hasCustom(currentAccount, userId, aqyPhoneLong);
+                    if (aqyIsSelf || aqyHasLocalRecord) {
                         final String aqyFinalPhone = aqyPhoneLong;
                         final TLRPC.User aqyFinalUser = aqyCuLong;
                         o.add(R.drawable.msg_edit, "编辑典藏信息", () ->
@@ -11422,10 +11422,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (userInfo.birthday != null && CherrygramAppearanceConfig.INSTANCE.getProfileBirthDatePreview()) {
                         birthdayRow = rowCount++;
                     }
-                    if (userInfo.business_work_hours != null && CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview()) {
+                    if (userInfo.business_work_hours != null && CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview()
+                            || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.hasHours(currentAccount, userInfo.id)) {
                         bizHoursRow = rowCount++;
                     }
-                    if (userInfo.business_location != null && CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview()) {
+                    if (userInfo.business_location != null && CherrygramAppearanceConfig.INSTANCE.getProfileBusinessPreview()
+                            || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.hasLocation(currentAccount, userInfo.id)) {
                         bizLocationRow = rowCount++;
                     }
                     if (userInfo.note != null) {
@@ -15359,7 +15361,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     textCheckCell.setTextAndCheck(LocaleController.getString(R.string.Notifications), !getMessagesController().isDialogMuted(getDialogId(), topicId), false);
                     break;
                 case VIEW_TYPE_LOCATION:
-                    ((ProfileLocationCell) holder.itemView).set(userInfo != null ? userInfo.business_location : null, notificationsDividerRow < 0 && !myProfile);
+                    // [Aiqiyi] 本地营业位置：本机填写的内容优先显示
+                    TLRPC.TL_businessLocation aqyBizLoc = userInfo != null
+                            ? uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.buildLocation(currentAccount, userInfo.id)
+                            : null;
+                    ((ProfileLocationCell) holder.itemView).set(aqyBizLoc != null ? aqyBizLoc
+                            : (userInfo != null ? userInfo.business_location : null), notificationsDividerRow < 0 && !myProfile);
                     break;
                 case VIEW_TYPE_HOURS:
                     ProfileHoursCell hoursCell = (ProfileHoursCell) holder.itemView;
@@ -15375,7 +15382,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             layoutManager.scrollToPositionWithOffset(savedScrollPosition, savedScrollOffset - listView.getPaddingTop());
                         }
                     });
-                    hoursCell.set(userInfo != null ? userInfo.business_work_hours : null, hoursExpanded, hoursShownMine, notificationsDividerRow < 0 && !myProfile || bizLocationRow >= 0);
+                    // [Aiqiyi] 本地营业时间：本机填写的内容优先显示
+                    TL_account.TL_businessWorkHours aqyBizHours = userInfo != null
+                            ? uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.buildHours(currentAccount, userInfo.id)
+                            : null;
+                    hoursCell.set(aqyBizHours != null ? aqyBizHours
+                                    : (userInfo != null ? userInfo.business_work_hours : null),
+                            hoursExpanded, hoursShownMine, notificationsDividerRow < 0 && !myProfile || bizLocationRow >= 0);
                     break;
                 case VIEW_TYPE_CHANNEL:
                     if (chatInfo != null) {
@@ -17616,13 +17629,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     final String aqyFinalPhone = aqyPhoneLong == null ? "" : aqyPhoneLong;
                     final TLRPC.User aqyFinalUser = user;
-                    // 收紧：调试版是无条件挂载，任何人长按电话行都能编辑典藏，会造成全局污染。
-                    if (AiqiyiCollectibleInfo.isCollectiblePhone(aqyFinalPhone)
-                            && (userId != 0 && userId == getUserConfig().getClientUserId()
-                            || AiqiyiCollectibleInfo.hasCustom(currentAccount, userId, aqyFinalPhone))) {
-                        itemOptions.add(R.drawable.msg_edit, "编辑典藏信息", () ->
-                                AiqiyiCollectibleSheet.showEditor(this, currentAccount, aqyFinalUser, aqyFinalPhone, null));
-                    }
+                    itemOptions.add(R.drawable.msg_edit, "编辑典藏信息", () ->
+                            AiqiyiCollectibleSheet.showEditor(this, currentAccount, aqyFinalUser, aqyFinalPhone, null));
                 }
             }
         }

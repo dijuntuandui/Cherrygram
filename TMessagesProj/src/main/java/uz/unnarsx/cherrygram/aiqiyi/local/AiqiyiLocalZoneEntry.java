@@ -44,6 +44,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     private final int localGramBalanceRow = 324;
     private final int localPremiumRow = 325;
     private final int localBusinessRow = 326;
+    // Aiqiyi: 本地营业信息二级页
+    private final int localBusinessInfoRow = 338;
     private final int localGiftCountRow = 327;
     private final int clearLocalGiftsRow = 328;
     private final int localMessageOverrideRow = 329;
@@ -117,6 +119,9 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride())
                 .slug("aqy_local_business")
         );
+        items.add(UItem.asButton(localBusinessInfoRow, getString(R.string.AQY_LocalBusiness_Page),
+                        getString(R.string.AQY_LocalBusiness_Page_Desc))
+                .slug("aqy_local_business_info"));
         items.add(UItem.asShadow(getString(R.string.AQY_LocalPremium_Note)));
 
         // ===== 本地虚拟礼物 =====
@@ -194,6 +199,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         } else if (item.id == localBusinessRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalBusinessOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride());
             listView.adapter.update(true);
+        } else if (item.id == localBusinessInfoRow) {
+            presentFragment(new AiqiyiLocalBusinessEntry());
         } else if (item.id == localStarsBalanceRow) {
             showBalanceInput(account, true);
         } else if (item.id == localGramBalanceRow) {

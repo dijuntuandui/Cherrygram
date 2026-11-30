@@ -794,6 +794,22 @@
     <string name="AQY_LocalPremium_Desc">本机显示为已开通高级版（不影响服务器状态）</string>
     <string name="AQY_LocalBusiness">本地企业功能已开通</string>
     <string name="AQY_LocalBusiness_Desc">本机显示为已开通企业功能（不影响服务器状态）</string>
+    <string name="AQY_LocalBusiness_Page">本地营业信息</string>
+    <string name="AQY_LocalBusiness_Page_Desc">编辑本机显示的营业位置与营业时间</string>
+    <string name="AQY_LocalBusiness_Location_Header">营业位置</string>
+    <string name="AQY_LocalBusiness_ShowLocation">显示营业位置</string>
+    <string name="AQY_LocalBusiness_ShowLocation_Desc">在本人资料页显示这里填写的地址</string>
+    <string name="AQY_LocalBusiness_Location">地址</string>
+    <string name="AQY_LocalBusiness_Location_Hint">例如：济南市历下区经十路 8 号</string>
+    <string name="AQY_LocalBusiness_Location_Note">只在本机资料页显示，不会上传，别人看不到。</string>
+    <string name="AQY_LocalBusiness_Hours_Header">营业时间</string>
+    <string name="AQY_LocalBusiness_ShowHours">显示营业时间</string>
+    <string name="AQY_LocalBusiness_ShowHours_Desc">在本人资料页显示营业时段</string>
+    <string name="AQY_LocalBusiness_Open">开始时间</string>
+    <string name="AQY_LocalBusiness_Close">结束时间</string>
+    <string name="AQY_LocalBusiness_Hours_Note">7 天使用同一时段，按本机所在时区显示。</string>
+    <string name="AQY_LocalBusiness_NotSet">未填写</string>
+    <string name="AQY_LocalBusiness_Time_Invalid">时间格式应为 HH:mm，例如 09:00。</string>
     <string name="AQY_LocalPremium_Note">以上状态仅在本机生效，其他用户看到的仍是真实状态。</string>
 
     <string name="AQY_LocalGift_Header">本地虚拟礼物</string>

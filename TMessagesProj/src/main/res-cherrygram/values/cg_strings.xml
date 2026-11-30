@@ -869,6 +869,22 @@
     <string name="AQY_LocalPremium_Desc">Show as Premium on this device only</string>
     <string name="AQY_LocalBusiness">Local Business active</string>
     <string name="AQY_LocalBusiness_Desc">Show Business features on this device only</string>
+    <string name="AQY_LocalBusiness_Page">Local business info</string>
+    <string name="AQY_LocalBusiness_Page_Desc">Edit the business location and opening hours shown on this device</string>
+    <string name="AQY_LocalBusiness_Location_Header">Business location</string>
+    <string name="AQY_LocalBusiness_ShowLocation">Show business location</string>
+    <string name="AQY_LocalBusiness_ShowLocation_Desc">Display the address below on your own profile</string>
+    <string name="AQY_LocalBusiness_Location">Address</string>
+    <string name="AQY_LocalBusiness_Location_Hint">e.g. 8 Jingshi Road, Jinan</string>
+    <string name="AQY_LocalBusiness_Location_Note">Shown on this device only. Nothing is uploaded and nobody else can see it.</string>
+    <string name="AQY_LocalBusiness_Hours_Header">Opening hours</string>
+    <string name="AQY_LocalBusiness_ShowHours">Show opening hours</string>
+    <string name="AQY_LocalBusiness_ShowHours_Desc">Display opening hours on your own profile</string>
+    <string name="AQY_LocalBusiness_Open">Opens at</string>
+    <string name="AQY_LocalBusiness_Close">Closes at</string>
+    <string name="AQY_LocalBusiness_Hours_Note">The same hours are used for all 7 days, in your device timezone.</string>
+    <string name="AQY_LocalBusiness_NotSet">Not set</string>
+    <string name="AQY_LocalBusiness_Time_Invalid">Use HH:mm format, for example 09:00.</string>
     <string name="AQY_LocalPremium_Note">These states are local only; other users still see your real status.</string>
 
     <string name="AQY_LocalGift_Header">Local Virtual Gifts</string>
