@@ -506,7 +506,7 @@
     <string name="AQY_ForceForward">强制破解转发</string>
     <string name="AQY_ForceForward_Desc">允许对禁止转发的内容转发，实际通过重新发送实现。阅后即焚、直播位置等内容不受支持</string>
     <string name="AQY_ForceSave">强制突破下载限制</string>
-    <string name="AQY_ForceSave_Desc">允许把禁止保存的聊天/频道里的图片、视频保存到相册。原理是把本地缓存文件复制一份进相册，阅后即焚消息不受影响</string>
+    <string name="AQY_ForceSave_Desc">允许把禁止保存的聊天/频道里的图片、视频保存到相册，阅后即焚消息不受影响</string>
     <!-- 第一批：黄昏迁移 -->
     <string name="AQY_SpecialAttention">特别关注</string>
     <string name="AQY_SpecialAttention_Desc">被特别关注的人发消息时单独提醒，不混在普通消息里</string>
