@@ -47,10 +47,9 @@ public class ProfileHoursCell extends LinearLayout {
     private TextView labelTimeText[] = new TextView[2];
     private ImageView arrowView;
     private FrameLayout todayTimeContainer;
-    // [Aiqiyi] 8 行：第 0 行是「今天」摘要，1~7 行固定周一~周日
-    private final ViewGroup[] lines = new ViewGroup[8];
-    private final TextView[] labelText = new TextView[8];
-    private final TextView[][] timeText = new TextView[8][];
+    private final ViewGroup[] lines = new ViewGroup[7];
+    private final TextView[] labelText = new TextView[7];
+    private final TextView[][] timeText = new TextView[7][];
     private ClickableAnimatedTextView switchText;
     private FrameLayout todayTimeTextContainer;
     private LinearLayout todayTimeTextContainer2;
@@ -64,7 +63,7 @@ public class ProfileHoursCell extends LinearLayout {
         setOrientation(VERTICAL);
         setClipChildren(false);
 
-        for (int i = 0; i < 8; ++i) {
+        for (int i = 0; i < 7; ++i) {
             if (i == 0) {
                 FrameLayout line = new FrameLayout(context) {
                     @Override
@@ -158,7 +157,7 @@ public class ProfileHoursCell extends LinearLayout {
                     line.addView(timeTextContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP));
                 }
 
-                addView(lines[i] = line, LayoutHelper.createLinearRelatively(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 18, i == 1 ? 1f : 11.66f, 18 + 10, i == 7 ? 16.66f : 0));
+                addView(lines[i] = line, LayoutHelper.createLinearRelatively(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 18, i == 1 ? 1f : 11.66f, 18 + 10, i == 6 ? 16.66f : 0));
             }
         }
 
@@ -266,13 +265,10 @@ public class ProfileHoursCell extends LinearLayout {
         todayLinesHeight = 0;
         for (int a = 0; a < 2; ++a) {
             ArrayList<OpeningHoursActivity.Period>[] days = a == 0 ? localDays : myDays;
-            for (int i = 0; i < 8; ++i) {
-                // [Aiqiyi] 第 0 行当天，其余固定周一~周日，避免少一天
-                int weekday = i == 0 ? nowWeekday : (i - 1);
+            for (int i = 0; i < 7; ++i) {
+                int weekday = (nowWeekday + i) % 7;
                 if (i == 0) {
-                    // [Aiqiyi] 首行补上今天的星期名，避免看不出首行是星期几
-                    String todayName = DayOfWeek.values()[nowWeekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
-                    labelText[i].setText(getString(R.string.BusinessHoursProfile) + " · " + todayName);
+                    labelText[i].setText(getString(R.string.BusinessHoursProfile));
                 } else {
                     String dayName = DayOfWeek.values()[weekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
                     dayName = dayName.substring(0, 1).toUpperCase() + dayName.substring(1);
