@@ -53,20 +53,15 @@ public final class AiqiyiCollectibleUsernameSheet {
     }
 
     /**
-     * 只认本人：必须是本账号自己，且用户名就是当前生效的公开用户名。
-     * 频道/群、别人的 4-5 位用户名一律不拦，交回官方流程。
+     * 只认本人：必须是本账号自己（频道/群一律不算）。
+     * 判定用「显示用用户名」——本地修改后的值优先，这样本地改成 4/5 位也会生效。
      */
-    public static boolean isSelfCollectibleUsername(int account, long userId, long chatId, String username) {
+    public static boolean isSelfCollectibleUsername(int account, long userId, long chatId, String displayUsername) {
         if (chatId != 0 || userId == 0) return false;
-        if (!AiqiyiCollectibleUsernameInfo.isCollectibleUsername(username)) return false;
+        if (!AiqiyiCollectibleUsernameInfo.isCollectibleUsername(displayUsername)) return false;
         try {
             final UserConfig userConfig = UserConfig.getInstance(account);
-            if (userConfig == null || userConfig.getClientUserId() != userId) return false;
-            final TLRPC.User self = userConfig.getCurrentUser();
-            final String active = self == null ? null : UserObject.getPublicUsername(self);
-            if (TextUtils.isEmpty(active)) return false;
-            return AiqiyiCollectibleUsernameInfo.normalize(active)
-                    .equalsIgnoreCase(AiqiyiCollectibleUsernameInfo.normalize(username));
+            return userConfig != null && userConfig.getClientUserId() == userId;
         } catch (Throwable e) {
             FileLog.e(e);
             return false;
@@ -127,6 +122,22 @@ public final class AiqiyiCollectibleUsernameSheet {
         }
         showEditor(fragment, account, ownerIdOf(userId, chatId), username, name, onSaved);
         return true;
+    }
+
+    /** 显示用用户名对应的编辑弹窗（长按菜单里调） */
+    public static void showEditorFor(ProfileActivity fragment, int account, long userId, long chatId,
+                                     String displayUsername, Runnable onSaved) {
+        if (fragment == null || !isSelfCollectibleUsername(account, userId, chatId, displayUsername)) {
+            return;
+        }
+        final TLObject owner = resolveOwner(account, userId, chatId);
+        String name = null;
+        if (owner instanceof TLRPC.User) {
+            name = ((TLRPC.User) owner).first_name;
+        } else if (owner instanceof TLRPC.Chat) {
+            name = ((TLRPC.Chat) owner).title;
+        }
+        showEditor(fragment, account, ownerIdOf(userId, chatId), displayUsername, name, onSaved);
     }
 
     private static TL_fragment.TL_collectibleInfo buildInfo(AiqiyiCollectibleUsernameInfo cfg) {

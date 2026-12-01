@@ -4935,6 +4935,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (aqyUser != null) {
                         ItemOptions aqyOpt = ItemOptions.makeOptions(this, view);
                         addLocalUsernameMenuItems(aqyOpt, aqyUser);
+                        // [Aiqiyi] 典藏用户名：4/5 位显示名追加「编辑典藏信息」
+                        final String aqyDispUn = getDisplayedUsernameForCollectible(userId);
+                        if (AiqiyiCollectibleUsernameSheet.isSelfCollectibleUsername(currentAccount, userId, chatId, aqyDispUn)) {
+                            aqyOpt.add(R.drawable.msg_info, "编辑典藏信息", () ->
+                                    AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyDispUn, null));
+                        }
                         if (aqyOpt.getItemsCount() > 0) {
                             aqyOpt.show();
                             return;
@@ -5148,7 +5154,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else if (position == usernameRow && userId != 0){
                     String username = ChatsHelper2.INSTANCE.getActiveUsername(userId);
                     // [Aiqiyi] 典藏用户名长按：编辑本地典藏信息（日期/资金）
-                    if (AiqiyiCollectibleUsernameSheet.tryShowEditor(ProfileActivity.this, currentAccount, userId, chatId, username, null)) {
+                    if (AiqiyiCollectibleUsernameSheet.tryShowEditor(ProfileActivity.this, currentAccount, userId, chatId, getDisplayedUsernameForCollectible(userId), null)) {
                         if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                         return false;
                     }
@@ -7906,6 +7912,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private boolean processOnClickOrPress(final int position, final View view, final float x, final float y) {
         if (position == usernameRow || position == setUsernameRow) {
+            // [Aiqiyi] 本人典藏用户名：单击直接弹本地弹窗（即便账号本身没有真实用户名、只靠本地覆盖也生效）
+            if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+                final String aqyClickUn = getDisplayedUsernameForCollectible(userId);
+                if (AiqiyiCollectibleUsernameSheet.tryShow(this, currentAccount, userId, chatId, aqyClickUn)) {
+                    return true;
+                }
+            }
             final String username;
             final TLRPC.TL_username usernameObj;
             if (userId != 0) {
@@ -7928,7 +7941,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             // [Aiqiyi] 典藏用户名：4/5 位用户名本地弹窗，不发 Fragment 请求
             if (usernameObj != null && !usernameObj.editable
-                    && AiqiyiCollectibleUsernameSheet.tryShow(this, currentAccount, userId, chatId, usernameObj.username)) {
+                    && AiqiyiCollectibleUsernameSheet.tryShow(this, currentAccount, userId, chatId, getDisplayedUsernameForCollectible(userId))) {
                 return true;
             }
             if (userId == 0) {
@@ -11933,6 +11946,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    /**
+     * [Aiqiyi] 显示用用户名：本地覆盖优先，其次账号真实用户名。
+     * 典藏用户名判定与弹窗标题都用这个值，保证「看到什么就判什么」。
+     */
+    private String getDisplayedUsernameForCollectible(long aqyUid) {
+        try {
+            String local = getLocalProfileValue("username", aqyUid);
+            if (!TextUtils.isEmpty(local)) {
+                return local.trim().replace("@", "");
+            }
+            TLRPC.User u = getMessagesController().getUser(aqyUid);
+            if (u != null && !TextUtils.isEmpty(u.username)) {
+                return u.username;
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
     /** 用户名行菜单：追加本地修改/恢复两项 */
     private void addLocalUsernameMenuItems(ItemOptions o, TLRPC.User user) {
         try {
@@ -15472,7 +15505,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void onClick(@NonNull View view) {
                     if (!usernameObj.editable) {
-                        if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, usernameObj.username)) {
+                        if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, getDisplayedUsernameForCollectible(userId))) {
                             setLoadingSpan(null);
                             return;
                         }
