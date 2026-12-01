@@ -13,6 +13,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_fragment;
@@ -51,10 +53,31 @@ public final class AiqiyiCollectibleUsernameSheet {
     }
 
     /**
-     * 点击用户名的统一入口：是典藏用户名就本地弹窗并返回 true，否则返回 false 交回官方流程。
+     * 只认本人：必须是本账号自己，且用户名就是当前生效的公开用户名。
+     * 频道/群、别人的 4-5 位用户名一律不拦，交回官方流程。
+     */
+    public static boolean isSelfCollectibleUsername(int account, int userId, long chatId, String username) {
+        if (chatId != 0 || userId == 0) return false;
+        if (!AiqiyiCollectibleUsernameInfo.isCollectibleUsername(username)) return false;
+        try {
+            final UserConfig userConfig = UserConfig.getInstance(account);
+            if (userConfig == null || userConfig.getClientUserId() != userId) return false;
+            final TLRPC.User self = userConfig.getCurrentUser();
+            final String active = self == null ? null : UserObject.getPublicUsername(self);
+            if (TextUtils.isEmpty(active)) return false;
+            return AiqiyiCollectibleUsernameInfo.normalize(active)
+                    .equalsIgnoreCase(AiqiyiCollectibleUsernameInfo.normalize(username));
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+    }
+
+    /**
+     * 点击用户名的统一入口：本人的典藏用户名就本地弹窗并返回 true，否则返回 false 交回官方流程。
      */
     public static boolean tryShow(ProfileActivity fragment, int account, int userId, long chatId, String username) {
-        if (fragment == null || !AiqiyiCollectibleUsernameInfo.isCollectibleUsername(username)) {
+        if (fragment == null || !isSelfCollectibleUsername(account, userId, chatId, username)) {
             return false;
         }
         final TLObject owner = resolveOwner(account, userId, chatId);
@@ -89,7 +112,7 @@ public final class AiqiyiCollectibleUsernameSheet {
 
     /** 长按用户名：是典藏用户名就开编辑框，返回 true */
     public static boolean tryShowEditor(ProfileActivity fragment, int account, int userId, long chatId, String username, Runnable onSaved) {
-        if (fragment == null || !AiqiyiCollectibleUsernameInfo.isCollectibleUsername(username)) {
+        if (fragment == null || !isSelfCollectibleUsername(account, userId, chatId, username)) {
             return false;
         }
         final TLObject owner = resolveOwner(account, userId, chatId);
