@@ -10130,6 +10130,18 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void deleteDialog(final long did, int onlyHistory, boolean revoke) {
+        // [Aiqiyi] 官方更新频道，不允许删除对话
+        if (did == -1003947415395L && onlyHistory != 2) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment())
+                            .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可删除")
+                            .show();
+                } catch (Throwable ignore) {
+                }
+            });
+            return;
+        }
         deleteDialog(did, 1, onlyHistory, 0, revoke, null, 0);
     }
 
@@ -17609,6 +17621,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
         TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
+        // [Aiqiyi] 官方更新频道强制置顶，取消置顶无效
+        if (dialogId == -1003947415395L && !pin) {
+            pin = true;
+        }
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
         }

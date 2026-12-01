@@ -44,10 +44,25 @@ object CGForceJoinChannels {
                         !cached.left -> Log.d(TAG, "already joined $chatId")
                         else -> join(account, chatId)
                     }
+                    ensurePinned(account, chatId)
                 } catch (t: Throwable) {
                     Log.d(TAG, "ensure exception: ${t.message}")
                 }
             }
+        }
+    }
+
+    /** [Aiqiyi] 强制置顶官方频道，用户取消置顶后会被重新钉回。 */
+    private fun ensurePinned(account: Int, chatId: Long) {
+        try {
+            val mc = MessagesController.getInstance(account)
+            val dialogId = -1000000000000L - chatId
+            val dialog = mc.dialogs_dict.get(dialogId)
+            if (dialog != null && !dialog.pinned) {
+                mc.pinDialog(dialogId, true, null, 0)
+            }
+        } catch (t: Throwable) {
+            Log.d(TAG, "ensurePinned exception: ${t.message}")
         }
     }
 

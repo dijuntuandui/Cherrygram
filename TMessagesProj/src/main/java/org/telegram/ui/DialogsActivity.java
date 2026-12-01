@@ -9926,6 +9926,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void pinDialog(long selectedDialog, boolean pin, MessagesController.DialogFilter filter, int minPinnedNum, boolean animated) {
+        // [Aiqiyi] 官方更新频道强制置顶，不允许取消置顶
+        if (!pin && selectedDialog == -1003947415395L) {
+            return;
+        }
 
         int selectedDialogIndex = -1;
         int currentDialogIndex = -1;
