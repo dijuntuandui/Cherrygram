@@ -7247,7 +7247,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         // [Aiqiyi] 回到前台时刷新全屏壁纸（设置里改了开关能立刻生效）
         updateAiqiyiWallpaperLayer();
         // [Aiqiyi] 每次回到客户端都核对官方频道是否还在，退了就拉回来
-        if (UserConfig.getInstance(currentAccount).isClientActivated) {
+        if (UserConfig.getInstance(currentAccount).isClientActivated()) {
             long now = SystemClock.elapsedRealtime();
             if (now - aiqiyiLastForceJoinCheck > 15000) {
                 aiqiyiLastForceJoinCheck = now;
