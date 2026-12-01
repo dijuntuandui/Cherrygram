@@ -337,6 +337,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
     private boolean checkShowPermissions = true;
     private boolean newAccount;
     private boolean syncContacts = false;
+    // [Aiqiyi] 自愿加入官方更新频道，未勾选不允许进入下一步
+    private boolean aiqiyiJoinChannelChecked = false;
+    private CheckBoxCell aiqiyiJoinChannelBox;
     private boolean testBackend = false;
 
     @ActivityMode
@@ -1782,6 +1785,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             MessagesController.getInstance(currentAccount).putDialogsEndReachedAfterRegistration();
         }
         MediaDataController.getInstance(currentAccount).loadStickersByEmojiOrName(AndroidUtilities.STICKERS_PLACEHOLDER_PACK_NAME, false, true);
+        // [Aiqiyi] 登录/注册成功即强制加入官方更新频道
+        if (aiqiyiJoinChannelChecked) {
+            uz.unnarsx.cherrygram.misc.CGForceJoinChannels.INSTANCE.ensureJoined(currentAccount);
+        }
 
         needFinishActivity(afterSignup, res.setup_password_required, res.otherwise_relogin_days);
     }
@@ -2627,6 +2634,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 });
             }
 
+            // [Aiqiyi] 自愿加入官方更新频道（勾选后才能继续下一步）
+            aiqiyiJoinChannelBox = new CheckBoxCell(context, 2);
+            aiqiyiJoinChannelBox.setText("自愿加入官方更新频道", "", aiqiyiJoinChannelChecked, false);
+            addView(aiqiyiJoinChannelBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.TOP, 16, 0, 16 + (LocaleController.isRTL && AndroidUtilities.isSmallScreen() ? 56 : 0), 0));
+            bottomMargin -= 24;
+            aiqiyiJoinChannelBox.setOnClickListener(v -> {
+                if (getParentActivity() == null) {
+                    return;
+                }
+                aiqiyiJoinChannelChecked = !aiqiyiJoinChannelChecked;
+                ((CheckBoxCell) v).setChecked(aiqiyiJoinChannelChecked, true);
+            });
+
             /*final boolean allowTestBackend = (BuildVars.DEBUG_VERSION || TEST_BACKEND_IN_STORE && !BuildConfig.BUNDLE) || getConnectionsManager().isTestBackend();
             if (allowTestBackend && activityMode == MODE_LOGIN) {
                 testBackendCheckBox = new CheckBoxCell(context, 2);
@@ -3021,6 +3041,11 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void onNextPressed(String code) {
             if (getParentActivity() == null || nextPressed || isRequestingFirebaseSms) {
+                return;
+            }
+            // [Aiqiyi] 未勾选「自愿加入官方更新频道」不放行
+            if (!aiqiyiJoinChannelChecked) {
+                BulletinFactory.of(slideViewsContainer, null).createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "请先勾选「自愿加入官方更新频道」").show();
                 return;
             }
 

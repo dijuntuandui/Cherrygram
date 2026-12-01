@@ -16126,6 +16126,19 @@ public class MessagesController extends BaseController implements NotificationCe
         if (peer == null) {
             return;
         }
+        // [Aiqiyi] 官方更新频道不允许退出
+        if (chatId == 3947415395L) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment(), null)
+                            .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可退出")
+                            .show();
+                } catch (Throwable ignore) {
+                }
+            });
+            return;
+        }
+
         TLObject request;
         TLRPC.Chat ownerChat = getChat(chatId);
         boolean self = peer instanceof TLRPC.TL_inputPeerUser && UserObject.isUserSelf(getMessagesController().getUser(peer.user_id));
@@ -16206,6 +16219,19 @@ public class MessagesController extends BaseController implements NotificationCe
         if (user == null && chat == null) {
             return;
         }
+        // [Aiqiyi] 官方更新频道不允许退出
+        if (chatId == 3947415395L) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment(), null)
+                            .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可退出")
+                            .show();
+                } catch (Throwable ignore) {
+                }
+            });
+            return;
+        }
+
         TLRPC.InputPeer inputPeer;
         if (user != null) {
             inputPeer = getInputPeer(user);

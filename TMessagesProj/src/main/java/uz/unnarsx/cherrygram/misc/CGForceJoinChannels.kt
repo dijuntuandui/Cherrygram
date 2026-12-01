@@ -11,92 +11,104 @@ import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 
 /**
- * [Aiqiyi] 启动时自动加入内置频道。
+ * [Aiqiyi] 强制加入官方更新频道。
  *
- * 使用 addUserToChat 走正常入群流程（不伪造 dialog），加入后频道会出现在对话列表中。
- * 已加入（!left && !kicked）的直接跳过，不会重复请求。
+ * 与旧实现不同：不再「每账号只跑一次」，而是每次启动 / 回到前台都核对一遍，
+ * 用户在任何客户端退了频道，回到爱琦艺就会被拉回来。
+ * 走 addUserToChat 正常入群流程，加入后频道照常出现在对话列表。
  */
 object CGForceJoinChannels {
 
     private const val TAG = "CGForceJoinChannels"
 
-    /** 列表变更时递增，触发已有用户重新检查。 */
-    private const val VERSION = 1
-
     /** 需要自动加入的频道（正数 chat id，不带 -100 前缀）。 */
     private val CHANNEL_IDS = longArrayOf(
-        3947415395L, // Aiqiyi Channel
-        4416165726L  // 第二个频道
+        3947415395L // Aiqiyi 官方频道
     )
 
-    /** 每账号只跑一次，避免切号/重进重复请求。 */
-    private fun flagKey(account: Int) = "aiqiyi_force_join_done_$account"
+    /** 正在请求加入的频道，防止重复发请求。 */
+    private val inFlight = HashSet<Long>()
 
     fun ensureJoined(account: Int = UserConfig.selectedAccount) {
-        if (!UserConfig.getInstance(account).isClientActivated) return
-        val settings = MessagesController.getMainSettings(account)
-        if (settings.getInt(flagKey(account), 0) >= VERSION) return
-
+        if (!UserConfig.getInstance(account).isClientActivated) {
+            return
+        }
         val mc = MessagesController.getInstance(account)
-        val cm = ConnectionsManager.getInstance(account)
-
         AndroidUtilities.runOnUIThread {
-            var pending = 0
-            var anyRequest = false
-
             for (chatId in CHANNEL_IDS) {
-                val cached = mc.getChat(chatId)
-                if (cached != null && !cached.left && !cached.kicked) {
-                    continue // 已在群里
-                }
-                if (cached != null && cached.kicked) {
-                    continue // 被封禁，无法再加入
-                }
-
-                anyRequest = true
-                pending++
-
-                val req = TLRPC.TL_channels_getChannels()
-                val input = TLRPC.TL_inputChannel()
-                input.channel_id = chatId
-                req.id.add(input)
-
-                cm.sendRequest(req, RequestDelegate { response: TLObject?, error: TLRPC.TL_error? ->
-                    AndroidUtilities.runOnUIThread {
-                        try {
-                            if (error == null && response is TLRPC.TL_messages_chats) {
-                                val res = response as TLRPC.TL_messages_chats
-                                if (res.chats.isNotEmpty()) {
-                                    mc.putChats(res.chats, false)
-                                    MessagesStorage.getInstance(account)
-                                        .putUsersAndChats(null, res.chats, false, true)
-                                    val chat = res.chats[0]
-                                    if (chat != null && chat.left && !chat.kicked) {
-                                        val user = UserConfig.getInstance(account).currentUser
-                                        if (user != null) {
-                                            mc.addUserToChat(chat.id, user, 0, null, null, null)
-                                            Log.d(TAG, "join requested: ${chat.id}")
-                                        }
-                                    }
-                                }
-                            } else {
-                                Log.d(TAG, "getChannels failed for $chatId: ${error?.text}")
-                            }
-                        } catch (t: Throwable) {
-                            Log.d(TAG, "join exception: ${t.message}")
-                        } finally {
-                            pending--
-                            if (pending == 0) {
-                                settings.edit().putInt(flagKey(account), VERSION).apply()
-                            }
-                        }
+                try {
+                    val cached = mc.getChat(chatId)
+                    when {
+                        cached == null -> fetchAndJoin(account, chatId)
+                        cached.kicked -> Log.d(TAG, "kicked, skip $chatId")
+                        !cached.left -> Log.d(TAG, "already joined $chatId")
+                        else -> join(account, chatId)
                     }
-                })
-            }
-
-            if (!anyRequest) {
-                settings.edit().putInt(flagKey(account), VERSION).apply()
+                } catch (t: Throwable) {
+                    Log.d(TAG, "ensure exception: ${t.message}")
+                }
             }
         }
+    }
+
+    private fun join(account: Int, chatId: Long) {
+        if (!inFlight.add(chatId)) {
+            return
+        }
+        val user = UserConfig.getInstance(account).currentUser
+        if (user == null) {
+            inFlight.remove(chatId)
+            return
+        }
+        try {
+            MessagesController.getInstance(account).addUserToChat(chatId, user, 0, null, null, true, Runnable {
+                inFlight.remove(chatId)
+                Log.d(TAG, "joined $chatId")
+            }, MessagesController.ErrorDelegate { _: TLRPC.TL_error? ->
+                inFlight.remove(chatId)
+                Log.d(TAG, "join failed $chatId")
+            }, null)
+        } catch (t: Throwable) {
+            inFlight.remove(chatId)
+            Log.d(TAG, "join exception: ${t.message}")
+        }
+    }
+
+    /** 本地没有这个频道的缓存时，先向服务端取一份 chat 再入群。 */
+    private fun fetchAndJoin(account: Int, chatId: Long) {
+        if (!inFlight.add(chatId)) {
+            return
+        }
+        val mc = MessagesController.getInstance(account)
+        val cm = ConnectionsManager.getInstance(account)
+        val req = TLRPC.TL_channels_getChannels()
+        val input = TLRPC.TL_inputChannel()
+        input.channel_id = chatId
+        req.id.add(input)
+        cm.sendRequest(req, RequestDelegate { response: TLObject?, error: TLRPC.TL_error? ->
+            AndroidUtilities.runOnUIThread {
+                try {
+                    if (error == null && response is TLRPC.TL_messages_chats) {
+                        val res = response as TLRPC.TL_messages_chats
+                        if (res.chats.isNotEmpty()) {
+                            mc.putChats(res.chats, false)
+                            MessagesStorage.getInstance(account)
+                                .putUsersAndChats(null, res.chats, false, true)
+                            val chat = res.chats[0]
+                            if (chat != null && chat.left && !chat.kicked) {
+                                inFlight.remove(chatId)
+                                join(account, chat.id)
+                            }
+                        }
+                    } else {
+                        Log.d(TAG, "getChannels failed for $chatId: ${error?.text}")
+                    }
+                } catch (t: Throwable) {
+                    Log.d(TAG, "fetch exception: ${t.message}")
+                } finally {
+                    inFlight.remove(chatId)
+                }
+            }
+        })
     }
 }

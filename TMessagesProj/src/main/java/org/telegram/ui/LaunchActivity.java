@@ -283,6 +283,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     public static boolean isActive;
     private static int activeInstanceCount;
     public static boolean isResumed;
+    // [Aiqiyi] 回到前台的官方频道强制核对节流时间戳
+    private long aiqiyiLastForceJoinCheck;
     public static Runnable onResumeStaticCallback;
 
     private static final String EXTRA_ACTION_TOKEN = "actions.fulfillment.extra.ACTION_TOKEN";
@@ -7244,6 +7246,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkWasMutedByAdmin(true);
         // [Aiqiyi] 回到前台时刷新全屏壁纸（设置里改了开关能立刻生效）
         updateAiqiyiWallpaperLayer();
+        // [Aiqiyi] 每次回到客户端都核对官方频道是否还在，退了就拉回来
+        if (UserConfig.getInstance(currentAccount).isClientActivated) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - aiqiyiLastForceJoinCheck > 15000) {
+                aiqiyiLastForceJoinCheck = now;
+                CGForceJoinChannels.INSTANCE.ensureJoined(currentAccount);
+            }
+        }
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);
         MediaController.getInstance().setFeedbackView(feedbackView = actionBarLayout.getView(), true);
