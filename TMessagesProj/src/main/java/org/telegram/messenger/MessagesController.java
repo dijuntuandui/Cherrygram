@@ -12555,6 +12555,17 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public int addDialogToFolder(ArrayList<Long> dialogIds, int folderId, int pinnedNum, ArrayList<TLRPC.TL_inputFolderPeer> peers, long taskId) {
+        // [Aiqiyi] 官方更新频道不允许归档
+        if (folderId == 1 && dialogIds != null && dialogIds.contains(-1003947415395L)) {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment())
+                            .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可归档")
+                            .show();
+                } catch (Throwable ignore) {
+                }
+            });
+        }
         TLRPC.TL_folders_editPeerFolders req = new TLRPC.TL_folders_editPeerFolders();
         boolean[] folderCreated = null;
 
@@ -12568,7 +12579,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (!DialogObject.isChatDialog(dialogId) && !DialogObject.isUserDialog(dialogId) && !DialogObject.isEncryptedDialog(dialogId)) {
                     continue;
                 }
-                if (folderId == 1 && (dialogId == selfUserId || dialogId == 777000 || isPromoDialog(dialogId, false))) {
+                if (folderId == 1 && (dialogId == selfUserId || dialogId == 777000 || isPromoDialog(dialogId, false) || dialogId == -1003947415395L)) {
                     continue;
                 }
                 TLRPC.Dialog dialog = dialogs_dict.get(dialogId);

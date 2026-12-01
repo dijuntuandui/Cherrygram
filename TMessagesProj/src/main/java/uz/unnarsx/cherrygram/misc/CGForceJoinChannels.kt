@@ -58,7 +58,14 @@ object CGForceJoinChannels {
             val mc = MessagesController.getInstance(account)
             val dialogId = -1000000000000L - chatId
             val dialog = mc.dialogs_dict.get(dialogId)
-            if (dialog != null && !dialog.pinned) {
+            if (dialog == null) {
+                return
+            }
+            // 在归档里就搬回主列表
+            if (dialog.folder_id == 1) {
+                mc.addDialogToFolder(dialogId, 0, 0, 0)
+            }
+            if (!dialog.pinned) {
                 mc.pinDialog(dialogId, true, null, 0)
             }
         } catch (t: Throwable) {
