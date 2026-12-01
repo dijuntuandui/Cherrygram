@@ -67,6 +67,7 @@ object CGForceJoinChannels {
             }, MessagesController.ErrorDelegate { _: TLRPC.TL_error? ->
                 inFlight.remove(chatId)
                 Log.d(TAG, "join failed $chatId")
+                false
             }, null)
         } catch (t: Throwable) {
             inFlight.remove(chatId)

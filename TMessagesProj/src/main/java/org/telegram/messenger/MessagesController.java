@@ -16130,7 +16130,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (chatId == 3947415395L) {
             AndroidUtilities.runOnUIThread(() -> {
                 try {
-                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment(), null)
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment())
                             .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可退出")
                             .show();
                 } catch (Throwable ignore) {
@@ -16223,7 +16223,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (chatId == 3947415395L) {
             AndroidUtilities.runOnUIThread(() -> {
                 try {
-                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment(), null)
+                    org.telegram.ui.Components.BulletinFactory.of(org.telegram.ui.LaunchActivity.getLastFragment())
                             .createSimpleBulletin(org.telegram.messenger.R.raw.contact_check, "官方更新频道不可退出")
                             .show();
                 } catch (Throwable ignore) {
