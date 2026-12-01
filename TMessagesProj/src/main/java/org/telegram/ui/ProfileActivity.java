@@ -5147,6 +5147,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return false;
                 } else if (position == usernameRow && userId != 0){
                     String username = ChatsHelper2.INSTANCE.getActiveUsername(userId);
+                    // [Aiqiyi] 典藏用户名长按：编辑本地典藏信息（日期/资金）
+                    if (AiqiyiCollectibleUsernameSheet.tryShowEditor(ProfileActivity.this, currentAccount, userId, chatId, username, null)) {
+                        if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                        return false;
+                    }
                     try {
                         AndroidUtilities.addToClipboard("https://t.me/" + username);
                         BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.LinkCopied)).show();
@@ -7920,6 +7925,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 usernameObj = DialogObject.findUsername(username, chat);
             } else {
                 return false;
+            }
+            // [Aiqiyi] 典藏用户名：4/5 位用户名本地弹窗，不发 Fragment 请求
+            if (usernameObj != null && !usernameObj.editable
+                    && AiqiyiCollectibleUsernameSheet.tryShow(this, currentAccount, userId, chatId, usernameObj.username)) {
+                return true;
             }
             if (userId == 0) {
                 TLRPC.Chat chat = getMessagesController().getChat(chatId);
@@ -15462,6 +15472,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void onClick(@NonNull View view) {
                     if (!usernameObj.editable) {
+                        if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, usernameObj.username)) {
+                            setLoadingSpan(null);
+                            return;
+                        }
                         if (loadingSpan == this) return;
                         setLoadingSpan(this);
                         final TL_fragment.TL_getCollectibleInfo req = new TL_fragment.TL_getCollectibleInfo();
