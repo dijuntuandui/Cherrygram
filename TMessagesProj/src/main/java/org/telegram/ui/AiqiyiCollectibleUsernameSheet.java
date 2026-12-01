@@ -35,7 +35,7 @@ public final class AiqiyiCollectibleUsernameSheet {
     }
 
     /** 解析归属对象（用户或频道），拿不到返回 null */
-    private static TLObject resolveOwner(int account, int userId, long chatId) {
+    private static TLObject resolveOwner(int account, long userId, long chatId) {
         final MessagesController mc = MessagesController.getInstance(account);
         if (userId != 0) {
             TLRPC.User user = mc.getUser(userId);
@@ -48,7 +48,7 @@ public final class AiqiyiCollectibleUsernameSheet {
         return null;
     }
 
-    private static long ownerIdOf(int userId, long chatId) {
+    private static long ownerIdOf(long userId, long chatId) {
         return userId != 0 ? userId : chatId;
     }
 
@@ -56,7 +56,7 @@ public final class AiqiyiCollectibleUsernameSheet {
      * 只认本人：必须是本账号自己，且用户名就是当前生效的公开用户名。
      * 频道/群、别人的 4-5 位用户名一律不拦，交回官方流程。
      */
-    public static boolean isSelfCollectibleUsername(int account, int userId, long chatId, String username) {
+    public static boolean isSelfCollectibleUsername(int account, long userId, long chatId, String username) {
         if (chatId != 0 || userId == 0) return false;
         if (!AiqiyiCollectibleUsernameInfo.isCollectibleUsername(username)) return false;
         try {
@@ -76,7 +76,7 @@ public final class AiqiyiCollectibleUsernameSheet {
     /**
      * 点击用户名的统一入口：本人的典藏用户名就本地弹窗并返回 true，否则返回 false 交回官方流程。
      */
-    public static boolean tryShow(ProfileActivity fragment, int account, int userId, long chatId, String username) {
+    public static boolean tryShow(ProfileActivity fragment, int account, long userId, long chatId, String username) {
         if (fragment == null || !isSelfCollectibleUsername(account, userId, chatId, username)) {
             return false;
         }
@@ -111,7 +111,7 @@ public final class AiqiyiCollectibleUsernameSheet {
     }
 
     /** 长按用户名：是典藏用户名就开编辑框，返回 true */
-    public static boolean tryShowEditor(ProfileActivity fragment, int account, int userId, long chatId, String username, Runnable onSaved) {
+    public static boolean tryShowEditor(ProfileActivity fragment, int account, long userId, long chatId, String username, Runnable onSaved) {
         if (fragment == null || !isSelfCollectibleUsername(account, userId, chatId, username)) {
             return false;
         }
