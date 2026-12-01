@@ -270,7 +270,9 @@ public class ProfileHoursCell extends LinearLayout {
                 // [Aiqiyi] 第 0 行当天，其余固定周一~周日，避免少一天
                 int weekday = i == 0 ? nowWeekday : (i - 1);
                 if (i == 0) {
-                    labelText[i].setText(getString(R.string.BusinessHoursProfile));
+                    // [Aiqiyi] 首行补上今天的星期名，避免看不出首行是星期几
+                    String todayName = DayOfWeek.values()[nowWeekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
+                    labelText[i].setText(getString(R.string.BusinessHoursProfile) + " · " + todayName);
                 } else {
                     String dayName = DayOfWeek.values()[weekday].getDisplayName(TextStyle.FULL, LocaleController.getInstance().getCurrentLocale());
                     dayName = dayName.substring(0, 1).toUpperCase() + dayName.substring(1);
