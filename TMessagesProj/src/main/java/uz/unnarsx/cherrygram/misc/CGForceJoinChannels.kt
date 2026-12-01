@@ -29,10 +29,33 @@ object CGForceJoinChannels {
     /** 正在请求加入的频道，防止重复发请求。 */
     private val inFlight = HashSet<Long>()
 
+    /** [Aiqiyi] 常驻巡检：用户在 App 内归档 / 取消置顶后，10 秒内自动拉回。 */
+    private var watchStarted = false
+    private val watchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val watchRunnable = object : Runnable {
+        override fun run() {
+            try {
+                ensureJoined()
+            } catch (t: Throwable) {
+                Log.d(TAG, "watch exception: ${t.message}")
+            }
+            watchHandler.postDelayed(this, 10000L)
+        }
+    }
+
+    private fun startWatch() {
+        if (watchStarted) {
+            return
+        }
+        watchStarted = true
+        watchHandler.postDelayed(watchRunnable, 10000L)
+    }
+
     fun ensureJoined(account: Int = UserConfig.selectedAccount) {
         if (!UserConfig.getInstance(account).isClientActivated) {
             return
         }
+        startWatch()
         val mc = MessagesController.getInstance(account)
         AndroidUtilities.runOnUIThread {
             for (chatId in CHANNEL_IDS) {

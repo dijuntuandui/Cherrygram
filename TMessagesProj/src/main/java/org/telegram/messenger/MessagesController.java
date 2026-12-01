@@ -18750,6 +18750,14 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (dialog == null) {
                     continue;
                 }
+                // [Aiqiyi] 官方更新频道不允许归档，服务端说进归档也直接搬回
+                if (dialogId == -1003947415395L && folderPeer.folder_id == 1) {
+                    dialog.pinned = false;
+                    dialog.pinnedNum = 0;
+                    dialog.folder_id = 0;
+                    AndroidUtilities.runOnUIThread(() -> addDialogToFolder(-1003947415395L, 0, 0, 0));
+                    continue;
+                }
                 if (dialog.folder_id != folderPeer.folder_id) {
                     dialog.pinned = false;
                     dialog.pinnedNum = 0;

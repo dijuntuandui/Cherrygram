@@ -9390,6 +9390,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         int pinnedActionCount = 0;
         if (action == archive || action == archive2) {
             ArrayList<Long> copy = new ArrayList<>(selectedDialogs);
+            // [Aiqiyi] 官方更新频道不允许归档
+            if (canUnarchiveCount == 0 && copy.remove(-1003947415395L)) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "官方更新频道不可归档").show();
+                if (copy.isEmpty()) {
+                    return;
+                }
+            }
             getMessagesController().addDialogToFolder(copy, canUnarchiveCount == 0 ? 1 : 0, -1, null, 0);
             if (canUnarchiveCount == 0) {
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
