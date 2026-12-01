@@ -383,6 +383,11 @@
     <string name="EP_CustomChat_Selected_Title">代替</string>
     <string name="EP_Network">网络</string>
     <string name="EP_DownloadSpeedBoost">下载加速</string>
+    <string name="AQY_Speed_Download">下载速度</string>
+    <string name="AQY_Speed_Upload">上传速度</string>
+    <string name="AQY_Speed_Rate">%1$d倍</string>
+    <string name="AQY_Speed_Desc_Download">设置后会提高文件下载的分片大小、单文件并发请求数和下载队列并发数。实际速度仍会受到当前网络、代理质量和 Telegram 服务端限制影响。</string>
+    <string name="AQY_Speed_Desc_Upload">设置后会提高文件上传的单文件并发请求数和上传队列并发数。实际速度仍会受到当前网络上行、代理质量和 Telegram 服务端限制影响。</string>
     <string name="EP_DownloadSpeedBoostExtreme">最快</string>
     <string name="EP_UploadloadSpeedBoost">上传加速</string>
     <string name="EP_SlowNetworkMode">优化网络连接</string>

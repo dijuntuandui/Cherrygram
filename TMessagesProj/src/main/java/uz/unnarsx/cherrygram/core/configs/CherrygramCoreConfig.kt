@@ -95,6 +95,9 @@ object CherrygramCoreConfig: CoroutineScope by CoroutineScope(
     var downloadSpeedBoost by sharedPreferences.int("EP_DownloadSpeedBoost", BOOST_NONE)
 
     var uploadSpeedBoost by sharedPreferences.boolean("EP_UploadSpeedBoost", false)
+    // 芒果式梯度加速：0=1x 1=5x 2=10x 3=20x 4=50x
+    var downloadSpeedLevel by sharedPreferences.int("EP_DownloadSpeedLevel", 0)
+    var uploadSpeedLevel by sharedPreferences.int("EP_UploadSpeedLevel", 0)
     var slowNetworkMode by sharedPreferences.boolean("EP_SlowNetworkMode", false)
     /** Network finish */
 

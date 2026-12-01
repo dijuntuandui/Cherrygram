@@ -492,6 +492,11 @@
     <string name="EP_CustomChat_Selected_Title">instead of</string>
     <string name="EP_Network">Network</string>
     <string name="EP_DownloadSpeedBoost">Download speed boost</string>
+    <string name="AQY_Speed_Download">Download speed</string>
+    <string name="AQY_Speed_Upload">Upload speed</string>
+    <string name="AQY_Speed_Rate">%1$dx</string>
+    <string name="AQY_Speed_Desc_Download">Increases file chunk size, per-file concurrent requests and download queue concurrency. Actual speed is still limited by your network, proxy quality and Telegram servers.</string>
+    <string name="AQY_Speed_Desc_Upload">Increases per-file concurrent requests and upload queue concurrency. Actual speed is still limited by your network uplink, proxy quality and Telegram servers.</string>
     <string name="EP_DownloadSpeedBoostExtreme">Extreme</string>
     <string name="EP_UploadloadSpeedBoost">Upload speed boost</string>
     <string name="EP_SlowNetworkMode">Slow network mode</string>

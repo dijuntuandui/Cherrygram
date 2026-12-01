@@ -19,6 +19,7 @@ import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationsService;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -273,11 +274,10 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.EP_Network)));
-        items.add(UItem.asButton(downloadSpeedBoostRow, getString(R.string.EP_DownloadSpeedBoost), getDownloadSpeedBoostText())
+        items.add(UItem.asButton(downloadSpeedBoostRow, getString(R.string.AQY_Speed_Download), getSpeedLevelText(false))
                 .slug("downloadSpeedBoost")
         );
-        items.add(SettingsHelper.asSwitchCG(uploadSpeedBoostRow, getString(R.string.EP_UploadloadSpeedBoost))
-                .setChecked(CherrygramCoreConfig.INSTANCE.getUploadSpeedBoost())
+        items.add(UItem.asButton(uploadSpeedBoostRow, getString(R.string.AQY_Speed_Upload), getSpeedLevelText(true))
                 .slug("uploadSpeedBoost")
         );
         items.add(SettingsHelper.asSwitchCG(slowNetworkMode, getString(R.string.EP_SlowNetworkMode))
@@ -547,29 +547,11 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
                 showRestartBulletin();
             });
         } else if (item.id == downloadSpeedBoostRow) {
-            ArrayList<String> configStringKeys = new ArrayList<>();
-            ArrayList<Integer> configValues = new ArrayList<>();
-
-            configStringKeys.add(getString(R.string.LiteBatteryDisabled));
-            configValues.add(CherrygramCoreConfig.BOOST_NONE);
-
-            configStringKeys.add(getString(R.string.LiteBatteryEnabled));
-            configValues.add(CherrygramCoreConfig.BOOST_AVERAGE);
-
-            configStringKeys.add(getString(R.string.EP_DownloadSpeedBoostExtreme));
-            configValues.add(CherrygramCoreConfig.BOOST_EXTREME);
-
-            PopupHelper.show(configStringKeys, getString(R.string.EP_DownloadSpeedBoost), configValues.indexOf(CherrygramCoreConfig.INSTANCE.getDownloadSpeedBoost()), getContext(), i -> {
-                CherrygramCoreConfig.INSTANCE.setDownloadSpeedBoost(configValues.get(i));
-                SettingsHelper.updateButtonValue(view, getDownloadSpeedBoostText());
-
-                showRestartBulletin();
-            });
+            uz.unnarsx.cherrygram.aiqiyi.ui.AiqiyiSpeedDialog.show(getContext(), getResourceProvider(), false,
+                    () -> SettingsHelper.updateButtonValue(view, getSpeedLevelText(false)));
         } else if (item.id == uploadSpeedBoostRow) {
-            CherrygramCoreConfig.INSTANCE.setUploadSpeedBoost(!CherrygramCoreConfig.INSTANCE.getUploadSpeedBoost());
-            SettingsHelper.updateCheckState(view, CherrygramCoreConfig.INSTANCE.getUploadSpeedBoost());
-
-            showRestartBulletin();
+            uz.unnarsx.cherrygram.aiqiyi.ui.AiqiyiSpeedDialog.show(getContext(), getResourceProvider(), true,
+                    () -> SettingsHelper.updateButtonValue(view, getSpeedLevelText(true)));
         } else if (item.id == slowNetworkMode) {
             CherrygramCoreConfig.INSTANCE.setSlowNetworkMode(!CherrygramCoreConfig.INSTANCE.getSlowNetworkMode());
             SettingsHelper.updateCheckState(view, CherrygramCoreConfig.INSTANCE.getSlowNetworkMode());
@@ -1117,12 +1099,12 @@ private CharSequence getCleanupSummary() {
         return count + "/2";
     }
 
-    private String getDownloadSpeedBoostText()  {
-        return switch (CherrygramCoreConfig.INSTANCE.getDownloadSpeedBoost()) {
-            case CherrygramCoreConfig.BOOST_NONE -> getString(R.string.LiteBatteryDisabled);
-            case CherrygramCoreConfig.BOOST_AVERAGE -> getString(R.string.LiteBatteryEnabled);
-            default -> getString(R.string.EP_DownloadSpeedBoostExtreme);
-        };
+    private String getSpeedLevelText(boolean upload) {
+        int level = upload
+                ? CherrygramCoreConfig.INSTANCE.getUploadSpeedLevel()
+                : CherrygramCoreConfig.INSTANCE.getDownloadSpeedLevel();
+        return LocaleController.formatString(R.string.AQY_Speed_Rate,
+                uz.unnarsx.cherrygram.aiqiyi.util.AiqiyiSpeedBoost.multiplier(level));
     }
 
     private void showTabletModeSelector(Runnable runnable) {

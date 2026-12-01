@@ -288,14 +288,17 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((CherrygramCoreConfig.INSTANCE.getDownloadSpeedBoost() == CherrygramCoreConfig.BOOST_AVERAGE || preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
+        int speedLevel = uz.unnarsx.cherrygram.aiqiyi.util.AiqiyiSpeedBoost.level(CherrygramCoreConfig.INSTANCE.getDownloadSpeedLevel());
+        if (speedLevel > 0) {
+            downloadChunkSizeBig = uz.unnarsx.cherrygram.aiqiyi.util.AiqiyiSpeedBoost.downloadChunkBytes(speedLevel);
+            maxDownloadRequests = uz.unnarsx.cherrygram.aiqiyi.util.AiqiyiSpeedBoost.downloadRequests(speedLevel);
+            maxDownloadRequestsBig = maxDownloadRequests;
+            downloadChunkSizeAnimation = Math.max(1024 * 128, Math.min(1024 * 256, downloadChunkSizeBig / 4));
+            maxDownloadRequestsAnimation = Math.max(4, maxDownloadRequests / 2);
+        } else if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
             maxDownloadRequestsBig = 8;
-        } else if (CherrygramCoreConfig.INSTANCE.getDownloadSpeedBoost() == CherrygramCoreConfig.BOOST_EXTREME) {
-            downloadChunkSizeBig = 1024 * 1024;
-            maxDownloadRequests = 12;
-            maxDownloadRequestsBig = 12;
         } else {
             downloadChunkSizeBig = 1024 * 128;
             maxDownloadRequests = 4;
