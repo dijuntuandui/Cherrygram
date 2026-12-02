@@ -95,6 +95,13 @@ public class Switch extends View {
 
     private int overrideColorProgress;
 
+    // [Aiqiyi] 液态玻璃开关绘制（移植自 Kyant0/AndroidLiquidGlass 的 LiquidToggle 造型）
+    private final Paint liquidTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint liquidThumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint liquidRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint liquidShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF liquidRect = new RectF();
+
     public interface OnCheckedChangeListener {
         void onCheckedChanged(Switch view, boolean isChecked);
     }
@@ -397,6 +404,11 @@ public class Switch extends View {
         if (getVisibility() != VISIBLE) {
             return;
         }
+        boolean liquidStyle = CherrygramAppearanceConfig.INSTANCE.getLiquid_SwitchStyle();
+        if (liquidStyle) {
+            drawLiquidSwitch(canvas);
+            return;
+        }
 
         int x;
         float y;
@@ -620,6 +632,83 @@ public class Switch extends View {
         if (overrideColorProgress != 0) {
             canvas.drawBitmap(overlayBitmap[1], 0, 0, null);
         }
+    }
+
+    /**
+     * [Aiqiyi] 液态玻璃开关。
+     * 造型对齐上游 LiquidToggle：胶囊轨道 + 悬浮白胶囊滑块，按压放大、拖动跟手。
+     * 上游是 Compose + Backdrop 实现，这里按 View 体系重绘，尺寸缩到设置页开关的 37dp 位里。
+     */
+    private void drawLiquidSwitch(Canvas canvas) {
+        final float fraction = progress;
+        final int w = getMeasuredWidth();
+        final int h = getMeasuredHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+
+        final boolean dark = Theme.isCurrentThemeDark();
+        final int accent = dark ? 0xFF30D158 : 0xFF34C759;
+        final int trackOff = dark ? 0x5C787880 : 0x33787878;
+
+        float trackH = Math.min(AndroidUtilities.dp(26), h - AndroidUtilities.dp(2));
+        float left = AndroidUtilities.dpf2(0.5f);
+        float right = w - AndroidUtilities.dpf2(0.5f);
+        float top = (h - trackH) / 2f;
+        float bottom = top + trackH;
+        float radius = trackH / 2f;
+
+        liquidRect.set(left, top, right, bottom);
+
+        // 轨道：未选中灰 → 选中 iOS 绿的插值（上游 lerp(trackColor, accentColor, fraction)）
+        int trackColor = blendColor(trackOff, accent, fraction);
+        liquidTrackPaint.setStyle(Paint.Style.FILL);
+        liquidTrackPaint.setColor(trackColor);
+        canvas.drawRoundRect(liquidRect, radius, radius, liquidTrackPaint);
+
+        // 轨内上沿高光，做出玻璃厚度感
+        liquidRimPaint.setStyle(Paint.Style.STROKE);
+        liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f));
+        liquidRimPaint.setColor(dark ? 0x33FFFFFF : 0x40FFFFFF);
+        liquidRect.inset(AndroidUtilities.dpf2(0.4f), AndroidUtilities.dpf2(0.4f));
+        canvas.drawRoundRect(liquidRect, radius, radius, liquidRimPaint);
+        liquidRect.set(left, top, right, bottom);
+
+        // 滑块
+        float pad = AndroidUtilities.dpf2(2f);
+        float thumbSize = trackH - pad * 2f;
+        if (isPressed()) {
+            thumbSize += AndroidUtilities.dpf2(1.5f);
+        }
+        float travel = (right - left) - pad * 2f - thumbSize;
+        float thumbLeft = left + pad + travel * fraction - (isPressed() ? AndroidUtilities.dpf2(0.75f) : 0f);
+        float thumbTop = top + (trackH - thumbSize) / 2f;
+        float thumbRadius = thumbSize / 2f;
+
+        // 软阴影（硬件加速下不支持 setShadowLayer，用一层低透黑垫底）
+        liquidShadowPaint.setStyle(Paint.Style.FILL);
+        liquidShadowPaint.setColor(dark ? 0x33000000 : 0x26000000);
+        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius + AndroidUtilities.dpf2(0.8f), thumbRadius, liquidShadowPaint);
+
+        // 滑块本体：白色胶囊（上游 onDrawSurface 画白底）
+        liquidThumbPaint.setStyle(Paint.Style.FILL);
+        liquidThumbPaint.setColor(0xFFFFFFFF);
+        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius, thumbRadius, liquidThumbPaint);
+
+        // 滑块边缘冷色描边，模拟玻璃折射
+        liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.7f));
+        liquidRimPaint.setColor(dark ? 0x1A000000 : 0x14000000);
+        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius, thumbRadius - AndroidUtilities.dpf2(0.35f), liquidRimPaint);
+
+    }
+
+    private static int blendColor(int from, int to, float fraction) {
+        fraction = Math.max(0f, Math.min(1f, fraction));
+        int a = (int) (Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * fraction);
+        int r = (int) (Color.red(from) + (Color.red(to) - Color.red(from)) * fraction);
+        int g = (int) (Color.green(from) + (Color.green(to) - Color.green(from)) * fraction);
+        int b = (int) (Color.blue(from) + (Color.blue(to) - Color.blue(from)) * fraction);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     @Override
