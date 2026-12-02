@@ -124,34 +124,27 @@ public final class AiqiyiPinnedHelper {
             if (d instanceof TLRPC.TL_dialogFolder) {
                 continue;
             }
-            if (!d.pinned) {
-                break;
+            if (d.pinned && d.pinnedNum > maxPinnedNum) {
+                maxPinnedNum = d.pinnedNum;
             }
-            maxPinnedNum = Math.max(maxPinnedNum, d.pinnedNum);
         }
         boolean changed = false;
-        ArrayList<Long> alive = new ArrayList<>();
         for (Long id : ids) {
             if (id == null) {
                 continue;
             }
             TLRPC.Dialog dialog = mc.getDialog(id);
-            if (dialog == null) {
-                alive.add(id);
-                continue;
-            }
-            if (dialog.pinned) {
+            if (dialog == null || dialog.pinned) {
                 continue;
             }
             dialog.pinned = true;
             dialog.pinnedNum = ++maxPinnedNum;
             MessagesStorage.getInstance(account).setDialogPinned(id, dialog.pinnedNum);
-            alive.add(id);
             changed = true;
         }
-        save(account, alive);
+        // 账本只增不减：这里绝不回写，避免把已置顶的 id 误清掉
         if (changed) {
-            mc.sortDialogs(null);
+            mc.sortDialogsList(mc.getDialogs(0));
             NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
         }
     }
