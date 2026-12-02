@@ -708,8 +708,8 @@ public class Switch extends View {
 
         // 比例锁死在上游 LiquidToggle 的胶囊形状：宽:高 ≈ 1.75
         final float outerW = w - AndroidUtilities.dpf2(1f);
-        final float trackH = Math.min(h - AndroidUtilities.dpf2(4f), outerW / 1.75f);
-        final float trackW = trackH * 1.75f;
+        final float trackH = Math.min(h - AndroidUtilities.dpf2(4f), outerW / 1.9f);
+        final float trackW = trackH * 1.9f;
         final float left = (w - trackW) / 2f;
         final float top = (h - trackH) / 2f;
         final float right = left + trackW;
@@ -724,10 +724,10 @@ public class Switch extends View {
         canvas.drawRoundRect(liquidRect, trackRadius, trackRadius, liquidTrackPaint);
 
         // 滑块：胶囊（上游是轨道宽度的 2/3，按下拉到 3/4）
-        final float inset = trackH * 0.07f;
+        final float inset = trackH * 0.12f;
         final float thumbH = trackH - inset * 2f;
-        final float restW = trackW * 0.667f;
-        final float pressW = trackW * 0.75f;
+        final float restW = trackW * 0.60f;
+        final float pressW = trackW * 0.68f;
         final float thumbW = restW + (pressW - restW) * press;
         final float travel = trackW - inset * 2f - thumbW;
         final float thumbLeft = left + inset + travel * fraction;
