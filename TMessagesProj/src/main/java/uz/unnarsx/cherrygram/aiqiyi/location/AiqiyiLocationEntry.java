@@ -59,7 +59,7 @@ public class AiqiyiLocationEntry extends BaseCGPreferencesEntry {
         boolean on = AiqiyiLocationStore.isEnabled();
 
         items.add(UItem.asHeader(getString(R.string.AQY_Loc_Header)));
-        items.add(SettingsHelper.asSwitchCG(enabledRow,
+        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
                         getString(R.string.AQY_FakeLocation),
                         getString(R.string.AQY_FakeLocation_Desc))
                 .setChecked(on)
@@ -92,13 +92,13 @@ public class AiqiyiLocationEntry extends BaseCGPreferencesEntry {
             items.add(UItem.asShadow(getString(R.string.AQY_Loc_Preset_Note)));
 
             items.add(UItem.asHeader(getString(R.string.AQY_Loc_Behavior_Header)));
-            items.add(SettingsHelper.asSwitchCG(liveRow,
+            items.add(SettingsHelper.asLiquidSwitchCG(liveRow,
                             getString(R.string.AQY_Loc_Live),
                             getString(R.string.AQY_Loc_Live_Desc))
                     .setChecked(AiqiyiLocationStore.isLiveEnabled())
                     .slug("aqy_loc_live")
             );
-            items.add(SettingsHelper.asSwitchCG(mapRow,
+            items.add(SettingsHelper.asLiquidSwitchCG(mapRow,
                             getString(R.string.AQY_Loc_Map),
                             getString(R.string.AQY_Loc_Map_Desc))
                     .setChecked(AiqiyiLocationStore.isMapEnabled())

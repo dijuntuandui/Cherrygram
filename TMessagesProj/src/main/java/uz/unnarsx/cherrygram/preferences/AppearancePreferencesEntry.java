@@ -42,8 +42,6 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
 
     private final int iconPackRow = 4;
     private final int oneUISwitchesRow = 5;
-    // [Aiqiyi] 液态玻璃开关样式
-    private final int liquidSwitchRow = 55;
     private final int disableDividersRow = 6;
 
     private final int foldersRow = 7;
@@ -83,10 +81,6 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asSwitchCG(oneUISwitchesRow, getString(R.string.AP_OneUI_Switch_Style))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getOneUI_SwitchStyle())
                 .slug("oneUI_Switches")
-        );
-        items.add(SettingsHelper.asSwitchCG(liquidSwitchRow, getString(R.string.AP_Liquid_Switch_Style))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getLiquid_SwitchStyle())
-                .slug("liquidSwitch")
         );
         items.add(SettingsHelper.asSwitchCG(disableDividersRow, getString(R.string.AP_DisableDividers))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getDisableDividers())
@@ -175,10 +169,6 @@ public class AppearancePreferencesEntry extends BaseCGPreferencesEntry {
             CherrygramAppearanceConfig.INSTANCE.setOneUI_SwitchStyle(!CherrygramAppearanceConfig.INSTANCE.getOneUI_SwitchStyle());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getOneUI_SwitchStyle());
 
-            updateRows(true);
-        } else if (item.id == liquidSwitchRow) {
-            CherrygramAppearanceConfig.INSTANCE.setLiquid_SwitchStyle(!CherrygramAppearanceConfig.INSTANCE.getLiquid_SwitchStyle());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getLiquid_SwitchStyle());
             updateRows(true);
         } else if (item.id == disableDividersRow) {
             CherrygramAppearanceConfig.INSTANCE.setDisableDividers(!CherrygramAppearanceConfig.INSTANCE.getDisableDividers());

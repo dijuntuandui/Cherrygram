@@ -69,7 +69,7 @@ public class AiqiyiSttEntry extends BaseCGPreferencesEntry {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.AQY_Stt_Header)));
-        items.add(SettingsHelper.asSwitchCG(enabledRow,
+        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
                         getString(R.string.AQY_Stt),
                         getString(R.string.AQY_Stt_Desc))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiStt())

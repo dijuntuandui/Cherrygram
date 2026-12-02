@@ -86,7 +86,7 @@ public class AiqiyiDialogueEntry extends BaseCGPreferencesEntry {
 
         // ==================== 生效 ====================
         items.add(UItem.asHeader(getString(R.string.AQY_Dialogue_Enable_Header)));
-        items.add(SettingsHelper.asSwitchCG(enabledRow,
+        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
                         getString(R.string.AQY_DialogueBubble),
                         getString(R.string.AQY_DialogueBubble_Desc))
                 .setChecked(on)

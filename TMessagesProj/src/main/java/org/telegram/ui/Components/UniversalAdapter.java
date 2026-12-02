@@ -733,6 +733,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 }
                 checkCell.setEnabled(item.enabled, null);
                 checkCell.setTextAndCheck(item.text, item.checked, divider);
+                checkCell.getCheckBox().setLiquidStyle(item.intValue == uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.LIQUID_SWITCH_FLAG);
                 checkCell.setCheckBoxIcon(item.locked ? R.drawable.permission_locked : 0);
                 checkCell.itemId = item.id;
                 if (viewType == VIEW_TYPE_CHECKRIPPLE) {
@@ -767,6 +768,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 checkCell1.setEnabled(item.enabled, null);
                 if (item.locked) checkCell1.setCheckBoxIcon(R.drawable.permission_locked);
                 checkCell1.setTextAndValueAndCheck(item.text, item.subtext, item.checked, 0, multiline, divider);
+                checkCell1.getCheckBox().setLiquidStyle(item.intValue == uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper.LIQUID_SWITCH_FLAG);
                 break;
             case VIEW_TYPE_ICON_TEXT_CHECK:
                 // TODO: image

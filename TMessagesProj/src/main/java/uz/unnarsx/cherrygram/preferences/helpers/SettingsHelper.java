@@ -83,6 +83,29 @@ public class SettingsHelper {
         return i;
     }
 
+    /**
+     * [Aiqiyi] 液态玻璃开关标记：intValue 打标，UniversalAdapter 绑定时据此给 Switch 开启玻璃绘制。
+     * 只给爱琦艺自建功能页用，官方与 Cherrygram 其它设置页保持原生样式。
+     */
+    public static final int LIQUID_SWITCH_FLAG = 0x4C51;
+
+    public static UItem asLiquidSwitchCG(int id, CharSequence text) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.intValue = LIQUID_SWITCH_FLAG;
+        return i;
+    }
+
+    public static UItem asLiquidSwitchCG(int id, CharSequence text, CharSequence subtext) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.subtext = subtext;
+        i.intValue = LIQUID_SWITCH_FLAG;
+        return i;
+    }
+
     public static UItem asSwitchCG(int id, CharSequence text, CharSequence subtext) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT_CHECK, false);
         i.id = id;

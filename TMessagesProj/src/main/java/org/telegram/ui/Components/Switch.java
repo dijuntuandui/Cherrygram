@@ -111,6 +111,7 @@ public class Switch extends View {
     private final RectF liquidTmpRect = new RectF();
     private final RectF liquidTmpRect2 = new RectF();
     private final RectF liquidTmpRect3 = new RectF();
+    private boolean liquidStyle;
     private float liquidPressProgress;
     private ValueAnimator liquidPressAnimator;
     private LinearGradient liquidTrackGradient;
@@ -119,6 +120,17 @@ public class Switch extends View {
     private int liquidLensCachedTop, liquidLensCachedBottom;
     private float liquidTrackTopCached = -1, liquidTrackBottomCached = -1;
     private float liquidThumbTopCached = -1, liquidThumbBottomCached = -1;
+    /**
+     * 只有显式开启的开关才走液态玻璃绘制（爱琦艺功能开关），其他页面保持原生样式。
+     */
+    public Switch setLiquidStyle(boolean liquid) {
+        if (liquidStyle != liquid) {
+            liquidStyle = liquid;
+            invalidate();
+        }
+        return this;
+    }
+
     /**
      * 上游 LiquidToggle 的按下展开：thumb 宽度从 2/3 轨道拉到 3/4 轨道。
      */
@@ -451,7 +463,6 @@ public class Switch extends View {
         if (getVisibility() != VISIBLE) {
             return;
         }
-        boolean liquidStyle = CherrygramAppearanceConfig.INSTANCE.getLiquid_SwitchStyle();
         if (liquidStyle) {
             drawLiquidSwitch(canvas);
             return;

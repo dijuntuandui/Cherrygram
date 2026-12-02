@@ -151,8 +151,6 @@ object CherrygramAppearanceConfig {
     }
 
     var oneUI_SwitchStyle by sharedPreferences.boolean("AP_OneUI_SwitchStyle", true)
-    // [Aiqiyi] 液态玻璃开关（移植 Kyant0/AndroidLiquidGlass 的 LiquidToggle 造型）
-    var liquid_SwitchStyle by sharedPreferences.boolean("AP_Liquid_SwitchStyle", true)
     var disableDividers by sharedPreferences.boolean("AP_DisableDividers", true)
     /** Appearance finish */
 

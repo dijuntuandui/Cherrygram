@@ -54,7 +54,7 @@ public class AiqiyiComebackCorpusEntry extends BaseCGPreferencesEntry {
         for (int i = 0; i < corpora.size(); i++) {
             AiqiyiComebackHelper.Corpus corpus = corpora.get(i);
             int lines = corpus.lines().size();
-            items.add(SettingsHelper.asSwitchCG(ROW_BASE + i,
+            items.add(SettingsHelper.asLiquidSwitchCG(ROW_BASE + i,
                             corpus.name,
                             String.format(getString(R.string.AQY_Comeback_Corpus_LinesFormat), lines))
                     .setChecked(corpus.enabled)

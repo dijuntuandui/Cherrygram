@@ -75,7 +75,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         // ===== 总开关 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalZone_Header)));
-        items.add(SettingsHelper.asSwitchCG(localZoneEnabledRow, getString(R.string.AQY_LocalZone_Enabled),
+        items.add(SettingsHelper.asLiquidSwitchCG(localZoneEnabledRow, getString(R.string.AQY_LocalZone_Enabled),
                         getString(R.string.AQY_LocalZone_Enabled_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled())
                 .slug("aqy_local_zone_enabled")
@@ -84,7 +84,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 虚拟星星 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalStars_Header)));
-        items.add(SettingsHelper.asSwitchCG(localStarsOverrideRow, getString(R.string.AQY_LocalStars_Override),
+        items.add(SettingsHelper.asLiquidSwitchCG(localStarsOverrideRow, getString(R.string.AQY_LocalStars_Override),
                         getString(R.string.AQY_LocalStars_Override_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalStarsOverride())
                 .slug("aqy_local_stars_override")
@@ -97,7 +97,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 虚拟 Gram =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalGram_Header)));
-        items.add(SettingsHelper.asSwitchCG(localGramOverrideRow, getString(R.string.AQY_LocalGram_Override),
+        items.add(SettingsHelper.asLiquidSwitchCG(localGramOverrideRow, getString(R.string.AQY_LocalGram_Override),
                         getString(R.string.AQY_LocalGram_Override_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalGramOverride())
                 .slug("aqy_local_gram_override")
@@ -110,12 +110,12 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 本地高级版 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalPremium_Header)));
-        items.add(SettingsHelper.asSwitchCG(localPremiumRow, getString(R.string.AQY_LocalPremium),
+        items.add(SettingsHelper.asLiquidSwitchCG(localPremiumRow, getString(R.string.AQY_LocalPremium),
                         getString(R.string.AQY_LocalPremium_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalPremiumOverride())
                 .slug("aqy_local_premium")
         );
-        items.add(SettingsHelper.asSwitchCG(localBusinessRow, getString(R.string.AQY_LocalBusiness),
+        items.add(SettingsHelper.asLiquidSwitchCG(localBusinessRow, getString(R.string.AQY_LocalBusiness),
                         getString(R.string.AQY_LocalBusiness_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride())
                 .slug("aqy_local_business")
@@ -130,12 +130,12 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 本地虚拟礼物 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalGift_Header)));
-        items.add(SettingsHelper.asSwitchCG(localGiftEnabledRow, getString(R.string.AQY_LocalGift_Enabled),
+        items.add(SettingsHelper.asLiquidSwitchCG(localGiftEnabledRow, getString(R.string.AQY_LocalGift_Enabled),
                         getString(R.string.AQY_LocalGift_Enabled_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled())
                 .slug("aqy_local_gift_enabled")
         );
-        items.add(SettingsHelper.asSwitchCG(localGiftShowOnProfileRow, getString(R.string.AQY_LocalGift_ShowOnProfile),
+        items.add(SettingsHelper.asLiquidSwitchCG(localGiftShowOnProfileRow, getString(R.string.AQY_LocalGift_ShowOnProfile),
                         getString(R.string.AQY_LocalGift_ShowOnProfile_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowOnProfile())
                 .slug("aqy_local_gift_show_profile")
@@ -159,7 +159,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 本地消息 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalMessage_Header)));
-        items.add(SettingsHelper.asSwitchCG(localMessageOverrideRow, getString(R.string.AQY_LocalMessage_Override),
+        items.add(SettingsHelper.asLiquidSwitchCG(localMessageOverrideRow, getString(R.string.AQY_LocalMessage_Override),
                         getString(R.string.AQY_LocalMessage_Override_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride())
                 .slug("aqy_local_message_override")
@@ -172,7 +172,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         // ===== 本地时间 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalTime_Header)));
-        items.add(SettingsHelper.asSwitchCG(localTimeOverrideRow, getString(R.string.AQY_LocalTime_Override),
+        items.add(SettingsHelper.asLiquidSwitchCG(localTimeOverrideRow, getString(R.string.AQY_LocalTime_Override),
                         getString(R.string.AQY_LocalTime_Override_Desc))
                 .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride())
                 .slug("aqy_local_time_override")

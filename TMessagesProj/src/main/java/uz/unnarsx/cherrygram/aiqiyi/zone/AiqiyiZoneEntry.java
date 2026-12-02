@@ -48,7 +48,7 @@ public class AiqiyiZoneEntry extends BaseCGPreferencesEntry {
         boolean on = cfg().getAiqiyiActiveZone();
 
         items.add(UItem.asHeader(getString(R.string.AQY_Zone_Header)));
-        items.add(SettingsHelper.asSwitchCG(enabledRow,
+        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
                         getString(R.string.AQY_ActiveZone),
                         getString(R.string.AQY_ActiveZone_Desc))
                 .setChecked(on)
