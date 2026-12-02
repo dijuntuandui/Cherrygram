@@ -17,6 +17,10 @@ public final class AiqiyiLimitsHelper {
 
     private AiqiyiLimitsHelper() {}
 
+    public static boolean isUnlimitedPinsEnabled() {
+        return CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedPins();
+    }
+
     /** 把开关状态写进该账号的 MessagesController 上限字段 */
     public static void apply(MessagesController mc) {
         if (mc == null) return;

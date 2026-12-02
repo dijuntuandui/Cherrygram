@@ -145,6 +145,8 @@ import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiLimitsHelper;
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiPinnedHelper;
 import uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCameraConfig;
@@ -17636,6 +17638,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (dialogId == -1003947415395L && !pin) {
             pin = true;
         }
+        // [Aiqiyi] 无限置顶：服务端只认 5 条，超出的那些单独记账，冷启动再贴回去
+        if (dialog != null && AiqiyiLimitsHelper.isUnlimitedPinsEnabled()) {
+            AiqiyiPinnedHelper.record(currentAccount, dialogId, pin);
+        }
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
         }
@@ -17905,6 +17911,10 @@ public class MessagesController extends BaseController implements NotificationCe
                     getMessagesStorage().putDialogs(toCache, 1);
                     getUserConfig().setPinnedDialogsLoaded(folderId, true);
                     getUserConfig().saveConfig(false);
+                    // [Aiqiyi] 补回本地多出来的置顶（服务端只返回 5 条）
+                    if (AiqiyiLimitsHelper.isUnlimitedPinsEnabled()) {
+                        AiqiyiPinnedHelper.restoreExtras(this, currentAccount, folderId);
+                    }
                 }));
             }
         });
