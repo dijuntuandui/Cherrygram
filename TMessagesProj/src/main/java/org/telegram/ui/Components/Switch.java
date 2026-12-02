@@ -111,7 +111,7 @@ public class Switch extends View {
     private final RectF liquidTmpRect = new RectF();
     private final RectF liquidTmpRect2 = new RectF();
     private final RectF liquidTmpRect3 = new RectF();
-    private boolean liquidStyle;
+    private boolean liquidStyle = true;
     private float liquidPressProgress;
     private ValueAnimator liquidPressAnimator;
     private LinearGradient liquidTrackGradient;

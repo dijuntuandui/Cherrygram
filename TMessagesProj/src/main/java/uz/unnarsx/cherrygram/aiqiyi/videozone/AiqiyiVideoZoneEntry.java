@@ -71,7 +71,7 @@ public class AiqiyiVideoZoneEntry extends BaseCGPreferencesEntry {
         boolean on = cfg().getHuanghunBuiltinCameraEnabled();
 
         items.add(UItem.asHeader(getString(R.string.AQY_VideoZone_Header)));
-        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
+        items.add(SettingsHelper.asSwitchCG(enabledRow,
                         getString(R.string.AQY_VideoZone_Enabled),
                         getString(R.string.AQY_VideoZone_Enabled_Desc))
                 .setChecked(on)
@@ -99,13 +99,13 @@ public class AiqiyiVideoZoneEntry extends BaseCGPreferencesEntry {
 
         // 输出格式
         items.add(UItem.asHeader(getString(R.string.AQY_VideoZone_Output_Header)));
-        items.add(SettingsHelper.asLiquidSwitchCG(roundVideoRow,
+        items.add(SettingsHelper.asSwitchCG(roundVideoRow,
                         getString(R.string.AQY_VideoZone_Round),
                         getString(R.string.AQY_VideoZone_Round_Desc))
                 .setChecked(cfg().getHuanghunBuiltinRoundVideo())
                 .slug("aqy_video_zone_round")
         );
-        items.add(SettingsHelper.asLiquidSwitchCG(squareVideoRow,
+        items.add(SettingsHelper.asSwitchCG(squareVideoRow,
                         getString(R.string.AQY_VideoZone_Square),
                         getString(R.string.AQY_VideoZone_Square_Desc))
                 .setChecked(cfg().getHuanghunBuiltinSquareVideo())
@@ -115,13 +115,13 @@ public class AiqiyiVideoZoneEntry extends BaseCGPreferencesEntry {
 
         // 声音与格式
         items.add(UItem.asHeader(getString(R.string.AQY_VideoZone_Sound_Header)));
-        items.add(SettingsHelper.asLiquidSwitchCG(videoSoundRow,
+        items.add(SettingsHelper.asSwitchCG(videoSoundRow,
                         getString(R.string.AQY_VideoZone_Sound),
                         getString(R.string.AQY_VideoZone_Sound_Desc))
                 .setChecked(cfg().getHuanghunBuiltinVideoSound())
                 .slug("aqy_video_zone_sound")
         );
-        items.add(SettingsHelper.asLiquidSwitchCG(videoToGifRow,
+        items.add(SettingsHelper.asSwitchCG(videoToGifRow,
                         getString(R.string.AQY_VideoZone_ToGif),
                         getString(R.string.AQY_VideoZone_ToGif_Desc))
                 .setChecked(cfg().getHuanghunVideoToGif())

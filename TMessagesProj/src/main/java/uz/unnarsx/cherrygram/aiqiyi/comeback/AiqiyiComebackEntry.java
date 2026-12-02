@@ -60,7 +60,7 @@ public class AiqiyiComebackEntry extends BaseCGPreferencesEntry {
         AiqiyiComebackHelper h = helper();
 
         items.add(UItem.asHeader(getString(R.string.AQY_Comeback_Header)));
-        items.add(SettingsHelper.asLiquidSwitchCG(enabledRow,
+        items.add(SettingsHelper.asSwitchCG(enabledRow,
                         getString(R.string.AQY_Comeback_Enabled),
                         getString(R.string.AQY_Comeback_Enabled_Desc))
                 .setChecked(h.isEnabled())

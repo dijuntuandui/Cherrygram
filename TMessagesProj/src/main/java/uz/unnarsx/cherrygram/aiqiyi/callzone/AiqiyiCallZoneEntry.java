@@ -94,7 +94,7 @@ public class AiqiyiCallZoneEntry extends BaseCGPreferencesEntry {
 
         boolean on = cfg().getHuanghunCallVirtualCameraEnabled();
         items.add(UItem.asHeader("虚拟摄像头配置"));
-        items.add(SettingsHelper.asLiquidSwitchCG(virtualCameraRow,
+        items.add(SettingsHelper.asSwitchCG(virtualCameraRow,
                         "启动内置虚拟摄像头",
                         "开启后，视频通话中打开摄像头将播放本地视频。")
                 .setChecked(on)
@@ -106,7 +106,7 @@ public class AiqiyiCallZoneEntry extends BaseCGPreferencesEntry {
                             callVideoCount() == 0 ? "未选取" : "已选取 " + callVideoCount() + " 个")
                     .slug("aqy_call_pick_videos")
             );
-            items.add(SettingsHelper.asLiquidSwitchCG(callVideoSoundRow,
+            items.add(SettingsHelper.asSwitchCG(callVideoSoundRow,
                             "视频声音",
                             "关闭后不会向通话上行混入内置视频原声。")
                     .setChecked(cfg().getHuanghunCallVirtualVideoSound())

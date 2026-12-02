@@ -42,7 +42,7 @@ public class AiqiyiSignInEntry extends BaseCGPreferencesEntry {
         final int account = UserConfig.selectedAccount;
 
         items.add(UItem.asGraySection(getString(R.string.AQY_SignIn_Zone)));
-        items.add(SettingsHelper.asLiquidSwitchCG(rowMasterSwitch,
+        items.add(SettingsHelper.asSwitchCG(rowMasterSwitch,
                         getString(R.string.AQY_AutoSignInEnabled),
                         getString(R.string.AQY_AutoSignInEnabled_Desc))
                 .setChecked(AiqiyiSignInHelper.isEnabled(account))
