@@ -25,6 +25,8 @@ public final class AiqiyiCollectibleUsernameInfo {
     public String date   = DEFAULT_DATE;
     public String crypto = DEFAULT_CRYPTO;
     public String usd    = DEFAULT_USD;
+    /** 附加用户名，逗号分隔（本地伪造「还有 @a, @b」那一串） */
+    public String extra  = "";
 
     private AiqiyiCollectibleUsernameInfo() {
     }
@@ -62,6 +64,7 @@ public final class AiqiyiCollectibleUsernameInfo {
             if (parts.length >= 1 && !TextUtils.isEmpty(parts[0])) info.date = parts[0];
             if (parts.length >= 2 && !TextUtils.isEmpty(parts[1])) info.crypto = parts[1];
             if (parts.length >= 3 && !TextUtils.isEmpty(parts[2])) info.usd = parts[2];
+            if (parts.length >= 4 && !TextUtils.isEmpty(parts[3])) info.extra = parts[3];
         } catch (Throwable e) {
             FileLog.e(e);
         }
@@ -70,6 +73,11 @@ public final class AiqiyiCollectibleUsernameInfo {
 
     public static void save(int account, long ownerId, String username,
                             String date, String crypto, String usd) {
+        save(account, ownerId, username, date, crypto, usd, null);
+    }
+
+    public static void save(int account, long ownerId, String username,
+                            String date, String crypto, String usd, String extra) {
         if (ownerId == 0 || TextUtils.isEmpty(normalize(username))) {
             FileLog.e("[Aiqiyi] saveCollectibleUsername rejected: ownerId=" + ownerId + " username=" + username);
             return;
@@ -79,15 +87,27 @@ public final class AiqiyiCollectibleUsernameInfo {
             String d = date == null ? "" : date.trim();
             String c = crypto == null ? "" : crypto.trim();
             String u = usd == null ? "" : usd.trim();
-            if (TextUtils.isEmpty(d) && TextUtils.isEmpty(c) && TextUtils.isEmpty(u)) {
+            String x = extra == null ? "" : extra.trim();
+            if (TextUtils.isEmpty(d) && TextUtils.isEmpty(c) && TextUtils.isEmpty(u) && TextUtils.isEmpty(x)) {
                 ed.remove(prefsKey(account, ownerId, username));
             } else {
-                ed.putString(prefsKey(account, ownerId, username), d + SEP + c + SEP + u);
+                ed.putString(prefsKey(account, ownerId, username), d + SEP + c + SEP + u + SEP + x);
             }
             ed.apply();
         } catch (Throwable e) {
             FileLog.e(e);
         }
+    }
+
+    /** 附加用户名列表（去掉空项与 @） */
+    public static java.util.List<String> parseExtra(String raw) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        if (TextUtils.isEmpty(raw)) return out;
+        for (String part : raw.split("[,，\\s]+")) {
+            String v = normalize(part);
+            if (!TextUtils.isEmpty(v) && !out.contains(v)) out.add(v);
+        }
+        return out;
     }
 
     /** 宽松时间解析，失败返回 fallback */

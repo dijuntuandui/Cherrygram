@@ -4946,7 +4946,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         final String aqyDispUn = getDisplayedUsernameForCollectible(userId);
                         if (AiqiyiCollectibleUsernameSheet.isSelfCollectibleUsername(currentAccount, userId, chatId, aqyDispUn)) {
                             aqyOpt.add(R.drawable.msg_info, "编辑典藏信息", () ->
-                                    AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyDispUn, null));
+                                    AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyDispUn, () -> {
+                                        updateRowsIds();
+                                        if (listAdapter != null) listAdapter.notifyDataSetChanged();
+                                    }));
                         }
                         if (aqyOpt.getItemsCount() > 0) {
                             aqyOpt.show();
@@ -5169,7 +5172,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             final String aqyLpDisp = getDisplayedUsernameForCollectible(userId);
                             if (AiqiyiCollectibleUsernameSheet.isSelfCollectibleUsername(currentAccount, userId, chatId, aqyLpDisp)) {
                                 aqyLpOpt.add(R.drawable.msg_info, "\u7f16\u8f91\u5178\u85cf\u4fe1\u606f", () ->
-                                        AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyLpDisp, null));
+                                        AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyLpDisp, () -> {
+                                        updateRowsIds();
+                                        if (listAdapter != null) listAdapter.notifyDataSetChanged();
+                                    }));
                             }
                             if (aqyLpOpt.getItemsCount() > 0) {
                                 if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) {
@@ -14762,6 +14768,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 }
                             } else {
                                 text = "—";
+                            }
+                            // [Aiqiyi] 本地典藏用户名：附加用户名塞进列表，交给官方 alsoUsernamesString 渲染「还有 @…」
+                            try {
+                                if (user != null && userId == getUserConfig().getClientUserId() && username != null) {
+                                    AiqiyiCollectibleUsernameInfo aqyUnCfg =
+                                            AiqiyiCollectibleUsernameInfo.load(currentAccount, user.id, username);
+                                    for (String aqyUnExtra : AiqiyiCollectibleUsernameInfo.parseExtra(aqyUnCfg.extra)) {
+                                        if (aqyUnExtra.equalsIgnoreCase(username)) continue;
+                                        TLRPC.TL_username aqyTlUn = new TLRPC.TL_username();
+                                        aqyTlUn.username = aqyUnExtra;
+                                        aqyTlUn.active = true;
+                                        aqyTlUn.editable = false;
+                                        usernames.add(aqyTlUn);
+                                    }
+                                }
+                            } catch (Throwable e) {
+                                FileLog.e(e);
                             }
                             containsQr = !myProfile;
                         } else if (currentChat != null) {

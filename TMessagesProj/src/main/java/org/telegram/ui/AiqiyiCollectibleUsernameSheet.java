@@ -198,6 +198,9 @@ public final class AiqiyiCollectibleUsernameSheet {
         final EditText edUsd = makeField(ctx, box, "美元金额（USD）",
                 AiqiyiCollectibleUsernameInfo.DEFAULT_USD, cfg.usd,
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        // [Aiqiyi] 附加用户名：逗号分隔，显示成「还有 @a, @b」
+        final EditText edExtra = makeField(ctx, box, "更多用户名（逗号分隔，不带 @）",
+                "例如 q2002l, q2002t", cfg.extra, InputType.TYPE_CLASS_TEXT);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("编辑典藏用户名信息" + (TextUtils.isEmpty(ownerName) ? "" : "（" + ownerName + "）"));
         builder.setView(box);
@@ -206,7 +209,8 @@ public final class AiqiyiCollectibleUsernameSheet {
             AiqiyiCollectibleUsernameInfo.save(account, ownerId, username,
                     edDate.getText().toString(),
                     edCrypto.getText().toString(),
-                    edUsd.getText().toString());
+                    edUsd.getText().toString(),
+                    edExtra.getText().toString());
             if (onSaved != null) onSaved.run();
         });
         AlertDialog dialog = builder.create();
