@@ -74,6 +74,40 @@ public final class AiqiyiPinnedHelper {
         save(account, ids);
     }
 
+    /** 把本地账本里、当前却没被置顶的会话重新贴回去（不排序，调用方自己排） */
+    public static void enforce(MessagesController mc, int account) {
+        List<Long> ids = getExtras(account);
+        if (ids.isEmpty()) {
+            return;
+        }
+        ArrayList<TLRPC.Dialog> dialogs = mc.getDialogs(0);
+        int maxPinnedNum = Integer.MIN_VALUE;
+        for (int a = 0; a < dialogs.size(); a++) {
+            TLRPC.Dialog d = dialogs.get(a);
+            if (d instanceof TLRPC.TL_dialogFolder) {
+                continue;
+            }
+            if (d.pinned && d.pinnedNum > maxPinnedNum) {
+                maxPinnedNum = d.pinnedNum;
+            }
+        }
+        if (maxPinnedNum == Integer.MIN_VALUE) {
+            maxPinnedNum = 0;
+        }
+        for (Long id : ids) {
+            if (id == null) {
+                continue;
+            }
+            TLRPC.Dialog dialog = mc.getDialog(id);
+            if (dialog == null || dialog.pinned) {
+                continue;
+            }
+            dialog.pinned = true;
+            dialog.pinnedNum = ++maxPinnedNum;
+            MessagesStorage.getInstance(account).setDialogPinned(id, dialog.pinnedNum);
+        }
+    }
+
     /** 冷启动拿到服务端置顶列表之后，把本地多出来的那些补回去（仅主列表） */
     public static void restoreExtras(MessagesController mc, int account, int folderId) {
         if (folderId != 0) {

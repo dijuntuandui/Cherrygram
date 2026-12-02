@@ -1453,6 +1453,15 @@ public class MessagesController extends BaseController implements NotificationCe
         if (dialogs == null) {
             return;
         }
+        if (!aiqiyiEnforcingPins && AiqiyiLimitsHelper.isUnlimitedPinsEnabled()) {
+            aiqiyiEnforcingPins = true;
+            try {
+                AiqiyiPinnedHelper.enforce(this, currentAccount);
+            } catch (Exception ignore) {
+            } finally {
+                aiqiyiEnforcingPins = false;
+            }
+        }
         Collections.sort(dialogs, dialogComparator);
     }
 
@@ -22715,9 +22724,21 @@ public class MessagesController extends BaseController implements NotificationCe
     }
     
     
+    private boolean aiqiyiEnforcingPins;
+
     public void sortDialogs(LongSparseArray<TLRPC.Chat> chatsDict) {
         if (chatsDict == null && ApplicationLoader.mainInterfacePaused) {
             return;
+        }
+        // [Aiqiyi] 无限置顶：每次排序前把本地账本里的置顶补回来，服务端回收也盖不掉
+        if (!aiqiyiEnforcingPins && AiqiyiLimitsHelper.isUnlimitedPinsEnabled()) {
+            aiqiyiEnforcingPins = true;
+            try {
+                AiqiyiPinnedHelper.enforce(this, currentAccount);
+            } catch (Exception ignore) {
+            } finally {
+                aiqiyiEnforcingPins = false;
+            }
         }
         dialogsServerOnly.clear();
         dialogsCanAddUsers.clear();
