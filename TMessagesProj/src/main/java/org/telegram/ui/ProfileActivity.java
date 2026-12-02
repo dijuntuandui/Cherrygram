@@ -4929,6 +4929,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == addMemberRow) {
                 openAddMember();
             } else if (position == usernameRow) {
+                // [Aiqiyi] 本人典藏用户名：单击弹官方典藏弹窗（优先于本地修改菜单）
+                if (userId != 0 && userId == getUserConfig().getClientUserId()) {
+                    final String aqyClickUn = getDisplayedUsernameForCollectible(userId);
+                    if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, aqyClickUn)) {
+                        return;
+                    }
+                }
                 // [Aiqiyi] 本人主页：用户名校验行单击弹本地修改菜单
                 if (userId != 0 && userId == getUserConfig().getClientUserId()) {
                     TLRPC.User aqyUser = getMessagesController().getUser(userId);
@@ -5153,10 +5160,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return false;
                 } else if (position == usernameRow && userId != 0){
                     String username = ChatsHelper2.INSTANCE.getActiveUsername(userId);
-                    // [Aiqiyi] 典藏用户名长按：编辑本地典藏信息（日期/资金）
-                    if (AiqiyiCollectibleUsernameSheet.tryShowEditor(ProfileActivity.this, currentAccount, userId, chatId, getDisplayedUsernameForCollectible(userId), null)) {
-                        if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        return false;
+                    // [Aiqiyi] 本人用户名长按：出功能菜单（本地修改/恢复原始/编辑典藏信息）
+                    try {
+                        final TLRPC.User aqyLpUser = getMessagesController().getUser(userId);
+                        if (aqyLpUser != null) {
+                            ItemOptions aqyLpOpt = ItemOptions.makeOptions(ProfileActivity.this, view);
+                            addLocalUsernameMenuItems(aqyLpOpt, aqyLpUser);
+                            final String aqyLpDisp = getDisplayedUsernameForCollectible(userId);
+                            if (AiqiyiCollectibleUsernameSheet.isSelfCollectibleUsername(currentAccount, userId, chatId, aqyLpDisp)) {
+                                aqyLpOpt.add(R.drawable.msg_info, "\u7f16\u8f91\u5178\u85cf\u4fe1\u606f", () ->
+                                        AiqiyiCollectibleUsernameSheet.showEditorFor(ProfileActivity.this, currentAccount, userId, chatId, aqyLpDisp, null));
+                            }
+                            if (aqyLpOpt.getItemsCount() > 0) {
+                                if (!CherrygramChatsConfig.INSTANCE.getDisableVibration()) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                                }
+                                aqyLpOpt.show();
+                                return false;
+                            }
+                        }
+                    } catch (Throwable e) {
+                        FileLog.e(e);
                     }
                     try {
                         AndroidUtilities.addToClipboard("https://t.me/" + username);
