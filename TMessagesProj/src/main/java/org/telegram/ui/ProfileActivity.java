@@ -14772,9 +14772,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             // [Aiqiyi] 本地典藏用户名：附加用户名塞进列表，交给官方 alsoUsernamesString 渲染「还有 @…」
                             try {
                                 if (user != null && userId == getUserConfig().getClientUserId() && username != null) {
-                                    AiqiyiCollectibleUsernameInfo aqyUnCfg =
-                                            AiqiyiCollectibleUsernameInfo.load(currentAccount, user.id, username);
-                                    for (String aqyUnExtra : AiqiyiCollectibleUsernameInfo.parseExtra(aqyUnCfg.extra)) {
+                                    for (String aqyUnExtra : AiqiyiCollectibleUsernameInfo.parseExtra(
+                                            AiqiyiCollectibleUsernameInfo.loadOwnerExtra(currentAccount, user.id))) {
                                         if (aqyUnExtra.equalsIgnoreCase(username)) continue;
                                         TLRPC.TL_username aqyTlUn = new TLRPC.TL_username();
                                         aqyTlUn.username = aqyUnExtra;
@@ -15552,7 +15551,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 @Override
                 public void onClick(@NonNull View view) {
                     if (!usernameObj.editable) {
-                        if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, getDisplayedUsernameForCollectible(userId))) {
+                        String aqySpanName = usernameObj.username;
+                        if (!AiqiyiCollectibleUsernameSheet.isExtraUsername(currentAccount, userId, chatId, aqySpanName)) {
+                            aqySpanName = getDisplayedUsernameForCollectible(userId);
+                        }
+                        if (AiqiyiCollectibleUsernameSheet.tryShow(ProfileActivity.this, currentAccount, userId, chatId, aqySpanName)) {
                             setLoadingSpan(null);
                             return;
                         }

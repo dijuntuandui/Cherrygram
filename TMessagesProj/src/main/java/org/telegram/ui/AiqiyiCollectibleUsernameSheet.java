@@ -56,8 +56,28 @@ public final class AiqiyiCollectibleUsernameSheet {
      * 只认本人：必须是本账号自己（频道/群一律不算）。
      * 判定用「显示用用户名」——本地修改后的值优先，这样本地改成 4/5 位也会生效。
      */
+    /** 该用户名是否属于本人的「附加用户名」列表（本地自己填的那串） */
+    public static boolean isExtraUsername(int account, long userId, long chatId, String username) {
+        if (chatId != 0 || userId == 0) return false;
+        try {
+            final UserConfig userConfig = UserConfig.getInstance(account);
+            if (userConfig == null || userConfig.getClientUserId() != userId) return false;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return false;
+        }
+        final String target = AiqiyiCollectibleUsernameInfo.normalize(username);
+        if (TextUtils.isEmpty(target)) return false;
+        final String raw = AiqiyiCollectibleUsernameInfo.loadOwnerExtra(account, userId);
+        for (String item : AiqiyiCollectibleUsernameInfo.parseExtra(raw)) {
+            if (item.equalsIgnoreCase(target)) return true;
+        }
+        return false;
+    }
+
     public static boolean isSelfCollectibleUsername(int account, long userId, long chatId, String displayUsername) {
         if (chatId != 0 || userId == 0) return false;
+        if (isExtraUsername(account, userId, chatId, displayUsername)) return true;
         if (!AiqiyiCollectibleUsernameInfo.isCollectibleUsername(displayUsername)) return false;
         try {
             final UserConfig userConfig = UserConfig.getInstance(account);
@@ -88,7 +108,12 @@ public final class AiqiyiCollectibleUsernameSheet {
         if (fragment == null || owner == null || TextUtils.isEmpty(username)) {
             return;
         }
-        final AiqiyiCollectibleUsernameInfo cfg = AiqiyiCollectibleUsernameInfo.load(account, ownerId, username);
+        // [Aiqiyi] 点的是附加用户名就用它自己的名字开弹窗，金额/日期沿用主名那份配置
+        final String mainName = AiqiyiCollectibleUsernameInfo.loadOwnerMain(account, ownerId);
+        final boolean isExtra = !TextUtils.isEmpty(mainName)
+                && !mainName.equalsIgnoreCase(AiqiyiCollectibleUsernameInfo.normalize(username));
+        final AiqiyiCollectibleUsernameInfo cfg = AiqiyiCollectibleUsernameInfo.load(
+                account, ownerId, isExtra ? mainName : username);
         final TL_fragment.TL_collectibleInfo info = buildInfo(cfg);
         AndroidUtilities.runOnUIThread(() -> {
             try {
@@ -185,6 +210,9 @@ public final class AiqiyiCollectibleUsernameSheet {
         final Activity activity = fragment.getParentActivity();
         if (activity == null) return;
         final AiqiyiCollectibleUsernameInfo cfg = AiqiyiCollectibleUsernameInfo.load(account, ownerId, username);
+        String aqyExtraInit = AiqiyiCollectibleUsernameInfo.loadOwnerExtra(account, ownerId);
+        if (TextUtils.isEmpty(aqyExtraInit)) aqyExtraInit = cfg.extra;
+        final String aqyExtraPrefill = aqyExtraInit;
         final Context ctx = activity;
         final LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -200,7 +228,7 @@ public final class AiqiyiCollectibleUsernameSheet {
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         // [Aiqiyi] 附加用户名：逗号分隔，显示成「还有 @a, @b」
         final EditText edExtra = makeField(ctx, box, "更多用户名（逗号分隔，不带 @）",
-                "例如 q2002l, q2002t", cfg.extra, InputType.TYPE_CLASS_TEXT);
+                "例如 q2002l, q2002t", aqyExtraPrefill, InputType.TYPE_CLASS_TEXT);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("编辑典藏用户名信息" + (TextUtils.isEmpty(ownerName) ? "" : "（" + ownerName + "）"));
         builder.setView(box);
@@ -210,6 +238,8 @@ public final class AiqiyiCollectibleUsernameSheet {
                     edDate.getText().toString(),
                     edCrypto.getText().toString(),
                     edUsd.getText().toString(),
+                    edExtra.getText().toString());
+            AiqiyiCollectibleUsernameInfo.saveOwner(account, ownerId, username,
                     edExtra.getText().toString());
             if (onSaved != null) onSaved.run();
         });

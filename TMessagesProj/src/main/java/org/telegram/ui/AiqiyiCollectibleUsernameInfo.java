@@ -45,6 +45,52 @@ public final class AiqiyiCollectibleUsernameInfo {
         return len == 4 || len == 5;
     }
 
+    private static String ownerKey(int account, long ownerId) {
+        return "aqy_collect_un_owner_" + account + "_" + ownerId;
+    }
+
+    /** 保存 owner 级配置：主用户名 + 附加用户名串 */
+    public static void saveOwner(int account, long ownerId, String mainName, String extra) {
+        if (ownerId == 0) return;
+        try {
+            SharedPreferences.Editor ed = MessagesController.getGlobalMainSettings().edit();
+            String m = normalize(mainName);
+            String x = extra == null ? "" : extra.trim();
+            if (TextUtils.isEmpty(m) && TextUtils.isEmpty(x)) {
+                ed.remove(ownerKey(account, ownerId));
+            } else {
+                ed.putString(ownerKey(account, ownerId), m + SEP + x);
+            }
+            ed.apply();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    /** owner 级配置：返回 {主用户名, 附加用户名串} */
+    public static String[] loadOwner(int account, long ownerId) {
+        String[] out = new String[]{"", ""};
+        if (ownerId == 0) return out;
+        try {
+            String v = MessagesController.getGlobalMainSettings().getString(ownerKey(account, ownerId), null);
+            if (TextUtils.isEmpty(v)) return out;
+            String[] parts = v.split(String.valueOf(SEP), -1);
+            if (parts.length >= 1) out[0] = parts[0];
+            if (parts.length >= 2) out[1] = parts[1];
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return out;
+    }
+
+    public static String loadOwnerMain(int account, long ownerId) {
+        return loadOwner(account, ownerId)[0];
+    }
+
+    public static String loadOwnerExtra(int account, long ownerId) {
+        return loadOwner(account, ownerId)[1];
+    }
+
     private static String prefsKey(int account, long ownerId, String username) {
         return "aqy_collect_un_" + account + "_" + ownerId + "_" + normalize(username);
     }
