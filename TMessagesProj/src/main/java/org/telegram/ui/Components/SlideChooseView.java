@@ -4,7 +4,10 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
+import android.graphics.LinearGradient;
 import android.graphics.PorterDuff;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextPaint;
@@ -26,6 +29,16 @@ public class SlideChooseView extends View {
     private final SeekBarAccessibilityDelegate accessibilityDelegate;
 
     private Paint paint;
+    private Paint glassPaint;
+    private Paint strokePaint;
+    private Paint knobPaint;
+    private final RectF railRect = new RectF();
+    private LinearGradient progressGradient;
+    private int progressGradientWidth = -1;
+    private int progressGradientColor;
+    private LinearGradient knobGradient;
+    private int knobGradientSize = -1;
+    private boolean knobGradientDark;
     private Paint linePaint;
     private TextPaint textPaint;
     private int lastDash;
@@ -71,6 +84,11 @@ public class SlideChooseView extends View {
 
         paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setStrokeWidth(AndroidUtilities.dp(1));
+        knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint.setStrokeWidth(AndroidUtilities.dp(2));
         linePaint.setStrokeCap(Paint.Cap.ROUND);
@@ -229,48 +247,76 @@ public class SlideChooseView extends View {
         float selectedIndexAnimated = selectedIndexAnimatedHolder.set(selectedIndex);
         float movingAnimated = movingAnimatedHolder.set(moving ? 1 : 0);
         int cy = getMeasuredHeight() / 2 + AndroidUtilities.dp(11);
+        int count = optionsStr.length;
+        float step = lineSize + gapSize * 2 + circleSize;
+        float firstCx = sideSide + circleSize / 2f;
+        float lastCx = firstCx + step * (count - 1);
+        float selCx = firstCx + step * selectedIndexAnimated;
+        float alphaMul = allowSlide ? 1f : 0.5f;
+        int accent = getThemedColor(Theme.key_switchTrackChecked);
+        boolean dark = Theme.isCurrentThemeDark();
 
-        for (int a = 0; a < optionsStr.length; a++) {
-            int cx = sideSide + (lineSize + gapSize * 2 + circleSize) * a + circleSize / 2;
+        // 液态玻璃轨道：半透明白玻璃底
+        float railH = AndroidUtilities.dp(11);
+        float padX = AndroidUtilities.dp(7);
+        float railR = railH / 2f;
+        glassPaint.setShader(null);
+        glassPaint.setStyle(Paint.Style.FILL);
+        glassPaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0x1C : 0x66) * alphaMul)));
+        railRect.set(firstCx - padX, cy - railH / 2f, lastCx + padX, cy + railH / 2f);
+        canvas.drawRoundRect(railRect, railR, railR, glassPaint);
+
+        // 已选区间：强调色玻璃进度胶囊
+        if (selCx - firstCx > 0.5f) {
+            int gw = (int) (selCx - firstCx);
+            if (progressGradient == null || progressGradientWidth != gw || progressGradientColor != accent) {
+                progressGradient = new LinearGradient(firstCx, 0, selCx, 0,
+                        ColorUtils.setAlphaComponent(accent, (int) (0xE6 * alphaMul)),
+                        ColorUtils.setAlphaComponent(accent, (int) (0x8C * alphaMul)), Shader.TileMode.CLAMP);
+                progressGradientWidth = gw;
+                progressGradientColor = accent;
+            }
+            glassPaint.setShader(progressGradient);
+            railRect.set(firstCx - padX, cy - railH / 2f, selCx + padX, cy + railH / 2f);
+            canvas.drawRoundRect(railRect, railR, railR, glassPaint);
+            glassPaint.setShader(null);
+        }
+
+        // 轨道冷白细边
+        strokePaint.setStrokeWidth(AndroidUtilities.dp(1));
+        strokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0x40 : 0x8C) * alphaMul)));
+        railRect.set(firstCx - padX, cy - railH / 2f, lastCx + padX, cy + railH / 2f);
+        canvas.drawRoundRect(railRect, railR, railR, strokePaint);
+
+        // 刻度珠
+        paint.setShader(null);
+        for (int a = 0; a < count; a++) {
+            float cx = firstCx + step * a;
+            boolean reached = a <= selectedIndexAnimated + 0.5f;
+            paint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((reached ? 0xB3 : 0x59) * alphaMul)));
+            canvas.drawCircle(cx, cy, AndroidUtilities.dp(2.6f), paint);
+        }
+
+        // 虚线区间（限额提示）
+        if (dashedFrom != -1 && dashedFrom < count - 1) {
+            linePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0x66 * alphaMul)));
+            linePaint.setPathEffect(new DashPathEffect(new float[]{AndroidUtilities.dp(5), AndroidUtilities.dp(4)}, 0));
+            canvas.drawLine(firstCx + step * dashedFrom, cy, lastCx, cy, linePaint);
+            linePaint.setPathEffect(null);
+        }
+
+        // 文本
+        for (int a = 0; a < count; a++) {
+            float cx = firstCx + step * a;
             float t = Math.max(0, 1f - Math.abs(a - selectedIndexAnimated));
-            float ut = MathUtils.clamp(selectedIndexAnimated - a + 1f, 0, 1);
-            int color = ColorUtils.blendARGB(getThemedColor(Theme.key_switchTrack), Theme.multAlpha(getThemedColor(Theme.key_switchTrackChecked), minIndex != Integer.MIN_VALUE && a <= minIndex ? .50f : 1.0f), ut);
-            if (!allowSlide) {
-                color = CherrygramExtras.INSTANCE.getTransparentColor(color, 0.5f);
-            }
-            paint.setColor(color);
-            linePaint.setColor(color);
-            canvas.drawCircle(cx, cy, AndroidUtilities.lerp(circleSize / 2, AndroidUtilities.dp(6), t), paint);
-            if (a != 0) {
-                int x = cx - circleSize / 2 - gapSize - lineSize;
-                int width = lineSize;
-                if (dashedFrom != -1 && a - 1 >= dashedFrom) {
-                    x += AndroidUtilities.dp(3);
-                    width -= AndroidUtilities.dp(3);
-                    int dash = width / AndroidUtilities.dp(13);
-                    if (lastDash != dash) {
-                        float gap = (width - dash * AndroidUtilities.dp(8)) / (float) (dash - 1);
-                        linePaint.setPathEffect(new DashPathEffect(new float[]{AndroidUtilities.dp(6), gap}, 0));
-                        lastDash = dash;
-                    }
-                    canvas.drawLine(x + AndroidUtilities.dp(1), cy, x + width - AndroidUtilities.dp(1), cy, linePaint);
-                } else {
-                    float nt = MathUtils.clamp(1f - Math.abs(a - selectedIndexAnimated - 1), 0, 1);
-                    float nct = MathUtils.clamp(1f - Math.min(Math.abs(a - selectedIndexAnimated), Math.abs(a - selectedIndexAnimated - 1)), 0, 1);
-                    width -= AndroidUtilities.dp(3) * nct;
-                    x += AndroidUtilities.dp(3) * nt;
-                    canvas.drawRect(x, cy - AndroidUtilities.dp(1), x + width, cy + AndroidUtilities.dp(1), paint);
-                }
-            }
             int size = optionsSizes[a];
             String text = optionsStr[a];
             textPaint.setColor(CherrygramExtras.INSTANCE.getTransparentColor(ColorUtils.blendARGB(getThemedColor(Theme.key_windowBackgroundWhiteGrayText), getThemedColor(Theme.key_windowBackgroundWhiteBlueText), t), allowSlide ? 1.0f : 0.5f));
-
             if (leftDrawables != null) {
                 canvas.save();
                 if (a == 0) {
                     canvas.translate(AndroidUtilities.dp(12), AndroidUtilities.dp(15.5f));
-                } else if (a == optionsStr.length - 1) {
+                } else if (a == count - 1) {
                     canvas.translate(getMeasuredWidth() - size - AndroidUtilities.dp(22) - AndroidUtilities.dp(10), AndroidUtilities.dp(28) - AndroidUtilities.dp(12.5f));
                 } else {
                     canvas.translate(cx - size / 2 - AndroidUtilities.dp(10), AndroidUtilities.dp(28) - AndroidUtilities.dp(12.5f));
@@ -281,25 +327,41 @@ public class SlideChooseView extends View {
                 canvas.save();
                 canvas.translate((leftDrawables[a].getIntrinsicWidth() / 2f) - AndroidUtilities.dp(a == 0 ? 3 : 2), 0);
             }
-
             if (a == 0) {
                 canvas.drawText(text, AndroidUtilities.dp(22), AndroidUtilities.dp(28), textPaint);
-            } else if (a == optionsStr.length - 1) {
+            } else if (a == count - 1) {
                 canvas.drawText(text, getMeasuredWidth() - size - AndroidUtilities.dp(22), AndroidUtilities.dp(28), textPaint);
             } else {
                 canvas.drawText(text, cx - size / 2, AndroidUtilities.dp(28), textPaint);
             }
-
             if (leftDrawables != null) {
                 canvas.restore();
             }
         }
 
-        float cx = sideSide + (lineSize + gapSize * 2 + circleSize) * selectedIndexAnimated + circleSize / 2;
-        paint.setColor(CherrygramExtras.INSTANCE.getTransparentColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_switchTrackChecked), 80), allowSlide ? 1.0f : 0.5f));
-        canvas.drawCircle(cx, cy, AndroidUtilities.dp(12 * movingAnimated), paint);
-        paint.setColor(CherrygramExtras.INSTANCE.getTransparentColor(getThemedColor(Theme.key_switchTrackChecked), allowSlide ? 1.0f : 0.5f));
-        canvas.drawCircle(cx, cy, AndroidUtilities.dp(6), paint);
+        // 玻璃滑块：白色透镜 + 内圈冷边 + 强调色内核
+        float knobR = AndroidUtilities.dp(9.5f) + AndroidUtilities.dp(1.5f) * movingAnimated;
+        knobPaint.setShader(null);
+        knobPaint.setColor(0x33000000);
+        knobPaint.setShadowLayer(AndroidUtilities.dp(7), 0, AndroidUtilities.dp(2), 0x4D000000);
+        canvas.drawCircle(selCx, cy + AndroidUtilities.dp(0.5f), knobR, knobPaint);
+        knobPaint.clearShadowLayer();
+        int ks = (int) knobR;
+        if (knobGradient == null || knobGradientSize != ks || knobGradientDark != dark) {
+            knobGradient = new LinearGradient(0, cy - knobR, 0, cy + knobR,
+                    ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0xF0 : 0xFF) * alphaMul)),
+                    ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0xA6 : 0xCC) * alphaMul)), Shader.TileMode.CLAMP);
+            knobGradientSize = ks;
+            knobGradientDark = dark;
+        }
+        knobPaint.setShader(knobGradient);
+        canvas.drawCircle(selCx, cy, knobR, knobPaint);
+        knobPaint.setShader(null);
+        strokePaint.setStrokeWidth(AndroidUtilities.dp(1));
+        strokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0xB3 * alphaMul)));
+        canvas.drawCircle(selCx, cy, knobR - AndroidUtilities.dp(0.6f), strokePaint);
+        paint.setColor(ColorUtils.setAlphaComponent(accent, (int) (0xFF * alphaMul)));
+        canvas.drawCircle(selCx, cy, AndroidUtilities.dp(4f), paint);
     }
 
     @Override
