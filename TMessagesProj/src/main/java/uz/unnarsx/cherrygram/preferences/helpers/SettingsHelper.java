@@ -83,6 +83,14 @@ public class SettingsHelper {
         return i;
     }
 
+    public static UItem asSwitchCG(int id, CharSequence text, CharSequence subtext) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.subtext = subtext;
+        return i;
+    }
+
     /**
      * [Aiqiyi] 兼容旧调用：全 App 开关已统一为液态玻璃样式，本方法等同 asSwitchCG。
      */
