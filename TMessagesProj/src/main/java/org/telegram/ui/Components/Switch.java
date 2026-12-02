@@ -19,6 +19,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.LinearGradient;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -101,6 +104,50 @@ public class Switch extends View {
     private final Paint liquidRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint liquidShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF liquidRect = new RectF();
+    private final Paint liquidThermalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path liquidThumbPath = new Path();
+    private final Paint liquidLensPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF liquidThumbRect = new RectF();
+    private final RectF liquidTmpRect = new RectF();
+    private final RectF liquidTmpRect2 = new RectF();
+    private final RectF liquidTmpRect3 = new RectF();
+    private float liquidPressProgress;
+    private ValueAnimator liquidPressAnimator;
+    private LinearGradient liquidTrackGradient;
+    private LinearGradient liquidThumbGradient;
+    private int liquidTrackColorCached;
+    private int liquidLensCachedTop, liquidLensCachedBottom;
+    private float liquidTrackTopCached = -1, liquidTrackBottomCached = -1;
+    private float liquidThumbTopCached = -1, liquidThumbBottomCached = -1;
+    /**
+     * 上游 LiquidToggle 的按下展开：thumb 宽度从 2/3 轨道拉到 3/4 轨道。
+     */
+    private void animateLiquidPress(final float target) {
+        if (liquidPressAnimator != null) {
+            liquidPressAnimator.cancel();
+        }
+        liquidPressAnimator = ValueAnimator.ofFloat(liquidPressProgress, target);
+        liquidPressAnimator.setDuration(target > liquidPressProgress ? 140 : 220);
+        liquidPressAnimator.setInterpolator(target > liquidPressProgress ? CubicBezierInterpolator.EASE_OUT_QUINT : CubicBezierInterpolator.EASE_OUT);
+        liquidPressAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                liquidPressProgress = (Float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        liquidPressAnimator.start();
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        if (isPressed() == pressed) {
+            return;
+        }
+        super.setPressed(pressed);
+        animateLiquidPress(pressed ? 1f : 0f);
+    }
+
 
     public interface OnCheckedChangeListener {
         void onCheckedChanged(Switch view, boolean isChecked);
@@ -646,10 +693,10 @@ public class Switch extends View {
         if (w <= 0 || h <= 0) {
             return;
         }
-
+        final float press = liquidPressProgress;
         final boolean dark = Theme.isCurrentThemeDark();
         final int accent = dark ? 0xFF30D158 : 0xFF34C759;
-        final int trackOff = dark ? 0x5C787880 : 0x33787878;
+        final int trackOff = dark ? 0xED3C3C43 : 0xFFDCDCE0;
 
         float trackH = Math.min(AndroidUtilities.dp(26), h - AndroidUtilities.dp(2));
         float left = AndroidUtilities.dpf2(0.5f);
@@ -658,48 +705,105 @@ public class Switch extends View {
         float bottom = top + trackH;
         float radius = trackH / 2f;
 
-        liquidRect.set(left, top, right, bottom);
-
-        // 轨道：未选中灰 → 选中 iOS 绿的插值（上游 lerp(trackColor, accentColor, fraction)）
+        // —— 轨道：胶囊 + 竖向渐变（上浅下深，做出玻璃管厚度） ——
         int trackColor = blendColor(trackOff, accent, fraction);
+        if (liquidTrackGradient == null || trackColor != liquidTrackColorCached
+                || top != liquidTrackTopCached || bottom != liquidTrackBottomCached) {
+            liquidTrackGradient = new LinearGradient(0, top, 0, bottom,
+                    blendColor(trackColor, 0xFFFFFFFF, 0.10f),
+                    blendColor(trackColor, 0xFF000000, 0.08f), Shader.TileMode.CLAMP);
+            liquidTrackColorCached = trackColor;
+            liquidTrackTopCached = top;
+            liquidTrackBottomCached = bottom;
+        }
+        liquidRect.set(left, top, right, bottom);
         liquidTrackPaint.setStyle(Paint.Style.FILL);
-        liquidTrackPaint.setColor(trackColor);
+        liquidTrackPaint.setShader(liquidTrackGradient);
         canvas.drawRoundRect(liquidRect, radius, radius, liquidTrackPaint);
+        liquidTrackPaint.setShader(null);
 
-        // 轨内上沿高光，做出玻璃厚度感
+        // 轨道内沿：上缘高光 + 下缘反光，玻璃管的感觉
         liquidRimPaint.setStyle(Paint.Style.STROKE);
         liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f));
-        liquidRimPaint.setColor(dark ? 0x33FFFFFF : 0x40FFFFFF);
-        liquidRect.inset(AndroidUtilities.dpf2(0.4f), AndroidUtilities.dpf2(0.4f));
+        liquidRect.inset(AndroidUtilities.dpf2(0.6f), AndroidUtilities.dpf2(0.6f));
+        liquidRimPaint.setColor(dark ? 0x2EFFFFFF : 0x55FFFFFF);
         canvas.drawRoundRect(liquidRect, radius, radius, liquidRimPaint);
-        liquidRect.set(left, top, right, bottom);
 
-        // 滑块
+        // —— 滑块：胶囊，按下横向撑开（上游 pressed 时 2/3 → 3/4 轨道） ——
         float pad = AndroidUtilities.dpf2(2f);
-        float thumbSize = trackH - pad * 2f;
-        if (isPressed()) {
-            thumbSize += AndroidUtilities.dpf2(1.5f);
-        }
-        float travel = (right - left) - pad * 2f - thumbSize;
-        float thumbLeft = left + pad + travel * fraction - (isPressed() ? AndroidUtilities.dpf2(0.75f) : 0f);
-        float thumbTop = top + (trackH - thumbSize) / 2f;
-        float thumbRadius = thumbSize / 2f;
+        float bar = trackH - pad * 2f;
+        float expandedW = (right - left) * 0.75f;
+        float thumbW = bar + (expandedW - bar) * press;
+        float thumbH = bar + (trackH - pad * 2f - bar) * press + AndroidUtilities.dpf2(0.8f) * press;
+        float travel = (right - left) - pad * 2f - bar;
+        float centerX = left + pad + bar / 2f + travel * fraction;
+        float centerY = top + trackH / 2f;
+        liquidThumbRect.set(centerX - thumbW / 2f, centerY - thumbH / 2f, centerX + thumbW / 2f, centerY + thumbH / 2f);
+        float thumbRadius = thumbH / 2f;
 
-        // 软阴影（硬件加速下不支持 setShadowLayer，用一层低透黑垫底）
+        // 投影：两层低透黑，代替硬件不支持的 setShadowLayer
         liquidShadowPaint.setStyle(Paint.Style.FILL);
-        liquidShadowPaint.setColor(dark ? 0x33000000 : 0x26000000);
-        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius + AndroidUtilities.dpf2(0.8f), thumbRadius, liquidShadowPaint);
+        liquidShadowPaint.setColor(dark ? 0x40000000 : 0x2A000000);
+        RectF sh = liquidTmpRect;
+        sh.set(liquidThumbRect.left - AndroidUtilities.dpf2(0.4f), liquidThumbRect.top + AndroidUtilities.dpf2(1.6f),
+                liquidThumbRect.right + AndroidUtilities.dpf2(0.4f), liquidThumbRect.bottom + AndroidUtilities.dpf2(1.6f));
+        canvas.drawRoundRect(sh, thumbRadius, thumbRadius, liquidShadowPaint);
+        liquidShadowPaint.setColor(dark ? 0x1F000000 : 0x14000000);
+        sh.set(liquidThumbRect.left - AndroidUtilities.dpf2(1.2f), liquidThumbRect.top + AndroidUtilities.dpf2(2.8f),
+                liquidThumbRect.right + AndroidUtilities.dpf2(1.2f), liquidThumbRect.bottom + AndroidUtilities.dpf2(3.2f));
+        canvas.drawRoundRect(sh, thumbRadius + AndroidUtilities.dpf2(1.2f), thumbRadius + AndroidUtilities.dpf2(1.2f), liquidShadowPaint);
+        sh.set(left, top, right, bottom);
 
-        // 滑块本体：白色胶囊（上游 onDrawSurface 画白底）
-        liquidThumbPaint.setStyle(Paint.Style.FILL);
-        liquidThumbPaint.setColor(0xFFFFFFFF);
-        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius, thumbRadius, liquidThumbPaint);
+        // —— 滑块透镜：不是纯白实心，是「磨砂玻璃」——
+        // 基底取轨道色与白的混合，轨道透过玻璃后的观感（上游 thumb 面是 backdrop 采样 + 白覆盖）
+        int lensBase = blendColor(trackColor, 0xFFFFFFFF, 0.86f);
+        int lensTop = blendColor(lensBase, 0xFFFFFFFF, 0.55f);
+        int lensBottom = blendColor(lensBase, 0xFF000000, 0.05f);
+        if (liquidThumbGradient == null || lensTop != liquidLensCachedTop || lensBottom != liquidLensCachedBottom
+                || liquidThumbRect.top != liquidThumbTopCached || liquidThumbRect.bottom != liquidThumbBottomCached) {
+            liquidThumbGradient = new LinearGradient(0, liquidThumbRect.top, 0, liquidThumbRect.bottom,
+                    lensTop, lensBottom, Shader.TileMode.CLAMP);
+            liquidLensCachedTop = lensTop;
+            liquidLensCachedBottom = lensBottom;
+            liquidThumbTopCached = liquidThumbRect.top;
+            liquidThumbBottomCached = liquidThumbRect.bottom;
+        }
+        liquidLensPaint.setStyle(Paint.Style.FILL);
+        liquidLensPaint.setShader(liquidThumbGradient);
+        canvas.drawRoundRect(liquidThumbRect, thumbRadius, thumbRadius, liquidLensPaint);
+        liquidLensPaint.setShader(null);
 
-        // 滑块边缘冷色描边，模拟玻璃折射
-        liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.7f));
-        liquidRimPaint.setColor(dark ? 0x1A000000 : 0x14000000);
-        canvas.drawCircle(thumbLeft + thumbRadius, thumbTop + thumbRadius, thumbRadius - AndroidUtilities.dpf2(0.35f), liquidRimPaint);
+        // 透镜折射：内侧一圈冷白边 + 底部内阴影，避免看起来像一坨白饼
+        liquidThumbPath.rewind();
+        liquidThumbPath.addRoundRect(liquidThumbRect, thumbRadius, thumbRadius, Path.Direction.CW);
+        canvas.save();
+        canvas.clipPath(liquidThumbPath);
+        liquidRimPaint.setStyle(Paint.Style.STROKE);
+        liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(1.1f));
+        liquidRimPaint.setColor(0x66FFFFFF);
+        canvas.drawRoundRect(liquidThumbRect, thumbRadius, thumbRadius, liquidRimPaint);
+        // 底部内阴影（clip 内下缘一条暗边）
+        liquidShadowPaint.setStyle(Paint.Style.STROKE);
+        liquidShadowPaint.setStrokeWidth(AndroidUtilities.dpf2(1.6f));
+        liquidShadowPaint.setColor(dark ? 0x1A000000 : 0x12000000);
+        RectF inner = liquidTmpRect2;
+        inner.set(liquidThumbRect.left, liquidThumbRect.bottom - AndroidUtilities.dpf2(2.6f),
+                liquidThumbRect.right, liquidThumbRect.bottom + AndroidUtilities.dpf2(1.0f));
+        canvas.drawRoundRect(inner, thumbRadius, thumbRadius, liquidShadowPaint);
+        // 顶部弧形高光（Ambient Highlight 的近似）
+        liquidThermalPaint.setStyle(Paint.Style.STROKE);
+        liquidThermalPaint.setStrokeWidth(AndroidUtilities.dpf2(1.4f));
+        liquidThermalPaint.setColor(blendColor(0x00FFFFFF, 0xFFFFFFFF, 0.55f + 0.35f * (1f - press)));
+        RectF arc = liquidTmpRect3;
+        arc.set(liquidThumbRect.left + AndroidUtilities.dpf2(1.6f), liquidThumbRect.top + AndroidUtilities.dpf2(1.1f),
+                liquidThumbRect.right - AndroidUtilities.dpf2(1.6f), liquidThumbRect.top + AndroidUtilities.dpf2(4.2f));
+        canvas.drawRoundRect(arc, AndroidUtilities.dpf2(1.5f), AndroidUtilities.dpf2(1.5f), liquidThermalPaint);
+        canvas.restore();
 
+        // 滑块外轮廓：极细冷边，贴合玻璃折射的银边
+        liquidRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.6f));
+        liquidRimPaint.setColor(dark ? 0x1FFFFFFF : 0x16000000);
+        canvas.drawRoundRect(liquidThumbRect, thumbRadius, thumbRadius, liquidRimPaint);
     }
 
     private static int blendColor(int from, int to, float fraction) {
