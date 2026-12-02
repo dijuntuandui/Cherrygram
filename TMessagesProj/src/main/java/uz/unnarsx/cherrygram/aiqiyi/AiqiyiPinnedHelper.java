@@ -6,6 +6,7 @@ import android.text.TextUtils;
 
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.tgnet.TLRPC;
 
@@ -110,14 +111,14 @@ public final class AiqiyiPinnedHelper {
             }
             dialog.pinned = true;
             dialog.pinnedNum = ++maxPinnedNum;
-            mc.getMessagesStorage().setDialogPinned(id, dialog.pinnedNum);
+            MessagesStorage.getInstance(account).setDialogPinned(id, dialog.pinnedNum);
             alive.add(id);
             changed = true;
         }
         save(account, alive);
         if (changed) {
             mc.sortDialogs(null);
-            mc.getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
         }
     }
 }
