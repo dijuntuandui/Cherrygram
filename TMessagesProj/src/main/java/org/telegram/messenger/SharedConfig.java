@@ -1525,8 +1525,62 @@ public class SharedConfig {
     // 历史遗留的内置代理地址（旧版 ee 系列），启动时自动清理
     private static final String[] LEGACY_BUNDLED_ADDRESSES = new String[]{
             // 旧版 ee 系列地址已被回收为爱琦艺高1~高5，此处不得再清理
+            // 以下 6 条曾被误按 MTPROTO/443 写入，实际为 WEB 型；启动时清掉旧条目后按 WEB 重新注入
+            "45.192.194.210.sslip.io",
+            "45.192.242.76.sslip.io",
+            "45.192.201.29.sslip.io",
+            "45.192.203.61.sslip.io",
+            "154.29.158.157.sslip.io",
+            "45.192.192.209.sslip.io",
     };
 
+    // [Aiqiyi] WEB 型代理判定：secret 为 32 位 hex（或 dd+32hex）时走 WEB 通道，不占用端口
+    private static boolean isWebProxySecret(String secret) {
+        if (secret == null) {
+            return false;
+        }
+        String v = secret;
+        if (v.length() == 34 && (v.startsWith("dd") || v.startsWith("DD"))) {
+            v = v.substring(2);
+        }
+        if (v.length() != 32) {
+            return false;
+        }
+        for (int i = 0; i < 32; i++) {
+            char c = v.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
+                return false;
+            }
+        }
+        return true;
+    }
+    private static boolean isBundledWeb(String[] p) {
+        return isWebProxySecret(p[2]) && p[0] != null && !p[0].startsWith("@");
+    }
+    private static ProxySettings buildBundledSettings(String[] p) {
+        if (isBundledWeb(p)) {
+            return ProxySettings.builder()
+                    .setType(ProxySettings.Type.WEB)
+                    .setAddress(p[0])
+                    .setSecret(p[2])
+                    .build();
+        }
+        return ProxySettings.builder()
+                .setType(ProxySettings.Type.MTPROTO)
+                .setAddress(p[0])
+                .setPort(parseIntSafe(p[1]))
+                .setSecret(p[2])
+                .build();
+    }
+    private static boolean matchesBundled(ProxySettings st, String[] p) {
+        if (st == null || !p[0].equals(st.getAddress())) {
+            return false;
+        }
+        if (isBundledWeb(p)) {
+            return st.getType() == ProxySettings.Type.WEB;
+        }
+        return st.getType() == ProxySettings.Type.MTPROTO && parseIntSafe(p[1]) == st.getPort();
+    }
     // [Aiqiyi] 核验内置代理池：返回缺失条目名列表（空 = 完好）
     public static java.util.ArrayList<String> verifyBundledProxies() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
@@ -1537,8 +1591,7 @@ public class SharedConfig {
                 if (info == null || info.settings == null) {
                     continue;
                 }
-                if (p[0].equals(info.settings.getAddress())
-                        && parseIntSafe(p[1]) == info.settings.getPort()) {
+                if (matchesBundled(info.settings, p)) {
                     found = true;
                     break;
                 }
@@ -1577,19 +1630,13 @@ public class SharedConfig {
                 if (info == null || info.settings == null) {
                     continue;
                 }
-                if (p[0].equals(info.settings.getAddress())
-                        && port == info.settings.getPort()) {
+                if (matchesBundled(info.settings, p)) {
                     found = true;
                     break;
                 }
             }
             if (!found) {
-                ProxyInfo info = new ProxyInfo(ProxySettings.builder()
-                        .setType(ProxySettings.Type.MTPROTO)
-                        .setAddress(p[0])
-                        .setPort(port)
-                        .setSecret(p[2])
-                        .build());
+                ProxyInfo info = new ProxyInfo(buildBundledSettings(p));
                 proxyList.add(info);
                 added++;
             }
@@ -1632,7 +1679,8 @@ public class SharedConfig {
                     break;
                 }
             }
-            if (legacy) {
+            // WEB 型条目本身不以端口区分，不能当作旧条目清掉
+            if (legacy && info.settings.getType() != ProxySettings.Type.WEB) {
                 if (currentProxy == info) {
                     currentProxy = null;
                 }
@@ -1643,12 +1691,7 @@ public class SharedConfig {
 
         // 2. 确保新的内置条目存在（按 address+port+secret 判重）
         for (String[] p : BUNDLED_PROXIES) {
-            final ProxySettings s = ProxySettings.builder()
-                    .setType(ProxySettings.Type.MTPROTO)
-                    .setAddress(p[0])
-                    .setPort(parseIntSafe(p[1]))
-                    .setSecret(p[2])
-                    .build();
+            final ProxySettings s = buildBundledSettings(p);
             boolean exists = false;
             for (ProxyInfo info : proxyList) {
                 if (info != null && info.settings != null && Objects.equals(info.settings, s)) {
@@ -1683,7 +1726,10 @@ public class SharedConfig {
             return null;
         }
         for (String[] p : BUNDLED_PROXIES) {
-            if (p[0].equalsIgnoreCase(address) && parseIntSafe(p[1]) == port) {
+            if (!p[0].equalsIgnoreCase(address)) {
+                continue;
+            }
+            if (parseIntSafe(p[1]) == port || (port == 0 && isBundledWeb(p))) {
                 return p;
             }
         }
