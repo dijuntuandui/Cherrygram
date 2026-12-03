@@ -257,50 +257,34 @@ public class SlideChooseView extends View {
         int accent = getThemedColor(Theme.key_switchTrackChecked);
         boolean dark = Theme.isCurrentThemeDark();
 
-        // 液态玻璃轨道：半透明白玻璃底
-        float railH = AndroidUtilities.dp(11);
+        // 实色轨道：未选段深灰、已选段纯蓝（对齐液态开关的轨道观感）
+        float railH = AndroidUtilities.dp(9);
         float padX = AndroidUtilities.dp(7);
         float railR = railH / 2f;
         glassPaint.setShader(null);
         glassPaint.setStyle(Paint.Style.FILL);
-        glassPaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0x1C : 0x66) * alphaMul)));
+        glassPaint.setColor(ColorUtils.setAlphaComponent(0xFF3A4048, (int) (0xFF * alphaMul)));
         railRect.set(firstCx - padX, cy - railH / 2f, lastCx + padX, cy + railH / 2f);
         canvas.drawRoundRect(railRect, railR, railR, glassPaint);
 
-        // 已选区间：强调色玻璃进度胶囊
+        // 已选区间：纯蓝实色
         if (selCx - firstCx > 0.5f) {
-            int gw = (int) (selCx - firstCx);
-            if (progressGradient == null || progressGradientWidth != gw || progressGradientColor != accent) {
-                progressGradient = new LinearGradient(firstCx, 0, selCx, 0,
-                        ColorUtils.setAlphaComponent(accent, (int) (0xE6 * alphaMul)),
-                        ColorUtils.setAlphaComponent(accent, (int) (0x8C * alphaMul)), Shader.TileMode.CLAMP);
-                progressGradientWidth = gw;
-                progressGradientColor = accent;
-            }
-            glassPaint.setShader(progressGradient);
+            glassPaint.setColor(ColorUtils.setAlphaComponent(accent, (int) (0xFF * alphaMul)));
             railRect.set(firstCx - padX, cy - railH / 2f, selCx + padX, cy + railH / 2f);
             canvas.drawRoundRect(railRect, railR, railR, glassPaint);
-            glassPaint.setShader(null);
         }
-
-        // 轨道冷白细边
-        strokePaint.setStrokeWidth(AndroidUtilities.dp(1));
-        strokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0x40 : 0x8C) * alphaMul)));
-        railRect.set(firstCx - padX, cy - railH / 2f, lastCx + padX, cy + railH / 2f);
-        canvas.drawRoundRect(railRect, railR, railR, strokePaint);
-
         // 刻度珠
         paint.setShader(null);
         for (int a = 0; a < count; a++) {
             float cx = firstCx + step * a;
             boolean reached = a <= selectedIndexAnimated + 0.5f;
-            paint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((reached ? 0xB3 : 0x59) * alphaMul)));
+            paint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((reached ? 0xFF : 0x8C) * alphaMul)));
             canvas.drawCircle(cx, cy, AndroidUtilities.dp(2.6f), paint);
         }
 
         // 虚线区间（限额提示）
         if (dashedFrom != -1 && dashedFrom < count - 1) {
-            linePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0x66 * alphaMul)));
+            linePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0xB3 * alphaMul)));
             linePaint.setPathEffect(new DashPathEffect(new float[]{AndroidUtilities.dp(5), AndroidUtilities.dp(4)}, 0));
             canvas.drawLine(firstCx + step * dashedFrom, cy, lastCx, cy, linePaint);
             linePaint.setPathEffect(null);
