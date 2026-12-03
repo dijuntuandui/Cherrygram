@@ -282,6 +282,30 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         setBackground(null);
         setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
         setGlassOnlyBack();
+
+        // [Aiqiyi] 顶栏要的是“整个长方形本身变成玻璃”，不是在里面套一个胶囊：
+        // 圆角归零、内缩归零，菜单/回退按钮恢复默认位置。
+        if (glassDrawable != null) {
+            glassDrawable.setRadius(0, 0, 0, 0);
+            glassDrawable.setPadding(0);
+        }
+        if (glassDrawableBack != null) {
+            glassDrawableBack.setRadius(0);
+            glassDrawableBack.setPadding(0);
+        }
+        if (glassDrawableMenu != null) {
+            glassDrawableMenu.setRadius(0);
+            glassDrawableMenu.setPadding(0);
+        }
+        if (menu != null) {
+            menu.setTranslationX(0);
+        }
+        if (actionMode != null) {
+            actionMode.setTranslationX(0);
+        }
+        if (backButtonImageView != null) {
+            backButtonImageView.setTranslationX(0);
+        }
         requestLayout();
         invalidate();
     }
