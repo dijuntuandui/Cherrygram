@@ -264,13 +264,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
-    // [Aiqiyi] 全局玻璃顶栏：除聊天页外，所有页面的顶部统一走这套自绘玻璃
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        ensureAiqiyiHeader();
-    }
-
     private void ensureAiqiyiHeader() {
         if (aiqiyiHeader || glassMode) {
             return;
@@ -2129,6 +2122,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        ensureAiqiyiHeader();
         attached = true;
         updateAttachState();
         if (actionModeVisible) {
