@@ -74,6 +74,7 @@ import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
 import org.telegram.ui.MainTabsActivity;
@@ -288,7 +289,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (pageSource != null) {
                 final BlurredBackgroundDrawableViewFactory factory =
                         new BlurredBackgroundDrawableViewFactory(pageSource);
-                setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
+                // 底色全透明：只保留内容模糊本身，不再压一层 76% 的深色（那块黑长方形的来源）
+                final BlurredBackgroundProviderBuilder provider =
+                        new BlurredBackgroundProviderBuilder(resourcesProvider)
+                                .setBackgroundColor((r, isDark) -> 0)
+                                .setStrokeColorTop(0, 0)
+                                .setStrokeColorBottom(0, 0)
+                                .setShadowColor(0, 0)
+                                .setShadowLayer(0, 0, 0)
+                                .setStrokeWidth(0, 0);
+                setupGlass(factory, provider.build());
                 setGlassOnlyBack();
             } else {
                 glassMode = true;
