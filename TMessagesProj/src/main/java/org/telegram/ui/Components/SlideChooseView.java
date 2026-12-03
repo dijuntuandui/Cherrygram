@@ -33,6 +33,7 @@ public class SlideChooseView extends View {
     private Paint strokePaint;
     private Paint knobPaint;
     private final RectF railRect = new RectF();
+    private final RectF knobRect = new RectF();
     private LinearGradient progressGradient;
     private int progressGradientWidth = -1;
     private int progressGradientColor;
@@ -339,30 +340,37 @@ public class SlideChooseView extends View {
             }
         }
 
-        // 玻璃滑块：白色透镜 + 内圈冷边 + 强调色内核
-        float knobR = AndroidUtilities.dp(9.5f) + AndroidUtilities.dp(1.5f) * movingAnimated;
+        // 白色玻璃胶囊滑块（几何对齐液态开关：胶囊体，宽约为高的 1.5 倍）
+        float knobH = AndroidUtilities.dp(17) + AndroidUtilities.dp(1.5f) * movingAnimated;
+        float knobW = AndroidUtilities.dp(26) + AndroidUtilities.dp(2f) * movingAnimated;
+        float kr = knobH / 2f;
+        float kl = selCx - knobW / 2f;
+        float kt = cy - knobH / 2f;
+        knobRect.set(kl, kt, kl + knobW, kt + knobH);
+        // 软投影：浮起来但不发脏
         knobPaint.setShader(null);
-        knobPaint.setColor(0x33000000);
-        knobPaint.setShadowLayer(AndroidUtilities.dp(7), 0, AndroidUtilities.dp(2), 0x4D000000);
-        canvas.drawCircle(selCx, cy + AndroidUtilities.dp(0.5f), knobR, knobPaint);
+        knobPaint.setColor(0xFFFFFFFF);
+        knobPaint.setShadowLayer(AndroidUtilities.dp(6), 0, AndroidUtilities.dp(2), 0x4D000000);
+        canvas.drawRoundRect(knobRect, kr, kr, knobPaint);
         knobPaint.clearShadowLayer();
-        int ks = (int) knobR;
+        // 胶囊面：竖向极轻渐变（顶部纯白 → 底部 0.93 白），比纯色更有厚度
+        int ks = (int) (knobH * 10);
         if (knobGradient == null || knobGradientSize != ks || knobGradientDark != dark) {
-            knobGradient = new LinearGradient(0, cy - knobR, 0, cy + knobR,
-                    ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0xF0 : 0xFF) * alphaMul)),
-                    ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) ((dark ? 0xA6 : 0xCC) * alphaMul)), Shader.TileMode.CLAMP);
+            knobGradient = new LinearGradient(0, kt, 0, kt + knobH,
+                    ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0xFF * alphaMul)),
+                    ColorUtils.setAlphaComponent(0xFFF7F9FC, (int) (0xFF * alphaMul)), Shader.TileMode.CLAMP);
             knobGradientSize = ks;
             knobGradientDark = dark;
         }
         knobPaint.setShader(knobGradient);
-        canvas.drawCircle(selCx, cy, knobR, knobPaint);
+        canvas.drawRoundRect(knobRect, kr, kr, knobPaint);
         knobPaint.setShader(null);
-        strokePaint.setStrokeWidth(AndroidUtilities.dp(1));
-        strokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0xB3 * alphaMul)));
-        canvas.drawCircle(selCx, cy, knobR - AndroidUtilities.dp(0.6f), strokePaint);
-        paint.setColor(ColorUtils.setAlphaComponent(accent, (int) (0xFF * alphaMul)));
-        canvas.drawCircle(selCx, cy, AndroidUtilities.dp(4f), paint);
+        // 边缘极细冷白描边，压住灰底上的毛边
+        strokePaint.setStrokeWidth(AndroidUtilities.dp(0.7f));
+        strokePaint.setColor(ColorUtils.setAlphaComponent(0xFFFFFFFF, (int) (0x66 * alphaMul)));
+        canvas.drawRoundRect(kl, kt, kl + knobW, kt + knobH, kr, kr, strokePaint);
     }
+
 
     @Override
     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
