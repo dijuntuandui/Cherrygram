@@ -278,8 +278,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiHeader = true;
 
         setBackground(null);
-        // [Aiqiyi] 顶栏自己什么都不画：模糊由页面自己的 blur 层画（Settings/Dialogs/Contacts/CallLog 都有），
-        // 没接 blur 的页面就全透明。之前那块黑长方形是我在顶栏又叠了一层实色玻璃。
+
+        // [Aiqiyi] 页面的 blur 带已经停掉（那是黑底来源），顶栏自己画一层薄玻璃：
+        // 半透明底 + 顶部高光 + 细描边，不做实色板，也不压深色遮罩。
+        final BlurredBackgroundSourceColor glassBase = new BlurredBackgroundSourceColor();
+        glassBase.setColor(Color.TRANSPARENT);
+        final BlurredBackgroundDrawableViewFactory glassFactory =
+                new BlurredBackgroundDrawableViewFactory(glassBase);
+        final BlurredBackgroundProviderBuilder glassProvider =
+                new BlurredBackgroundProviderBuilder(resourcesProvider)
+                        .setBackgroundColor((r, isDark) -> Theme.multAlpha(0xFFFFFFFF, isDark ? 0.10f : 0.34f))
+                        .setStrokeColorTop(0x40FFFFFF, 0x2EFFFFFF)
+                        .setStrokeColorBottom(0x14FFFFFF, 0x10FFFFFF)
+                        .setShadowColor(0, 0)
+                        .setShadowLayer(0, 0, 0)
+                        .setStrokeWidth(dp(0.55f), dp(0.55f));
+        setupGlass(glassFactory, glassProvider.build());
+        setGlassOnlyBack();
 
         applyAiqiyiHeaderShape();
     }

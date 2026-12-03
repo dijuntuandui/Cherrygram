@@ -949,6 +949,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
+            // [Aiqiyi] 顶栏不再走页面 blur 带（那块黑底就是从这来的），盖玻璃改由 ActionBar 自己画
+            if (true) return;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
                 // [Aiqiyi] 模糊不可用时不铺实色
                 return;
