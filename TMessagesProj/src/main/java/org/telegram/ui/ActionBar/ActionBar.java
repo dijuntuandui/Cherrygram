@@ -283,28 +283,56 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
         setGlassOnlyBack();
 
-        // [Aiqiyi] 顶栏要的是“整个长方形本身变成玻璃”，不是在里面套一个胶囊：
-        // 圆角归零、内缩归零，菜单/回退按钮恢复默认位置。
+        applyAiqiyiHeaderShape();
+    }
+
+    // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
+    //   RECT    —— 玻璃就是顶栏那个长方形本身（贴边、直角、无内缩），按钮用默认位置
+    //   CAPSULE —— 长方形里再套悬浮胶囊（内缩 6dp、圆角 23dp），按钮随胶囊内缩偏移
+    // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
+    public static final int AIQIYI_HEADER_STYLE_RECT = 0;
+    public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
+    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
+
+    public static void setAiqiyiHeaderStyle(int style) {
+        aiqiyiHeaderStyle = style;
+    }
+
+    public static int getAiqiyiHeaderStyle() {
+        return aiqiyiHeaderStyle;
+    }
+
+    public void applyAiqiyiHeaderShape() {
+        final boolean capsule = aiqiyiHeaderStyle == AIQIYI_HEADER_STYLE_CAPSULE;
+        final int padding = capsule ? dp(6) : 0;
+        final int radius = capsule ? dp(23) : 0;
+        final boolean trimEnd = capsule && glassModeIsForum && !isTitleCentered();
+
         if (glassDrawable != null) {
-            glassDrawable.setRadius(0, 0, 0, 0);
-            glassDrawable.setPadding(0);
+            if (trimEnd) {
+                glassDrawable.setRadius(dp(18.33f), radius, radius, dp(18.33f));
+            } else {
+                glassDrawable.setRadius(radius);
+            }
+            glassDrawable.setPadding(padding);
         }
         if (glassDrawableBack != null) {
-            glassDrawableBack.setRadius(0);
-            glassDrawableBack.setPadding(0);
+            glassDrawableBack.setRadius(radius);
+            glassDrawableBack.setPadding(padding);
         }
         if (glassDrawableMenu != null) {
-            glassDrawableMenu.setRadius(0);
-            glassDrawableMenu.setPadding(0);
+            glassDrawableMenu.setRadius(radius);
+            glassDrawableMenu.setPadding(padding);
         }
+        final int menuShift = capsule ? -dp(10) : 0;
         if (menu != null) {
-            menu.setTranslationX(0);
+            menu.setTranslationX(menuShift);
         }
         if (actionMode != null) {
-            actionMode.setTranslationX(0);
+            actionMode.setTranslationX(menuShift);
         }
         if (backButtonImageView != null) {
-            backButtonImageView.setTranslationX(0);
+            backButtonImageView.setTranslationX(capsule ? dp(2) : 0);
         }
         requestLayout();
         invalidate();
