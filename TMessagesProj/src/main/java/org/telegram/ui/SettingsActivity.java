@@ -283,7 +283,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             @Override
             public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
-                    canvas.drawRect(rectTmp, blurScrimPaint);
+                    // [Aiqiyi] 模糊不可用时不铺实色，免得变成一块黑板
                     return;
                 }
 
@@ -293,7 +293,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 canvas.restore();
 
                 final int oldScrimAlpha = blurScrimPaint.getAlpha();
-                blurScrimPaint.setAlpha(ChatActivity.ACTION_BAR_BLUR_ALPHA);
+                blurScrimPaint.setAlpha(ActionBar.AIQIYI_HEADER_BLUR_ALPHA);
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 blurScrimPaint.setAlpha(oldScrimAlpha);
             }

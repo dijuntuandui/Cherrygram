@@ -278,32 +278,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiHeader = true;
 
         setBackground(null);
-
-        // [Aiqiyi] 真模糊。三条路，按优先级来：
-        //1）页面自己已经接过 blur（setDrawBlurBackground），顶栏的模糊由它画，这里什么都不加，
-        //否则一块实色玻璃会把下面的模糊盖掉——之前那块“灰色长方形”就是这么来的。
-        //2）没接 blur 但页面提供了内容捕获源（列表/资料页等），直接拿来做顶栏模糊源。
-        //3）都没有：不画任何底色，整条顶栏全透明。
-        if (!blurredBackground) {
-            final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
-            if (pageSource != null) {
-                final BlurredBackgroundDrawableViewFactory factory =
-                        new BlurredBackgroundDrawableViewFactory(pageSource);
-                // 底色全透明：只保留内容模糊本身，不再压一层 76% 的深色（那块黑长方形的来源）
-                final BlurredBackgroundProviderBuilder provider =
-                        new BlurredBackgroundProviderBuilder(resourcesProvider)
-                                .setBackgroundColor((r, isDark) -> 0)
-                                .setStrokeColorTop(0, 0)
-                                .setStrokeColorBottom(0, 0)
-                                .setShadowColor(0, 0)
-                                .setShadowLayer(0, 0, 0)
-                                .setStrokeWidth(0, 0);
-                setupGlass(factory, provider.build());
-                setGlassOnlyBack();
-            } else {
-                glassMode = true;
-            }
-        }
+        // [Aiqiyi] 顶栏自己什么都不画：模糊由页面自己的 blur 层画（Settings/Dialogs/Contacts/CallLog 都有），
+        // 没接 blur 的页面就全透明。之前那块黑长方形是我在顶栏又叠了一层实色玻璃。
 
         applyAiqiyiHeaderShape();
     }
@@ -312,6 +288,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     //   RECT    —— 玻璃就是顶栏那个长方形本身（贴边、直角、无内缩），按钮用默认位置
     //   CAPSULE —— 长方形里再套悬浮胶囊（内缩 6dp、圆角 23dp），按钮随胶囊内缩偏移
     // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
+    /** [Aiqiyi] 顶栏模糊遮罩透明度（0-255）。原来的 178 太黑，会糊成一块板。 */
+    public static final int AIQIYI_HEADER_BLUR_ALPHA = 110;
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
     private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
@@ -1291,7 +1269,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     public void setBackgroundColor(int color) {
         actionBarColor = color;
-        if (!blurredBackground) {
+        if (!blurredBackground && !aiqiyiHeader) {
             super.setBackgroundColor(actionBarColor);
         }
         if (backButtonImageView != null) {
