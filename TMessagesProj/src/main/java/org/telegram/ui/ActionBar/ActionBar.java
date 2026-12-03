@@ -75,6 +75,8 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
+import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.MainTabsLayout;
 
@@ -274,14 +276,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         aiqiyiHeader = true;
 
-        final BlurredBackgroundSourceColor sourceColor = new BlurredBackgroundSourceColor();
-        sourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        final BlurredBackgroundDrawableViewFactory factory =
-                new BlurredBackgroundDrawableViewFactory(sourceColor);
-
         setBackground(null);
-        setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
-        setGlassOnlyBack();
+
+        // [Aiqiyi] 真模糊。三条路，按优先级来：
+        //1）页面自己已经接过 blur（setDrawBlurBackground），顶栏的模糊由它画，这里什么都不加，
+        //否则一块实色玻璃会把下面的模糊盖掉——之前那块“灰色长方形”就是这么来的。
+        //2）没接 blur 但页面提供了内容捕获源（列表/资料页等），直接拿来做顶栏模糊源。
+        //3）都没有：不画任何底色，整条顶栏全透明。
+        if (!blurredBackground) {
+            final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+            if (pageSource != null) {
+                final BlurredBackgroundDrawableViewFactory factory =
+                        new BlurredBackgroundDrawableViewFactory(pageSource);
+                setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
+                setGlassOnlyBack();
+            } else {
+                glassMode = true;
+            }
+        }
 
         applyAiqiyiHeaderShape();
     }
@@ -300,6 +312,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public static int getAiqiyiHeaderStyle() {
         return aiqiyiHeaderStyle;
+    }
+
+    private BlurredBackgroundSource resolveAiqiyiPageBlurSource() {
+        final BaseFragment fragment = parentFragment;
+        if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
+            return ((MainTabsActivity.TabFragmentDelegate) fragment).getGlassSource();
+        }
+        return null;
     }
 
     public void applyAiqiyiHeaderShape() {
