@@ -74,6 +74,8 @@ import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.MainTabsLayout;
 
 import java.util.ArrayList;
@@ -202,6 +204,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private boolean glassMode;
+    // [Aiqiyi] 全局玻璃顶栏：非聊天页自动套用，标题放大
+    private boolean aiqiyiHeader;
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
 
@@ -258,6 +262,35 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (backButtonImageView != null) {
             backButtonImageView.setTranslationX(dp(2));
         }
+    }
+
+    // [Aiqiyi] 全局玻璃顶栏：除聊天页外，所有页面的顶部统一走这套自绘玻璃
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ensureAiqiyiHeader();
+    }
+
+    private void ensureAiqiyiHeader() {
+        if (aiqiyiHeader || glassMode) {
+            return;
+        }
+        if (parentFragment instanceof org.telegram.ui.ChatActivity
+                || parentFragment instanceof org.telegram.ui.ChannelAdminLogActivity) {
+            return;
+        }
+        aiqiyiHeader = true;
+
+        final BlurredBackgroundSourceColor sourceColor = new BlurredBackgroundSourceColor();
+        sourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        final BlurredBackgroundDrawableViewFactory factory =
+                new BlurredBackgroundDrawableViewFactory(sourceColor);
+
+        setBackground(null);
+        setupGlass(factory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourcesProvider));
+        setGlassOnlyBack();
+        requestLayout();
+        invalidate();
     }
 
     public INavigationLayout.BackButtonState getBackButtonState() {
@@ -1479,11 +1512,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 availableWidth = Math.max(availableWidth, 0);
 
                 if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
-                    titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
+                    titleTextView[i].setTextSize(aiqiyiHeader ? 22 : glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
                 } else {
                     if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE && subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                         if (titleTextView[i] != null) {
-                            titleTextView[i].setTextSize(glassMode ? 17 : AndroidUtilities.isTablet() ? 20 : 18);
+                            titleTextView[i].setTextSize(aiqiyiHeader ? 22 : glassMode ? 17 : AndroidUtilities.isTablet() ? 20 : 18);
                         }
                         subtitleTextView.setTextSize(AndroidUtilities.isTablet() ? 16 : 14);
                         if (additionalSubtitleTextView != null) {
@@ -1491,7 +1524,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         }
                     } else {
                         if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
-                            titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
+                            titleTextView[i].setTextSize(aiqiyiHeader ? 22 : glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
                         }
                         if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                             subtitleTextView.setTextSize(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 14 : 16);
