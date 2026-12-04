@@ -8,6 +8,7 @@ import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -71,6 +72,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private boolean closeButtonForcedVisible;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
+    private final Paint aiqiyiCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         this(context, false, null, resourcesProvider);
@@ -216,6 +218,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             );
             bg.draw(canvas);
         }
+        drawAiqiyiCapsule(canvas);
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.setBounds(
                     getPaddingLeft() - dp(4),
@@ -229,9 +232,31 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     public void setupBlurredBackground(BlurredBackgroundDrawable drawable) {
-        drawable.setRadius(dp(20));
-        drawable.setPadding(dp(4));
-        blurredBackgroundDrawable = drawable;
+        // [Aiqiyi] 胶囊统一：玻璃层暂缓接入，先走纯色胶囊（drawAiqiyiCapsule）。
+        blurredBackgroundDrawable = null;
+    }
+
+    /**
+     * [Aiqiyi] 统一胶囊：同 ActionBar 一侧同一套参数（半高圆角 / 0x1F 白或 0x14 黑 / 0.8dp 描边）。
+     */
+    private void drawAiqiyiCapsule(Canvas canvas) {
+        final int l = getPaddingLeft();
+        final int t = getPaddingTop();
+        final int r = getWidth() - getPaddingRight();
+        final int b = getHeight() - getPaddingBottom();
+        if (r - l <= 0 || b - t <= 0) {
+            return;
+        }
+        final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final float radius = Math.min(r - l, b - t) / 2f;
+        aiqiyiCapsulePaint.setStyle(Paint.Style.FILL);
+        aiqiyiCapsulePaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
+        canvas.drawRoundRect(l, t, r, b, radius, radius, aiqiyiCapsulePaint);
+        final float inset = dp(0.4f);
+        aiqiyiCapsulePaint.setStyle(Paint.Style.STROKE);
+        aiqiyiCapsulePaint.setStrokeWidth(dp(0.8f));
+        aiqiyiCapsulePaint.setColor(isDark ? 0x33FFFFFF : 0x1A000000);
+        canvas.drawRoundRect(l + inset, t + inset, r - inset, b - inset, radius - inset, radius - inset, aiqiyiCapsulePaint);
     }
 
     public void setBlurredBackgroundVisibility(float visibility) {

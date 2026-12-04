@@ -5311,11 +5311,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 );
             } else {
                 BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-                filterTabsViewBackground.setRadius(dp(18));
+                filterTabsViewBackground.setRadius(dp(20));
                 filterTabsViewBackground.setPadding(dp(6.666f));
                 filterTabsView.setPadding(0, dp(7), 0, dp(7));
                 filterTabsView.setBlurredBackground(filterTabsViewBackground);
-                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36 + 7 + 7, Gravity.TOP, 4, 0, 4, 0));
+                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40 + 7 + 7, Gravity.TOP, 4, 0, 4, 0));
             }
             AndroidUtilities.runOnUIThread(() -> {
                 if (filterTabsView.getCurrentTabId() != filterTabsView.getFirstTabId()) {
