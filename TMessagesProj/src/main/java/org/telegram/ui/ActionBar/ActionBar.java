@@ -352,7 +352,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     /** @return {left, top, right, bottom} 或 null */
-    private float[] computeAiqiyiMenuRect() {
+    private float[] computeAiqiyiMenuRect(float h) {
         if (menu == null || menu.getVisibility() != VISIBLE) {
             return null;
         }
@@ -372,9 +372,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return null;
         }
         final float pad = dp(AQY_PILL_MENU_PAD_DP);
-        final float h = dp(AQY_PILL_MENU_HEIGHT_DP);
         final float halfH = h / 2f;
-        final float cy = (minT + maxB) / 2f;
+        float cy = (minT + maxB) / 2f;
+        // [Aiqiyi] 胶囊不得越出顶栏：垂直/水平都收在可视区内
+        cy = Math.max(halfH, Math.min(cy, getHeight() - halfH));
         float left = minL + pad;
         float right = maxR - pad;
         if (right - left < h) {
@@ -382,6 +383,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final float cx = (left + right) / 2f;
             left = cx - halfH;
             right = cx + halfH;
+        }
+        if (left < halfH) {
+            right += halfH - left;
+            left = halfH;
+        }
+        if (right > getWidth() - halfH) {
+            left -= right - (getWidth() - halfH);
+            right = getWidth() - halfH;
         }
         return new float[]{left, cy - halfH, right, cy + halfH};
     }
@@ -391,22 +400,29 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         final boolean isDark = Theme.isCurrentThemeDark();
+        canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
+        // [Aiqiyi] 胶囊直径不超过顶栏内容高度，否则会溢出到页面内容上
+        final int contentH = menu != null && menu.getHeight() > 0 ? menu.getHeight() : getCurrentActionBarHeight();
+        final float d = Math.max(dp(28), Math.min(dp(AQY_PILL_BACK_SIZE_DP), contentH - dp(2)));
+        final float half = d / 2f;
 
         if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
             final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
-            final float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
-            final float r = dp(AQY_PILL_BACK_SIZE_DP) / 2f;
-            aqyPillRect.set(cx - r, cy - r, cx + r, cy + r);
+            float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
+            cy = Math.max(half, Math.min(cy, getHeight() - half));
+            aqyPillRect.set(cx - half, cy - half, cx + half, cy + half);
             drawAiqiyiPill(canvas, aqyPillRect, isDark);
         }
 
         if (menu != null) {
-            final float[] r = computeAiqiyiMenuRect();
+            final float[] r = computeAiqiyiMenuRect(d);
             if (r != null) {
                 aqyPillRect.set(r[0], r[1], r[2], r[3]);
                 drawAiqiyiPill(canvas, aqyPillRect, isDark);
             }
         }
+        canvas.restore();
     }
 
     /**
