@@ -25,6 +25,7 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
@@ -276,12 +277,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     // [Aiqiyi] 顶栏按钮胶囊：左侧单个按钮画圆，右侧多个按钮合并成一个胶囊
-    private static final int AQY_PILL_BACK_SIZE_DP = 40;
-    private static final int AQY_PILL_MENU_HEIGHT_DP = 38;
+    private static final int AQY_PILL_BACK_SIZE_DP = 44;
+    private static final int AQY_PILL_MENU_HEIGHT_DP = 40;
     private static final int AQY_PILL_MENU_PAD_DP = 6;
     private final Paint aqyPillFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint aqyPillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF aqyPillRect = new RectF();
+    private final Paint aqyPillGlossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path aqyPillClipPath = new Path();
 
 
     // [Aiqiyi] 液态玻璃胶囊：移植 QmDeve/AndroidLiquidGlassView（MIT），AGSL 折射 + 模糊
@@ -290,11 +293,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private LiquidGlassView newAiqiyiGlassView(Context ctx) {
         final LiquidGlassView v = new LiquidGlassView(ctx);
-        v.setBlurRadius(dp(6));
-        v.setRefractionHeight(dp(14));
-        v.setRefractionOffset(-dp(12));
+        v.setBlurRadius(dp(12));
+        v.setRefractionHeight(dp(18));
+        v.setRefractionOffset(-dp(16));
         v.setDispersion(0.35f);
-        v.setTintAlpha(0f);
+        v.setTintAlpha(0.06f);
         v.setTintColorRed(1f);
         v.setTintColorGreen(1f);
         v.setTintColorBlue(1f);
@@ -322,7 +325,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aqyPillOverlay.setWillNotDraw(false);
         aqyPillOverlay.setClickable(false);
         aqyPillOverlay.setFocusable(false);
-        addView(aqyPillOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        addView(aqyPillOverlay, 2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         post(this::bindAiqiyiGlassTargets);
     }
 
@@ -333,11 +336,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         final ViewGroup pg = (ViewGroup) p;
         ViewGroup target = null;
-        for (int i = pg.getChildCount() - 1; i >= 0; i--) {
+        int bestArea = 0;
+        for (int i = 0; i < pg.getChildCount(); i++) {
             final View c = pg.getChildAt(i);
-            if (c != this && c instanceof ViewGroup && c.getVisibility() == VISIBLE) {
+            if (c == this || !(c instanceof ViewGroup) || c.getVisibility() != VISIBLE) {
+                continue;
+            }
+            final int area = c.getWidth() * c.getHeight();
+            if (area > bestArea) {
+                bestArea = area;
                 target = (ViewGroup) c;
-                break;
             }
         }
         if (target == null) {
@@ -451,21 +459,50 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
-    /** [Aiqiyi] 单个胶囊：上亮下暗的玻璃填充 + 渐变描边 + 顶部内高光，圆角取半高成胶囊形。 */
+    /**
+     * [Aiqiyi] 单个胶囊：三段玻璃填充（上亮下暗）+ 顶部亮带 + 底部反光 + 渐变描边，圆角取半高。
+     * 折射与模糊由叠加在下面的 LiquidGlassView 承担，这里负责“饱满”那部分观感。
+     */
     private void drawAiqiyiPill(Canvas canvas, RectF rect, boolean isDark) {
         final float radius = Math.min(rect.width(), rect.height()) / 2f;
+        final float h = rect.height();
 
-        // 填充与折射由 LiquidGlassView 负责，这里只补边缘高光
-        // 渐变描边
+        aqyPillClipPath.reset();
+        aqyPillClipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
+        final int save = canvas.save();
+        canvas.clipPath(aqyPillClipPath);
+
+        // 1) 玻璃本体：顶部微亮 -> 中部 -> 底部略暗，做出厚度
+        aqyPillFillPaint.setStyle(Paint.Style.FILL);
+        aqyPillFillPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                new int[]{isDark ? 0x59FFFFFF : 0x4DFFFFFF, isDark ? 0x24FFFFFF : 0x1FFFFFFF, isDark ? 0x0AFFFFFF : 0x0A000000},
+                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(rect, aqyPillFillPaint);
+
+        // 2) 顶部亮带：模拟弧面高光
+        aqyPillGlossPaint.setStyle(Paint.Style.FILL);
+        aqyPillGlossPaint.setShader(new LinearGradient(0, rect.top, 0, rect.top + h * 0.55f,
+                isDark ? 0x42FFFFFF : 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRect(rect.left, rect.top, rect.right, rect.top + h * 0.55f, aqyPillGlossPaint);
+
+        // 3) 底部反光：玻璃底缘受光
+        aqyPillGlossPaint.setShader(new LinearGradient(0, rect.bottom, 0, rect.bottom - h * 0.3f,
+                isDark ? 0x1FFFFFFF : 0x14000000, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRect(rect.left, rect.bottom - h * 0.3f, rect.right, rect.bottom, aqyPillGlossPaint);
+        aqyPillGlossPaint.setShader(null);
+
+        canvas.restoreToCount(save);
+
+        // 4) 描边：上亮下暗，1.1dp，往内收半个描边宽避免被裁
         aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
-        aqyPillStrokePaint.setStrokeWidth(dp(0.9f));
-        aqyPillStrokePaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
-                isDark ? 0x80FFFFFF : 0x4DFFFFFF,
-                isDark ? 0x14FFFFFF : 0x0F000000,
+        aqyPillStrokePaint.setStrokeWidth(dp(1.1f));
+        aqyPillStrokePaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                isDark ? 0xA6FFFFFF : 0x66FFFFFF,
+                isDark ? 0x1AFFFFFF : 0x12000000,
                 Shader.TileMode.CLAMP));
-        final float inset = dp(0.45f);
-        aqyPillRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
-        canvas.drawRoundRect(aqyPillRect, radius - inset, radius - inset, aqyPillStrokePaint);
+        final float inset = dp(0.55f);
+        canvas.drawRoundRect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset,
+                radius - inset, radius - inset, aqyPillStrokePaint);
         aqyPillStrokePaint.setShader(null);
     }
 
@@ -2402,6 +2439,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         ensureAiqiyiHeader();
+        ensureAiqiyiGlass();
         attached = true;
         updateAttachState();
         if (actionModeVisible) {
