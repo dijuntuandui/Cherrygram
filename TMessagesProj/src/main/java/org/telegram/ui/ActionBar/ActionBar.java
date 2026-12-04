@@ -287,7 +287,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 new BlurredBackgroundDrawableViewFactory(glassBase);
         final BlurredBackgroundProviderBuilder glassProvider =
                 new BlurredBackgroundProviderBuilder(resourcesProvider)
-                        .setBackgroundColor((r, isDark) -> Theme.multAlpha(0xFFFFFFFF, isDark ? 0.10f : 0.34f))
+                        .setBackgroundColor((r, isDark) -> 0)
                         .setStrokeColorTop(0x40FFFFFF, 0x2EFFFFFF)
                         .setStrokeColorBottom(0x14FFFFFF, 0x10FFFFFF)
                         .setShadowColor(0, 0)
@@ -304,7 +304,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     //   CAPSULE —— 长方形里再套悬浮胶囊（内缩 6dp、圆角 23dp），按钮随胶囊内缩偏移
     // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
     /** [Aiqiyi] 顶栏模糊遮罩透明度（0-255）。原来的 178 太黑，会糊成一块板。 */
-    public static final int AIQIYI_HEADER_BLUR_ALPHA = 110;
+    public static final int AIQIYI_HEADER_BLUR_ALPHA = 34;
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
     private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
