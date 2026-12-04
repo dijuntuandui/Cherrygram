@@ -429,12 +429,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 radius - inset, radius - inset, aqyPillStrokePaint);
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        drawAiqiyiPills(canvas);
-    }
-
     private void ensureAiqiyiHeader() {
         if (aiqiyiHeader || glassMode) {
             return;
@@ -2763,6 +2757,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true);
             }
         }
+
+        // [Aiqiyi] 胶囊必须在玻璃 drawable 与 blur 遮罩之后画，否则被整块玻璃盖住
+        drawAiqiyiPills(canvas);
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
