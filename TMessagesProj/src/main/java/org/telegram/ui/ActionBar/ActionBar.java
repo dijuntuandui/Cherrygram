@@ -277,7 +277,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     // [Aiqiyi] 顶栏按钮胶囊：左侧单个按钮画圆，右侧多个按钮合并成一个胶囊
-    private static final int AQY_PILL_BACK_SIZE_DP = 44;
+    private static final int AQY_PILL_BACK_SIZE_DP = 40;
     private static final int AQY_PILL_MENU_HEIGHT_DP = 40;
     private static final int AQY_PILL_MENU_PAD_DP = 6;
     private final Paint aqyPillFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -305,28 +305,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private void ensureAiqiyiGlass() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || aqyGlassBack != null) {
-            return;
+        // [Aiqiyi] 液态玻璃层暂缓：LiquidGlassView 依赖的采样链路在本页未跑通，
+        // 胶囊先统一为纯色半透明+细描边，玻璃效果后续单独一轮再接。
+        if (aqyPillOverlay != null) {
+            aqyPillOverlay.invalidate();
         }
-        final Context ctx = getContext();
-        if (ctx == null) {
-            return;
-        }
-        aqyGlassBack = newAiqiyiGlassView(ctx);
-        aqyGlassMenu = newAiqiyiGlassView(ctx);
-        addView(aqyGlassBack, 0, LayoutHelper.createFrame(48, 48));
-        addView(aqyGlassMenu, 1, LayoutHelper.createFrame(48, 48));
-        aqyPillOverlay = new View(ctx) {
-            @Override
-            protected void onDraw(Canvas canvas) {
-                drawAiqiyiPills(canvas);
-            }
-        };
-        aqyPillOverlay.setWillNotDraw(false);
-        aqyPillOverlay.setClickable(false);
-        aqyPillOverlay.setFocusable(false);
-        addView(aqyPillOverlay, 2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        post(this::bindAiqiyiGlassTargets);
     }
 
     private void bindAiqiyiGlassTargets() {
@@ -361,29 +344,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
 
     private void updateAiqiyiGlassBounds() {
-        if (aqyGlassBack == null) {
-            return;
-        }
-        final boolean backVisible = backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE;
-        final float size = dp(AQY_PILL_BACK_SIZE_DP);
-        if (backVisible) {
-            final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
-            final float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
-            layoutAiqiyiGlass(aqyGlassBack, cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
-            aqyGlassBack.setVisibility(VISIBLE);
-            aqyGlassBack.setCornerRadius(size / 2f);
-        } else {
-            aqyGlassBack.setVisibility(GONE);
-        }
-
-        final float[] menuRect = computeAiqiyiMenuRect();
-        if (menuRect != null) {
-            layoutAiqiyiGlass(aqyGlassMenu, menuRect[0], menuRect[1], menuRect[2], menuRect[3]);
-            aqyGlassMenu.setVisibility(VISIBLE);
-            aqyGlassMenu.setCornerRadius((menuRect[3] - menuRect[1]) / 2f);
-        } else if (aqyGlassMenu != null) {
-            aqyGlassMenu.setVisibility(GONE);
-        }
         if (aqyPillOverlay != null) {
             aqyPillOverlay.invalidate();
         }
@@ -417,9 +377,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return null;
         }
         final float pad = dp(AQY_PILL_MENU_PAD_DP);
-        final float halfH = dp(AQY_PILL_MENU_HEIGHT_DP) / 2f;
+        final float h = dp(AQY_PILL_MENU_HEIGHT_DP);
+        final float halfH = h / 2f;
         final float cy = (minT + maxB) / 2f;
-        return new float[]{minL + pad, cy - halfH, Math.max(minL + pad + dp(8), maxR - pad), cy + halfH};
+        float left = minL + pad;
+        float right = maxR - pad;
+        if (right - left < h) {
+            // 只有一个图标时收成正圆，与左侧返回钮同一尺寸
+            final float cx = (left + right) / 2f;
+            left = cx - halfH;
+            right = cx + halfH;
+        }
+        return new float[]{left, cy - halfH, right, cy + halfH};
     }
 
     private void drawAiqiyiPills(Canvas canvas) {
@@ -437,23 +406,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         if (menu != null && menu.getVisibility() == VISIBLE) {
-            float minL = Float.MAX_VALUE, maxR = -Float.MAX_VALUE;
-            float minT = Float.MAX_VALUE, maxB = -Float.MAX_VALUE;
-            for (int i = 0; i < menu.getChildCount(); i++) {
-                final View child = menu.getChildAt(i);
-                if (child == null || child.getVisibility() != VISIBLE) {
-                    continue;
-                }
-                minL = Math.min(minL, menu.getLeft() + child.getLeft());
-                maxR = Math.max(maxR, menu.getLeft() + child.getRight());
-                minT = Math.min(minT, menu.getTop() + child.getTop());
-                maxB = Math.max(maxB, menu.getTop() + child.getBottom());
-            }
-            if (maxR > minL && maxB > minT) {
-                final float pad = dp(AQY_PILL_MENU_PAD_DP);
-                final float halfH = dp(AQY_PILL_MENU_HEIGHT_DP) / 2f;
-                final float cy = (minT + maxB) / 2f;
-                aqyPillRect.set(minL + pad, cy - halfH, Math.max(minL + pad + dp(8), maxR - pad), cy + halfH);
+            final float[] r = computeAiqiyiMenuRect();
+            if (r != null) {
+                aqyPillRect.set(r[0], r[1], r[2], r[3]);
                 drawAiqiyiPill(canvas, aqyPillRect, isDark);
             }
         }
@@ -465,45 +420,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
      */
     private void drawAiqiyiPill(Canvas canvas, RectF rect, boolean isDark) {
         final float radius = Math.min(rect.width(), rect.height()) / 2f;
-        final float h = rect.height();
-
-        aqyPillClipPath.reset();
-        aqyPillClipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
-        final int save = canvas.save();
-        canvas.clipPath(aqyPillClipPath);
-
-        // 1) 玻璃本体：顶部微亮 -> 中部 -> 底部略暗，做出厚度
         aqyPillFillPaint.setStyle(Paint.Style.FILL);
-        aqyPillFillPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                new int[]{isDark ? 0x59FFFFFF : 0x4DFFFFFF, isDark ? 0x24FFFFFF : 0x1FFFFFFF, isDark ? 0x0AFFFFFF : 0x0A000000},
-                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRect(rect, aqyPillFillPaint);
+        aqyPillFillPaint.setShader(null);
+        aqyPillFillPaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
+        canvas.drawRoundRect(rect, radius, radius, aqyPillFillPaint);
 
-        // 2) 顶部亮带：模拟弧面高光
-        aqyPillGlossPaint.setStyle(Paint.Style.FILL);
-        aqyPillGlossPaint.setShader(new LinearGradient(0, rect.top, 0, rect.top + h * 0.55f,
-                isDark ? 0x42FFFFFF : 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-        canvas.drawRect(rect.left, rect.top, rect.right, rect.top + h * 0.55f, aqyPillGlossPaint);
-
-        // 3) 底部反光：玻璃底缘受光
-        aqyPillGlossPaint.setShader(new LinearGradient(0, rect.bottom, 0, rect.bottom - h * 0.3f,
-                isDark ? 0x1FFFFFFF : 0x14000000, 0x00FFFFFF, Shader.TileMode.CLAMP));
-        canvas.drawRect(rect.left, rect.bottom - h * 0.3f, rect.right, rect.bottom, aqyPillGlossPaint);
-        aqyPillGlossPaint.setShader(null);
-
-        canvas.restoreToCount(save);
-
-        // 4) 描边：上亮下暗，1.1dp，往内收半个描边宽避免被裁
         aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
-        aqyPillStrokePaint.setStrokeWidth(dp(1.1f));
-        aqyPillStrokePaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                isDark ? 0xA6FFFFFF : 0x66FFFFFF,
-                isDark ? 0x1AFFFFFF : 0x12000000,
-                Shader.TileMode.CLAMP));
-        final float inset = dp(0.55f);
+        aqyPillStrokePaint.setShader(null);
+        aqyPillStrokePaint.setStrokeWidth(dp(0.8f));
+        aqyPillStrokePaint.setColor(isDark ? 0x33FFFFFF : 0x1A000000);
+        final float inset = dp(0.4f);
         canvas.drawRoundRect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset,
                 radius - inset, radius - inset, aqyPillStrokePaint);
-        aqyPillStrokePaint.setShader(null);
     }
 
     private void ensureAiqiyiHeader() {
