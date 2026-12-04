@@ -28,7 +28,9 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.LinearGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
@@ -288,19 +290,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         final boolean isDark = Theme.isCurrentThemeDark();
-        aqyPillFillPaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
-        aqyPillFillPaint.setStyle(Paint.Style.FILL);
-        aqyPillStrokePaint.setColor(isDark ? 0x40FFFFFF : 0x22000000);
-        aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
-        aqyPillStrokePaint.setStrokeWidth(dp(0.7f));
 
         if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
             final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
             final float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
             final float r = dp(AQY_PILL_BACK_SIZE_DP) / 2f;
             aqyPillRect.set(cx - r, cy - r, cx + r, cy + r);
-            canvas.drawRoundRect(aqyPillRect, r, r, aqyPillFillPaint);
-            canvas.drawRoundRect(aqyPillRect, r, r, aqyPillStrokePaint);
+            drawAiqiyiPill(canvas, aqyPillRect, isDark);
         }
 
         if (menu != null && menu.getVisibility() == VISIBLE) {
@@ -321,10 +317,40 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final float halfH = dp(AQY_PILL_MENU_HEIGHT_DP) / 2f;
                 final float cy = (minT + maxB) / 2f;
                 aqyPillRect.set(minL + pad, cy - halfH, Math.max(minL + pad + dp(8), maxR - pad), cy + halfH);
-                canvas.drawRoundRect(aqyPillRect, halfH, halfH, aqyPillFillPaint);
-                canvas.drawRoundRect(aqyPillRect, halfH, halfH, aqyPillStrokePaint);
+                drawAiqiyiPill(canvas, aqyPillRect, isDark);
             }
         }
+    }
+
+    /** [Aiqiyi] 单个胶囊：上亮下暗的玻璃填充 + 渐变描边 + 顶部内高光，圆角取半高成胶囊形。 */
+    private void drawAiqiyiPill(Canvas canvas, RectF rect, boolean isDark) {
+        final float radius = Math.min(rect.width(), rect.height()) / 2f;
+
+        aqyPillFillPaint.setStyle(Paint.Style.FILL);
+        aqyPillFillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
+                isDark ? 0x3AFFFFFF : 0x26FFFFFF,
+                isDark ? 0x12FFFFFF : 0x0A000000,
+                Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, radius, radius, aqyPillFillPaint);
+
+        // 顶部内高光：靠上的一道细亮弧，模拟玻璃边缘的折光
+aqyPillFillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.top + rect.height() * 0.55f,
+                isDark ? 0x66FFFFFF : 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        aqyPillRect.set(rect.left + dp(1.2f), rect.top + dp(1.2f), rect.right - dp(1.2f), rect.bottom - dp(1.2f));
+        canvas.drawRoundRect(aqyPillRect, radius - dp(1.2f), radius - dp(1.2f), aqyPillFillPaint);
+        aqyPillFillPaint.setShader(null);
+
+        // 渐变描边
+        aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
+        aqyPillStrokePaint.setStrokeWidth(dp(0.9f));
+        aqyPillStrokePaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
+                isDark ? 0x80FFFFFF : 0x4DFFFFFF,
+                isDark ? 0x14FFFFFF : 0x0F000000,
+                Shader.TileMode.CLAMP));
+        final float inset = dp(0.45f);
+        aqyPillRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
+        canvas.drawRoundRect(aqyPillRect, radius - inset, radius - inset, aqyPillStrokePaint);
+        aqyPillStrokePaint.setShader(null);
     }
 
     private void ensureAiqiyiHeader() {
