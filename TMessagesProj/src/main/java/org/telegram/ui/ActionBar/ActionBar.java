@@ -305,11 +305,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private void ensureAiqiyiGlass() {
-        // [Aiqiyi] 液态玻璃层暂缓：LiquidGlassView 依赖的采样链路在本页未跑通，
-        // 胶囊先统一为纯色半透明+细描边，玻璃效果后续单独一轮再接。
-        if (aqyPillOverlay != null) {
-            aqyPillOverlay.invalidate();
-        }
+        // [Aiqiyi] 液态玻璃层暂缓：胶囊先统一为纯色半透明+细描边。
+        invalidate();
     }
 
     private void bindAiqiyiGlassTargets() {
@@ -344,9 +341,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
 
     private void updateAiqiyiGlassBounds() {
-        if (aqyPillOverlay != null) {
-            aqyPillOverlay.invalidate();
-        }
+        invalidate();
     }
 
     private void layoutAiqiyiGlass(View v, float l, float t, float r, float b) {
@@ -405,7 +400,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             drawAiqiyiPill(canvas, aqyPillRect, isDark);
         }
 
-        if (menu != null && menu.getVisibility() == VISIBLE) {
+        if (menu != null) {
             final float[] r = computeAiqiyiMenuRect();
             if (r != null) {
                 aqyPillRect.set(r[0], r[1], r[2], r[3]);
@@ -432,6 +427,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final float inset = dp(0.4f);
         canvas.drawRoundRect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset,
                 radius - inset, radius - inset, aqyPillStrokePaint);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        drawAiqiyiPills(canvas);
     }
 
     private void ensureAiqiyiHeader() {
