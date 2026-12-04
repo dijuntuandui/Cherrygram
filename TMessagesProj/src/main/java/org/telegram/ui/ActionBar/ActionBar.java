@@ -45,6 +45,9 @@ import android.transition.TransitionValues;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
+
+import org.telegram.ui.aiqiyi.glass.widget.LiquidGlassView;
 import android.view.ViewGroup;
 import android.view.ViewPropertyAnimator;
 import android.view.animation.Interpolator;
@@ -279,10 +282,140 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private final Paint aqyPillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF aqyPillRect = new RectF();
 
+
+    // [Aiqiyi] 液态玻璃胶囊：移植 QmDeve/AndroidLiquidGlassView（MIT），AGSL 折射 + 模糊
+    private LiquidGlassView aqyGlassBack, aqyGlassMenu;
+    private View aqyPillOverlay;
+
+    private LiquidGlassView newAiqiyiGlassView(Context ctx) {
+        final LiquidGlassView v = new LiquidGlassView(ctx);
+        v.setBlurRadius(dp(6));
+        v.setRefractionHeight(dp(14));
+        v.setRefractionOffset(-dp(12));
+        v.setDispersion(0.35f);
+        v.setTintAlpha(0f);
+        v.setTintColorRed(1f);
+        v.setTintColorGreen(1f);
+        v.setTintColorBlue(1f);
+        return v;
+    }
+
+    private void ensureAiqiyiGlass() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || aqyGlassBack != null) {
+            return;
+        }
+        final Context ctx = getContext();
+        if (ctx == null) {
+            return;
+        }
+        aqyGlassBack = newAiqiyiGlassView(ctx);
+        aqyGlassMenu = newAiqiyiGlassView(ctx);
+        addView(aqyGlassBack, 0, LayoutHelper.createFrame(48, 48));
+        addView(aqyGlassMenu, 1, LayoutHelper.createFrame(48, 48));
+        aqyPillOverlay = new View(ctx) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                drawAiqiyiPills(canvas);
+            }
+        };
+        aqyPillOverlay.setWillNotDraw(false);
+        aqyPillOverlay.setClickable(false);
+        aqyPillOverlay.setFocusable(false);
+        addView(aqyPillOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        post(this::bindAiqiyiGlassTargets);
+    }
+
+    private void bindAiqiyiGlassTargets() {
+        final ViewParent p = getParent();
+        if (!(p instanceof ViewGroup)) {
+            return;
+        }
+        final ViewGroup pg = (ViewGroup) p;
+        ViewGroup target = null;
+        for (int i = pg.getChildCount() - 1; i >= 0; i--) {
+            final View c = pg.getChildAt(i);
+            if (c != this && c instanceof ViewGroup && c.getVisibility() == VISIBLE) {
+                target = (ViewGroup) c;
+                break;
+            }
+        }
+        if (target == null) {
+            return;
+        }
+        if (aqyGlassBack != null) {
+            aqyGlassBack.bind(target);
+        }
+        if (aqyGlassMenu != null) {
+            aqyGlassMenu.bind(target);
+        }
+    }
+
     @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
-        drawAiqiyiPills(canvas);
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        updateAiqiyiGlassBounds();
+    }
+
+    private void updateAiqiyiGlassBounds() {
+        if (aqyGlassBack == null) {
+            return;
+        }
+        final boolean backVisible = backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE;
+        final float size = dp(AQY_PILL_BACK_SIZE_DP);
+        if (backVisible) {
+            final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
+            final float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
+            layoutAiqiyiGlass(aqyGlassBack, cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
+            aqyGlassBack.setVisibility(VISIBLE);
+            aqyGlassBack.setCornerRadius(size / 2f);
+        } else {
+            aqyGlassBack.setVisibility(GONE);
+        }
+
+        final float[] menuRect = computeAiqiyiMenuRect();
+        if (menuRect != null) {
+            layoutAiqiyiGlass(aqyGlassMenu, menuRect[0], menuRect[1], menuRect[2], menuRect[3]);
+            aqyGlassMenu.setVisibility(VISIBLE);
+            aqyGlassMenu.setCornerRadius((menuRect[3] - menuRect[1]) / 2f);
+        } else if (aqyGlassMenu != null) {
+            aqyGlassMenu.setVisibility(GONE);
+        }
+        if (aqyPillOverlay != null) {
+            aqyPillOverlay.invalidate();
+        }
+    }
+
+    private void layoutAiqiyiGlass(View v, float l, float t, float r, float b) {
+        if (v == null) {
+            return;
+        }
+        v.layout(Math.round(l), Math.round(t), Math.round(r), Math.round(b));
+    }
+
+    /** @return {left, top, right, bottom} 或 null */
+    private float[] computeAiqiyiMenuRect() {
+        if (menu == null || menu.getVisibility() != VISIBLE) {
+            return null;
+        }
+        float minL = Float.MAX_VALUE, maxR = -Float.MAX_VALUE;
+        float minT = Float.MAX_VALUE, maxB = -Float.MAX_VALUE;
+        for (int i = 0; i < menu.getChildCount(); i++) {
+            final View child = menu.getChildAt(i);
+            if (child == null || child.getVisibility() != VISIBLE) {
+                continue;
+            }
+            minL = Math.min(minL, menu.getLeft() + child.getLeft());
+            maxR = Math.max(maxR, menu.getLeft() + child.getRight());
+            minT = Math.min(minT, menu.getTop() + child.getTop());
+            maxB = Math.max(maxB, menu.getTop() + child.getBottom());
+        }
+        if (maxR <= minL || maxB <= minT) {
+            return null;
+        }
+        final float pad = dp(AQY_PILL_MENU_PAD_DP);
+        final float halfH = dp(AQY_PILL_MENU_HEIGHT_DP) / 2f;
+        final float cy = (minT + maxB) / 2f;
+        return new float[]{minL + pad, cy - halfH, Math.max(minL + pad + dp(8), maxR - pad), cy + halfH};
     }
 
     private void drawAiqiyiPills(Canvas canvas) {
@@ -326,20 +459,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private void drawAiqiyiPill(Canvas canvas, RectF rect, boolean isDark) {
         final float radius = Math.min(rect.width(), rect.height()) / 2f;
 
-        aqyPillFillPaint.setStyle(Paint.Style.FILL);
-        aqyPillFillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
-                isDark ? 0x3AFFFFFF : 0x26FFFFFF,
-                isDark ? 0x12FFFFFF : 0x0A000000,
-                Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect, radius, radius, aqyPillFillPaint);
-
-        // 顶部内高光：靠上的一道细亮弧，模拟玻璃边缘的折光
-aqyPillFillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.top + rect.height() * 0.55f,
-                isDark ? 0x66FFFFFF : 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-        aqyPillRect.set(rect.left + dp(1.2f), rect.top + dp(1.2f), rect.right - dp(1.2f), rect.bottom - dp(1.2f));
-        canvas.drawRoundRect(aqyPillRect, radius - dp(1.2f), radius - dp(1.2f), aqyPillFillPaint);
-        aqyPillFillPaint.setShader(null);
-
+        // 填充与折射由 LiquidGlassView 负责，这里只补边缘高光
         // 渐变描边
         aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
         aqyPillStrokePaint.setStrokeWidth(dp(0.9f));
@@ -383,6 +503,7 @@ aqyPillFillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, re
         setGlassOnlyBack();
 
         applyAiqiyiHeaderShape();
+        ensureAiqiyiGlass();
     }
 
     // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
