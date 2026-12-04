@@ -250,12 +250,12 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         final float radius = Math.min(r - l, b - t) / 2f;
         aiqiyiCapsulePaint.setStyle(Paint.Style.FILL);
-        aiqiyiCapsulePaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
+        aiqiyiCapsulePaint.setColor(isDark ? 0x2EFFFFFF : 0x1A000000);
         canvas.drawRoundRect(l, t, r, b, radius, radius, aiqiyiCapsulePaint);
         final float inset = dp(0.4f);
         aiqiyiCapsulePaint.setStyle(Paint.Style.STROKE);
-        aiqiyiCapsulePaint.setStrokeWidth(dp(0.8f));
-        aiqiyiCapsulePaint.setColor(isDark ? 0x33FFFFFF : 0x1A000000);
+        aiqiyiCapsulePaint.setStrokeWidth(dp(1f));
+        aiqiyiCapsulePaint.setColor(isDark ? 0x66FFFFFF : 0x33000000);
         canvas.drawRoundRect(l + inset, t + inset, r - inset, b - inset, radius - inset, radius - inset, aiqiyiCapsulePaint);
     }
 

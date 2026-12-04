@@ -417,13 +417,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final float radius = Math.min(rect.width(), rect.height()) / 2f;
         aqyPillFillPaint.setStyle(Paint.Style.FILL);
         aqyPillFillPaint.setShader(null);
-        aqyPillFillPaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
+        aqyPillFillPaint.setColor(isDark ? 0x2EFFFFFF : 0x1A000000);
         canvas.drawRoundRect(rect, radius, radius, aqyPillFillPaint);
 
         aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
         aqyPillStrokePaint.setShader(null);
-        aqyPillStrokePaint.setStrokeWidth(dp(0.8f));
-        aqyPillStrokePaint.setColor(isDark ? 0x33FFFFFF : 0x1A000000);
+        aqyPillStrokePaint.setStrokeWidth(dp(1f));
+        aqyPillStrokePaint.setColor(isDark ? 0x66FFFFFF : 0x33000000);
         final float inset = dp(0.4f);
         canvas.drawRoundRect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset,
                 radius - inset, radius - inset, aqyPillStrokePaint);
