@@ -28,6 +28,7 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
@@ -196,6 +197,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public ActionBar(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        setWillNotDraw(false);
         setOnClickListener(v -> {
             if (isSearchFieldVisible()) {
                 return;
@@ -267,6 +269,64 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
+    // [Aiqiyi] 顶栏按钮胶囊：左侧单个按钮画圆，右侧多个按钮合并成一个胶囊
+    private static final int AQY_PILL_BACK_SIZE_DP = 40;
+    private static final int AQY_PILL_MENU_HEIGHT_DP = 38;
+    private static final int AQY_PILL_MENU_PAD_DP = 6;
+    private final Paint aqyPillFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint aqyPillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF aqyPillRect = new RectF();
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        drawAiqiyiPills(canvas);
+    }
+
+    private void drawAiqiyiPills(Canvas canvas) {
+        if (!aiqiyiHeader) {
+            return;
+        }
+        final boolean isDark = Theme.isCurrentThemeDark();
+        aqyPillFillPaint.setColor(isDark ? 0x1FFFFFFF : 0x14000000);
+        aqyPillFillPaint.setStyle(Paint.Style.FILL);
+        aqyPillStrokePaint.setColor(isDark ? 0x40FFFFFF : 0x22000000);
+        aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
+        aqyPillStrokePaint.setStrokeWidth(dp(0.7f));
+
+        if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
+            final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
+            final float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
+            final float r = dp(AQY_PILL_BACK_SIZE_DP) / 2f;
+            aqyPillRect.set(cx - r, cy - r, cx + r, cy + r);
+            canvas.drawRoundRect(aqyPillRect, r, r, aqyPillFillPaint);
+            canvas.drawRoundRect(aqyPillRect, r, r, aqyPillStrokePaint);
+        }
+
+        if (menu != null && menu.getVisibility() == VISIBLE) {
+            float minL = Float.MAX_VALUE, maxR = -Float.MAX_VALUE;
+            float minT = Float.MAX_VALUE, maxB = -Float.MAX_VALUE;
+            for (int i = 0; i < menu.getChildCount(); i++) {
+                final View child = menu.getChildAt(i);
+                if (child == null || child.getVisibility() != VISIBLE) {
+                    continue;
+                }
+                minL = Math.min(minL, menu.getLeft() + child.getLeft());
+                maxR = Math.max(maxR, menu.getLeft() + child.getRight());
+                minT = Math.min(minT, menu.getTop() + child.getTop());
+                maxB = Math.max(maxB, menu.getTop() + child.getBottom());
+            }
+            if (maxR > minL && maxB > minT) {
+                final float pad = dp(AQY_PILL_MENU_PAD_DP);
+                final float halfH = dp(AQY_PILL_MENU_HEIGHT_DP) / 2f;
+                final float cy = (minT + maxB) / 2f;
+                aqyPillRect.set(minL + pad, cy - halfH, Math.max(minL + pad + dp(8), maxR - pad), cy + halfH);
+                canvas.drawRoundRect(aqyPillRect, halfH, halfH, aqyPillFillPaint);
+                canvas.drawRoundRect(aqyPillRect, halfH, halfH, aqyPillStrokePaint);
+            }
+        }
+    }
+
     private void ensureAiqiyiHeader() {
         if (aiqiyiHeader || glassMode) {
             return;
@@ -288,8 +348,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final BlurredBackgroundProviderBuilder glassProvider =
                 new BlurredBackgroundProviderBuilder(resourcesProvider)
                         .setBackgroundColor((r, isDark) -> 0)
-                        .setStrokeColorTop(0x40FFFFFF, 0x2EFFFFFF)
-                        .setStrokeColorBottom(0x14FFFFFF, 0x10FFFFFF)
+                        .setStrokeColorTop(0, 0)
+                        .setStrokeColorBottom(0, 0)
                         .setShadowColor(0, 0)
                         .setShadowLayer(0, 0, 0)
                         .setStrokeWidth(dp(0.55f), dp(0.55f));
@@ -304,7 +364,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     //   CAPSULE —— 长方形里再套悬浮胶囊（内缩 6dp、圆角 23dp），按钮随胶囊内缩偏移
     // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
     /** [Aiqiyi] 顶栏模糊遮罩透明度（0-255）。原来的 178 太黑，会糊成一块板。 */
-    public static final int AIQIYI_HEADER_BLUR_ALPHA = 34;
+    public static final int AIQIYI_HEADER_BLUR_ALPHA = 110;
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
     private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
