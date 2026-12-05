@@ -227,6 +227,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         glassOnlyBack = true;
     }
 
+    public void setGlassOnlyBack(boolean onlyBack) {
+        glassOnlyBack = onlyBack;
+    }
+
     public void setChatAvatarContainer(ChatAvatarContainer chatAvatarContainer) {
         this.chatAvatarContainer = chatAvatarContainer;
     }
@@ -446,14 +450,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 new BlurredBackgroundDrawableViewFactory(glassBase);
         final BlurredBackgroundProviderBuilder glassProvider =
                 new BlurredBackgroundProviderBuilder(resourcesProvider)
-                        .setBackgroundColor((r, isDark) -> 0)
-                        .setStrokeColorTop(0, 0)
-                        .setStrokeColorBottom(0, 0)
+                        .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
+                        .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
+                        .setStrokeColorBottom(0x0F000000, 0x24FFFFFF)
                         .setShadowColor(0, 0)
                         .setShadowLayer(0, 0, 0)
                         .setStrokeWidth(dp(0.55f), dp(0.55f));
         setupGlass(glassFactory, glassProvider.build());
-        setGlassOnlyBack();
+        // [Aiqiyi] 不再只玻璃返回钮：中间条与右侧菜单胶囊都保留，形成悬浮胶囊分组
+        setGlassOnlyBack(false);
 
         applyAiqiyiHeaderShape();
         ensureAiqiyiGlass();
@@ -467,7 +472,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public static final int AIQIYI_HEADER_BLUR_ALPHA = 110;
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
-    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
+    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_CAPSULE;
 
     public static void setAiqiyiHeaderStyle(int style) {
         aiqiyiHeaderStyle = style;
@@ -1443,7 +1448,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public void setBackgroundColor(int color) {
-        actionBarColor = color;
+        // [Aiqiyi] 顶栏走胶囊玻璃时，整条遮罩必须保持透明，否则会糊成一整块板
+        actionBarColor = aiqiyiHeader ? Color.TRANSPARENT : color;
         if (!blurredBackground && !aiqiyiHeader) {
             super.setBackgroundColor(actionBarColor);
         }
@@ -2755,8 +2761,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
 
-        // [Aiqiyi] 胶囊必须在玻璃 drawable 与 blur 遮罩之后画，否则被整块玻璃盖住
-        drawAiqiyiPills(canvas);
+        // [Aiqiyi] 自绘胶囊已停用，改由上游 glass 胶囊承担（先纯色灰黑，后续接液态玻璃）
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
