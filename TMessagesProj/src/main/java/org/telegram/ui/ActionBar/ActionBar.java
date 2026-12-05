@@ -2648,7 +2648,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        if (glassDrawable != null && !glassOnlyBack) {
+        // [Aiqiyi] 胶囊模式不画中间标题长条，只保留返回胶囊与右侧菜单胶囊
+        if (glassDrawable != null && !glassOnlyBack && !aiqiyiHeader) {
             int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
             if (isTitleCentered()) {
                 menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
