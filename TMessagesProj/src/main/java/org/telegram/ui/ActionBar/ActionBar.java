@@ -352,77 +352,58 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     /** @return {left, top, right, bottom} 或 null */
-    private float[] computeAiqiyiMenuRect(float h) {
-        if (menu == null || menu.getVisibility() != VISIBLE) {
-            return null;
-        }
-        float minL = Float.MAX_VALUE, maxR = -Float.MAX_VALUE;
-        float minT = Float.MAX_VALUE, maxB = -Float.MAX_VALUE;
-        for (int i = 0; i < menu.getChildCount(); i++) {
-            final View child = menu.getChildAt(i);
-            if (child == null || child.getVisibility() != VISIBLE) {
-                continue;
-            }
-            minL = Math.min(minL, menu.getLeft() + child.getLeft());
-            maxR = Math.max(maxR, menu.getLeft() + child.getRight());
-            minT = Math.min(minT, menu.getTop() + child.getTop());
-            maxB = Math.max(maxB, menu.getTop() + child.getBottom());
-        }
-        if (maxR <= minL || maxB <= minT) {
-            return null;
-        }
-        final float pad = dp(AQY_PILL_MENU_PAD_DP);
-        final float halfH = h / 2f;
-        float cy = (minT + maxB) / 2f;
-        // [Aiqiyi] 胶囊不得越出顶栏：垂直/水平都收在可视区内
-        cy = Math.max(halfH, Math.min(cy, getHeight() - halfH));
-        float left = minL + pad;
-        float right = maxR - pad;
-        if (right - left < h) {
-            // 只有一个图标时收成正圆，与左侧返回钮同一尺寸
-            final float cx = (left + right) / 2f;
-            left = cx - halfH;
-            right = cx + halfH;
-        }
-        if (left < halfH) {
-            right += halfH - left;
-            left = halfH;
-        }
-        if (right > getWidth() - halfH) {
-            left -= right - (getWidth() - halfH);
-            right = getWidth() - halfH;
-        }
-        return new float[]{left, cy - halfH, right, cy + halfH};
-    }
-
+    // [Aiqiyi] 胶囊按控件真实位置（含 translationX/Y）逐个画，一个控件一个圆，不再合并长胶囊
     private void drawAiqiyiPills(Canvas canvas) {
         if (!aiqiyiHeader) {
             return;
         }
         final boolean isDark = Theme.isCurrentThemeDark();
+        final int barW = getWidth();
+        final int barH = getHeight();
+        if (barW <= 0 || barH <= 0) {
+            return;
+        }
         canvas.save();
-        canvas.clipRect(0, 0, getWidth(), getHeight());
-        // [Aiqiyi] 胶囊直径不超过顶栏内容高度，否则会溢出到页面内容上
-        final int contentH = menu != null && menu.getHeight() > 0 ? menu.getHeight() : getCurrentActionBarHeight();
-        final float d = Math.max(dp(28), Math.min(dp(AQY_PILL_BACK_SIZE_DP), contentH - dp(2)));
-        final float half = d / 2f;
+        canvas.clipRect(0, 0, barW, barH);
 
-        if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
-            final float cx = (backButtonImageView.getLeft() + backButtonImageView.getRight()) / 2f;
-            float cy = (backButtonImageView.getTop() + backButtonImageView.getBottom()) / 2f;
-            cy = Math.max(half, Math.min(cy, getHeight() - half));
-            aqyPillRect.set(cx - half, cy - half, cx + half, cy + half);
-            drawAiqiyiPill(canvas, aqyPillRect, isDark);
+        if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE
+                && backButtonImageView.getWidth() > 0 && backButtonImageView.getHeight() > 0) {
+            drawAiqiyiPillAt(canvas,
+                    backButtonImageView.getX() + backButtonImageView.getWidth() / 2f,
+                    backButtonImageView.getY() + backButtonImageView.getHeight() / 2f,
+                    backButtonImageView.getWidth(), backButtonImageView.getHeight(), isDark);
         }
 
-        if (menu != null) {
-            final float[] r = computeAiqiyiMenuRect(d);
-            if (r != null) {
-                aqyPillRect.set(r[0], r[1], r[2], r[3]);
-                drawAiqiyiPill(canvas, aqyPillRect, isDark);
+        if (menu != null && menu.getVisibility() == VISIBLE) {
+            final float menuX = menu.getX();
+            final float menuY = menu.getY();
+            for (int i = 0; i < menu.getChildCount(); i++) {
+                final View child = menu.getChildAt(i);
+                if (child == null || child.getVisibility() != VISIBLE
+                        || child.getWidth() <= 0 || child.getHeight() <= 0) {
+                    continue;
+                }
+                drawAiqiyiPillAt(canvas,
+                        menuX + child.getX() + child.getWidth() / 2f,
+                        menuY + child.getY() + child.getHeight() / 2f,
+                        child.getWidth(), child.getHeight(), isDark);
             }
         }
         canvas.restore();
+    }
+
+    private void drawAiqiyiPillAt(Canvas canvas, float cx, float cy, int w, int h, boolean isDark) {
+        // 直径 = 控件尺寸 + 8dp 内边距，上限 40dp；再整体钳制在顶栏内
+        float d = Math.min(Math.min(w, h) + dp(8), dp(AQY_PILL_MENU_HEIGHT_DP));
+        d = Math.min(d, Math.min(getWidth(), getHeight()) - dp(2));
+        if (d <= dp(16)) {
+            return;
+        }
+        final float half = d / 2f;
+        cx = Math.max(half, Math.min(cx, getWidth() - half));
+        cy = Math.max(half, Math.min(cy, getHeight() - half));
+        aqyPillRect.set(cx - half, cy - half, cx + half, cy + half);
+        drawAiqiyiPill(canvas, aqyPillRect, isDark);
     }
 
     /**
