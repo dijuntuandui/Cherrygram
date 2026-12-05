@@ -296,14 +296,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 // 底色全透明：只保留内容模糊本身，不再压一层 76% 的深色（那块黑长方形的来源）
                 final BlurredBackgroundProviderBuilder provider =
                         new BlurredBackgroundProviderBuilder(resourcesProvider)
-                                .setBackgroundColor((r, isDark) -> 0)
-                                .setStrokeColorTop(0, 0)
-                                .setStrokeColorBottom(0, 0)
-                                .setShadowColor(0, 0)
-                                .setShadowLayer(0, 0, 0)
-                                .setStrokeWidth(0, 0);
+                                .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
+                                .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
+                                .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
+                                .setShadowColor(0x1A000000, 0x33000000)
+                                .setShadowLayer(dp(6), 0, dp(2))
+                                .setStrokeWidth(dp(0.6f), dp(0.6f));
                 setupGlass(factory, provider.build());
-                setGlassOnlyBack();
             } else {
                 glassMode = true;
             }
@@ -318,7 +317,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
-    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
+    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_CAPSULE;
 
     public static void setAiqiyiHeaderStyle(int style) {
         aiqiyiHeaderStyle = style;
@@ -2491,7 +2490,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        if (glassDrawable != null && !glassOnlyBack) {
+        if (glassDrawable != null && !glassOnlyBack && !aiqiyiHeader) {
             int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
             if (isTitleCentered()) {
                 menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
@@ -2588,7 +2587,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
+        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f)) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
