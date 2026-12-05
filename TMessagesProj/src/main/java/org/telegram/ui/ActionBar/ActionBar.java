@@ -209,6 +209,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean glassMode;
     // [Aiqiyi] 全局玻璃顶栏：非聊天页自动套用，标题放大
     private boolean aiqiyiHeader;
+
+    public boolean isAiqiyiHeader() {
+        return aiqiyiHeader;
+    }
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
 
@@ -1290,7 +1294,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public void setBackgroundColor(int color) {
-        actionBarColor = color;
+        actionBarColor = aiqiyiHeader ? Color.TRANSPARENT : color;
         if (!blurredBackground) {
             super.setBackgroundColor(actionBarColor);
         }
