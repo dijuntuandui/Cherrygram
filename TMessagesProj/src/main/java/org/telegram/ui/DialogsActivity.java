@@ -949,15 +949,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-            // [Aiqiyi] 顶栏不再走页面 blur 带（那块黑底就是从这来的），盖玻璃改由 ActionBar 自己画
-            if (true) return;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
-                // [Aiqiyi] 模糊不可用时不铺实色
+                canvas.drawRect(rectTmp, blurScrimPaint);
                 return;
             }
 
             final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
-            int blurAlpha = isThemeLight ? 170 : ActionBar.AIQIYI_HEADER_BLUR_ALPHA;
+            int blurAlpha = isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
             canvas.save();
             canvas.translate(0, -y);
             iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
@@ -5311,11 +5309,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 );
             } else {
                 BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
-                filterTabsViewBackground.setRadius(dp(20));
+                filterTabsViewBackground.setRadius(dp(18));
                 filterTabsViewBackground.setPadding(dp(6.666f));
                 filterTabsView.setPadding(0, dp(7), 0, dp(7));
                 filterTabsView.setBlurredBackground(filterTabsViewBackground);
-                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40 + 7 + 7, Gravity.TOP, 4, 0, 4, 0));
+                contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36 + 7 + 7, Gravity.TOP, 4, 0, 4, 0));
             }
             AndroidUtilities.runOnUIThread(() -> {
                 if (filterTabsView.getCurrentTabId() != filterTabsView.getFirstTabId()) {

@@ -811,10 +811,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 
 			@Override
 			public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-            // [Aiqiyi] 顶栏不再走页面 blur 带（那块黑底就是从这来的），盖玻璃改由 ActionBar 自己画
-            if (true) return;
 				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
-					// [Aiqiyi] 模糊不可用时不铺实色
+					canvas.drawRect(rectTmp, blurScrimPaint);
 					return;
 				}
 
@@ -824,7 +822,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				canvas.restore();
 
 				final int oldScrimAlpha = blurScrimPaint.getAlpha();
-				blurScrimPaint.setAlpha(ActionBar.AIQIYI_HEADER_BLUR_ALPHA);
+				blurScrimPaint.setAlpha(ChatActivity.ACTION_BAR_BLUR_ALPHA);
 				canvas.drawRect(rectTmp, blurScrimPaint);
 				blurScrimPaint.setAlpha(oldScrimAlpha);
 			}

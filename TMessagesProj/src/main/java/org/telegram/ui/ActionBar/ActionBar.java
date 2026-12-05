@@ -25,20 +25,15 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
-import android.graphics.LinearGradient;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
 import android.text.SpannableString;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.os.Build;
 import android.transition.ChangeBounds;
 import android.transition.Fade;
 import android.transition.TransitionManager;
@@ -48,13 +43,10 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.ViewPropertyAnimator;
 import android.view.animation.Interpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-
-import org.telegram.ui.aiqiyi.glass.widget.LiquidGlassView;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
@@ -204,7 +196,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public ActionBar(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
-        setWillNotDraw(false);
         setOnClickListener(v -> {
             if (isSearchFieldVisible()) {
                 return;
@@ -225,10 +216,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setGlassOnlyBack() {
         glassOnlyBack = true;
-    }
-
-    public void setGlassOnlyBack(boolean onlyBack) {
-        glassOnlyBack = onlyBack;
     }
 
     public void setChatAvatarContainer(ChatAvatarContainer chatAvatarContainer) {
@@ -280,156 +267,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
-    // [Aiqiyi] 顶栏按钮胶囊：左侧单个按钮画圆，右侧多个按钮合并成一个胶囊
-    private static final int AQY_PILL_BACK_SIZE_DP = 40;
-    private static final int AQY_PILL_MENU_HEIGHT_DP = 40;
-    private static final int AQY_PILL_MENU_PAD_DP = 6;
-    private final Paint aqyPillFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint aqyPillStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF aqyPillRect = new RectF();
-    private final Paint aqyPillGlossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path aqyPillClipPath = new Path();
-
-
-    // [Aiqiyi] 液态玻璃胶囊：移植 QmDeve/AndroidLiquidGlassView（MIT），AGSL 折射 + 模糊
-    private LiquidGlassView aqyGlassBack, aqyGlassMenu;
-    private View aqyPillOverlay;
-
-    private LiquidGlassView newAiqiyiGlassView(Context ctx) {
-        final LiquidGlassView v = new LiquidGlassView(ctx);
-        v.setBlurRadius(dp(12));
-        v.setRefractionHeight(dp(18));
-        v.setRefractionOffset(-dp(16));
-        v.setDispersion(0.35f);
-        v.setTintAlpha(0.06f);
-        v.setTintColorRed(1f);
-        v.setTintColorGreen(1f);
-        v.setTintColorBlue(1f);
-        return v;
-    }
-
-    private void ensureAiqiyiGlass() {
-        // [Aiqiyi] 液态玻璃层暂缓：胶囊先统一为纯色半透明+细描边。
-        invalidate();
-    }
-
-    private void bindAiqiyiGlassTargets() {
-        final ViewParent p = getParent();
-        if (!(p instanceof ViewGroup)) {
-            return;
-        }
-        final ViewGroup pg = (ViewGroup) p;
-        ViewGroup target = null;
-        int bestArea = 0;
-        for (int i = 0; i < pg.getChildCount(); i++) {
-            final View c = pg.getChildAt(i);
-            if (c == this || !(c instanceof ViewGroup) || c.getVisibility() != VISIBLE) {
-                continue;
-            }
-            final int area = c.getWidth() * c.getHeight();
-            if (area > bestArea) {
-                bestArea = area;
-                target = (ViewGroup) c;
-            }
-        }
-        if (target == null) {
-            return;
-        }
-        if (aqyGlassBack != null) {
-            aqyGlassBack.bind(target);
-        }
-        if (aqyGlassMenu != null) {
-            aqyGlassMenu.bind(target);
-        }
-    }
-
-
-    private void updateAiqiyiGlassBounds() {
-        invalidate();
-    }
-
-    private void layoutAiqiyiGlass(View v, float l, float t, float r, float b) {
-        if (v == null) {
-            return;
-        }
-        v.layout(Math.round(l), Math.round(t), Math.round(r), Math.round(b));
-    }
-
-    /** @return {left, top, right, bottom} 或 null */
-    // [Aiqiyi] 胶囊按控件真实位置（含 translationX/Y）逐个画，一个控件一个圆，不再合并长胶囊
-    private void drawAiqiyiPills(Canvas canvas) {
-        if (!aiqiyiHeader) {
-            return;
-        }
-        final boolean isDark = Theme.isCurrentThemeDark();
-        final int barW = getWidth();
-        final int barH = getHeight();
-        if (barW <= 0 || barH <= 0) {
-            return;
-        }
-        canvas.save();
-        canvas.clipRect(0, 0, barW, barH);
-
-        if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE
-                && backButtonImageView.getWidth() > 0 && backButtonImageView.getHeight() > 0) {
-            drawAiqiyiPillAt(canvas,
-                    backButtonImageView.getX() + backButtonImageView.getWidth() / 2f,
-                    backButtonImageView.getY() + backButtonImageView.getHeight() / 2f,
-                    backButtonImageView.getWidth(), backButtonImageView.getHeight(), isDark);
-        }
-
-        if (menu != null && menu.getVisibility() == VISIBLE) {
-            final float menuX = menu.getX();
-            final float menuY = menu.getY();
-            for (int i = 0; i < menu.getChildCount(); i++) {
-                final View child = menu.getChildAt(i);
-                if (child == null || child.getVisibility() != VISIBLE
-                        || child.getWidth() <= 0 || child.getHeight() <= 0) {
-                    continue;
-                }
-                drawAiqiyiPillAt(canvas,
-                        menuX + child.getX() + child.getWidth() / 2f,
-                        menuY + child.getY() + child.getHeight() / 2f,
-                        child.getWidth(), child.getHeight(), isDark);
-            }
-        }
-        canvas.restore();
-    }
-
-    private void drawAiqiyiPillAt(Canvas canvas, float cx, float cy, int w, int h, boolean isDark) {
-        // 直径 = 控件尺寸 + 8dp 内边距，上限 40dp；再整体钳制在顶栏内
-        float d = Math.min(Math.min(w, h) + dp(8), dp(AQY_PILL_MENU_HEIGHT_DP));
-        d = Math.min(d, Math.min(getWidth(), getHeight()) - dp(2));
-        if (d <= dp(16)) {
-            return;
-        }
-        final float half = d / 2f;
-        cx = Math.max(half, Math.min(cx, getWidth() - half));
-        cy = Math.max(half, Math.min(cy, getHeight() - half));
-        aqyPillRect.set(cx - half, cy - half, cx + half, cy + half);
-        drawAiqiyiPill(canvas, aqyPillRect, isDark);
-    }
-
-    /**
-     * [Aiqiyi] 单个胶囊：三段玻璃填充（上亮下暗）+ 顶部亮带 + 底部反光 + 渐变描边，圆角取半高。
-     * 折射与模糊由叠加在下面的 LiquidGlassView 承担，这里负责“饱满”那部分观感。
-     */
-    private void drawAiqiyiPill(Canvas canvas, RectF rect, boolean isDark) {
-        final float radius = Math.min(rect.width(), rect.height()) / 2f;
-        aqyPillFillPaint.setStyle(Paint.Style.FILL);
-        aqyPillFillPaint.setShader(null);
-        aqyPillFillPaint.setColor(isDark ? 0x2EFFFFFF : 0x1A000000);
-        canvas.drawRoundRect(rect, radius, radius, aqyPillFillPaint);
-
-        aqyPillStrokePaint.setStyle(Paint.Style.STROKE);
-        aqyPillStrokePaint.setShader(null);
-        aqyPillStrokePaint.setStrokeWidth(dp(1f));
-        aqyPillStrokePaint.setColor(isDark ? 0x66FFFFFF : 0x33000000);
-        final float inset = dp(0.4f);
-        canvas.drawRoundRect(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset,
-                radius - inset, radius - inset, aqyPillStrokePaint);
-    }
-
     private void ensureAiqiyiHeader() {
         if (aiqiyiHeader || glassMode) {
             return;
@@ -442,37 +279,42 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         setBackground(null);
 
-        // [Aiqiyi] 页面的 blur 带已经停掉（那是黑底来源），顶栏自己画一层薄玻璃：
-        // 半透明底 + 顶部高光 + 细描边，不做实色板，也不压深色遮罩。
-        final BlurredBackgroundSourceColor glassBase = new BlurredBackgroundSourceColor();
-        glassBase.setColor(Color.TRANSPARENT);
-        final BlurredBackgroundDrawableViewFactory glassFactory =
-                new BlurredBackgroundDrawableViewFactory(glassBase);
-        final BlurredBackgroundProviderBuilder glassProvider =
-                new BlurredBackgroundProviderBuilder(resourcesProvider)
-                        .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
-                        .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
-                        .setStrokeColorBottom(0x0F000000, 0x24FFFFFF)
-                        .setShadowColor(0, 0)
-                        .setShadowLayer(0, 0, 0)
-                        .setStrokeWidth(dp(0.55f), dp(0.55f));
-        setupGlass(glassFactory, glassProvider.build());
-        // [Aiqiyi] 不再只玻璃返回钮：中间条与右侧菜单胶囊都保留，形成悬浮胶囊分组
-        setGlassOnlyBack(false);
+        // [Aiqiyi] 真模糊。三条路，按优先级来：
+        //1）页面自己已经接过 blur（setDrawBlurBackground），顶栏的模糊由它画，这里什么都不加，
+        //否则一块实色玻璃会把下面的模糊盖掉——之前那块“灰色长方形”就是这么来的。
+        //2）没接 blur 但页面提供了内容捕获源（列表/资料页等），直接拿来做顶栏模糊源。
+        //3）都没有：不画任何底色，整条顶栏全透明。
+        if (!blurredBackground) {
+            final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+            if (pageSource != null) {
+                final BlurredBackgroundDrawableViewFactory factory =
+                        new BlurredBackgroundDrawableViewFactory(pageSource);
+                // 底色全透明：只保留内容模糊本身，不再压一层 76% 的深色（那块黑长方形的来源）
+                final BlurredBackgroundProviderBuilder provider =
+                        new BlurredBackgroundProviderBuilder(resourcesProvider)
+                                .setBackgroundColor((r, isDark) -> 0)
+                                .setStrokeColorTop(0, 0)
+                                .setStrokeColorBottom(0, 0)
+                                .setShadowColor(0, 0)
+                                .setShadowLayer(0, 0, 0)
+                                .setStrokeWidth(0, 0);
+                setupGlass(factory, provider.build());
+                setGlassOnlyBack();
+            } else {
+                glassMode = true;
+            }
+        }
 
         applyAiqiyiHeaderShape();
-        ensureAiqiyiGlass();
     }
 
     // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
     //   RECT    —— 玻璃就是顶栏那个长方形本身（贴边、直角、无内缩），按钮用默认位置
     //   CAPSULE —— 长方形里再套悬浮胶囊（内缩 6dp、圆角 23dp），按钮随胶囊内缩偏移
     // 以后要上“悬浮胶囊 + 液态玻璃”时把默认值改成 CAPSULE，或在运行期调 setAiqiyiHeaderStyle。
-    /** [Aiqiyi] 顶栏模糊遮罩透明度（0-255）。原来的 178 太黑，会糊成一块板。 */
-    public static final int AIQIYI_HEADER_BLUR_ALPHA = 110;
     public static final int AIQIYI_HEADER_STYLE_RECT = 0;
     public static final int AIQIYI_HEADER_STYLE_CAPSULE = 1;
-    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_CAPSULE;
+    private static int aiqiyiHeaderStyle = AIQIYI_HEADER_STYLE_RECT;
 
     public static void setAiqiyiHeaderStyle(int style) {
         aiqiyiHeaderStyle = style;
@@ -1448,9 +1290,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public void setBackgroundColor(int color) {
-        // [Aiqiyi] 顶栏走胶囊玻璃时，整条遮罩必须保持透明，否则会糊成一整块板
-        actionBarColor = aiqiyiHeader ? Color.TRANSPARENT : color;
-        if (!blurredBackground && !aiqiyiHeader) {
+        actionBarColor = color;
+        if (!blurredBackground) {
             super.setBackgroundColor(actionBarColor);
         }
         if (backButtonImageView != null) {
@@ -1949,7 +1790,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
             child.layout(childLeft, childTop, childLeft + width, childTop + height);
         }
-        updateAiqiyiGlassBounds();
     }
 
     public void onMenuButtonPressed() {
@@ -2365,7 +2205,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         ensureAiqiyiHeader();
-        ensureAiqiyiGlass();
         attached = true;
         updateAttachState();
         if (actionModeVisible) {
@@ -2648,8 +2487,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        // [Aiqiyi] 胶囊模式不画中间标题长条，只保留返回胶囊与右侧菜单胶囊
-        if (glassDrawable != null && !glassOnlyBack && !aiqiyiHeader) {
+        if (glassDrawable != null && !glassOnlyBack) {
             int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
             if (isTitleCentered()) {
                 menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
@@ -2746,7 +2584,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f)) {
+        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
@@ -2761,8 +2599,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true);
             }
         }
-
-        // [Aiqiyi] 自绘胶囊已停用，改由上游 glass 胶囊承担（先纯色灰黑，后续接液态玻璃）
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
