@@ -22,6 +22,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -80,6 +81,9 @@ import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundPro
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
 import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
+import org.telegram.ui.Components.blur3.RenderNodeWithHash;
+import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
 import org.telegram.ui.MainTabsLayout;
 
 import java.util.ArrayList;
@@ -274,6 +278,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private int aiqiyiGlassAttempts;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
+    private BlurredBackgroundSourceRenderNode aiqiyiRenderSource;
+    private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
         if (parentFragment instanceof org.telegram.ui.ChatActivity
@@ -291,18 +297,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     // [Aiqiyi] 建顶栏玻璃。页面还没挂 parentFragment 时取不到模糊源，会在 onLayout 里重试。
     private void tryBuildAiqiyiGlass() {
-        if (glassDrawable != null || glassMode || blurredBackground) {
+        if (glassDrawable != null || glassMode) {
             return;
+        }
+        if (aiqiyiBlankSource == null) {
+            aiqiyiBlankSource = new BlurredBackgroundSourceColor();
+            aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
         }
         BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
         if (pageSource == null) {
-            // 没有页面级模糊源的界面（设置页等）用纯色空源，玻璃只画自己的底色和描边
-            if (aiqiyiBlankSource == null) {
-                aiqiyiBlankSource = new BlurredBackgroundSourceColor();
-                // [Aiqiyi] 原本是 0（透明黑），胶囊只能吃自己的半透底，显得死板。
-                // 用页面底色当玻璃源色，胶囊会像官方那样从背景里"长"出来。
-                aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
-            }
+            // [Aiqiyi] 二级页没有页面级模糊源，但它自己有内容。
+            // 用渲染 fragmentView 的 RenderNode 源当底，胶囊才有真正的模糊/折射。
+            pageSource = ensureAiqiyiRenderSource();
+        }
+        if (pageSource == null) {
             pageSource = aiqiyiBlankSource;
         }
         final BlurredBackgroundDrawableViewFactory factory =
@@ -319,9 +327,57 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         .setShadowLayer(dp(6), 0, dp(2))
                         .setStrokeWidth(dp(0.6f), dp(0.6f));
         setupGlass(factory, provider.build());
-        if (parentFragment != null) {
-            parentFragment.onAiqiyiHeaderReady();
+        notifyAiqiyiHeaderReady();
+    }
+    // [Aiqiyi] 页面可能在 onAttachedToWindow 时还没挂 parentFragment，通知要在 layout 里补。
+    private void notifyAiqiyiHeaderReady() {
+        if (aiqiyiHeaderNotified || parentFragment == null) {
+            return;
         }
+        aiqiyiHeaderNotified = true;
+        parentFragment.onAiqiyiHeaderReady();
+    }
+    // [Aiqiyi] 给没有 getGlassSource() 的页面造一个真实模糊源：把 fragmentView 画进 RenderNode。
+    private BlurredBackgroundSource ensureAiqiyiRenderSource() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || parentFragment == null) {
+            return null;
+        }
+        if (aiqiyiRenderSource == null) {
+            final BlurredBackgroundSourceRenderNode source = new BlurredBackgroundSourceRenderNode(aiqiyiBlankSource);
+            source.setupRenderer(new RenderNodeWithHash.Renderer() {
+                @Override
+                public void renderNodeCalculateHash(IBlur3Hash hash) {
+                    hash.add(getThemedColor(Theme.key_windowBackgroundWhite));
+                    hash.add(getWidth());
+                    hash.add(getHeight());
+                    final BaseFragment f = parentFragment;
+                    final View v = f == null ? null : f.fragmentView;
+                    if (v != null) {
+                        hash.add(v.getWidth());
+                        hash.add(v.getHeight());
+                    }
+                }
+                @Override
+                public void renderNodeUpdateDisplayList(Canvas canvas) {
+                    canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                    final BaseFragment f = parentFragment;
+                    final View v = f == null ? null : f.fragmentView;
+                    if (v != null) {
+                        v.draw(canvas);
+                    }
+                }
+            });
+            aiqiyiRenderSource = source;
+        }
+        return aiqiyiRenderSource;
+    }
+    private void updateAiqiyiGlassSource() {
+        final BlurredBackgroundSourceRenderNode source = aiqiyiRenderSource;
+        if (source == null || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
+        source.setSize(getWidth(), getHeight());
+        source.updateDisplayListIfNeeded();
     }
 
     // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
@@ -1674,9 +1730,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        if (aiqiyiHeader && glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
-            aiqiyiGlassAttempts++;
-            tryBuildAiqiyiGlass();
+        if (aiqiyiHeader) {
+            notifyAiqiyiHeaderReady();
+            if (glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
+                aiqiyiGlassAttempts++;
+                tryBuildAiqiyiGlass();
+            }
         }
         int additionalTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
         if (prevWidth != getMeasuredWidth()) {
@@ -2490,6 +2549,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (aiqiyiHeader) {
+            updateAiqiyiGlassSource();
+        }
         final int p = dp(6);
         final int s = dp(46);
 
