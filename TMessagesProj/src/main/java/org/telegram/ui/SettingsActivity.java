@@ -552,7 +552,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     @Override
-    @Override
     public void onAiqiyiHeaderReady() {
         // [Aiqiyi] 顶栏走胶囊时，页面自绘的那层整条模糊底就不要了
         if (actionBarBackground != null) {
