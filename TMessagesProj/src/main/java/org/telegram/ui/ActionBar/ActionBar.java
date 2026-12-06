@@ -272,6 +272,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private int aiqiyiGlassAttempts;
+    private BlurredBackgroundSourceColor aiqiyiBlankSource;
 
     private void ensureAiqiyiHeader() {
         if (parentFragment instanceof org.telegram.ui.ChatActivity
@@ -292,9 +293,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (glassDrawable != null || glassMode || blurredBackground) {
             return;
         }
-        final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+        BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
         if (pageSource == null) {
-            return;
+            // 没有页面级模糊源的界面（设置页等）用纯色空源，玻璃只画自己的底色和描边
+            if (aiqiyiBlankSource == null) {
+                aiqiyiBlankSource = new BlurredBackgroundSourceColor();
+                aiqiyiBlankSource.setColor(0);
+            }
+            pageSource = aiqiyiBlankSource;
         }
         final BlurredBackgroundDrawableViewFactory factory =
                 new BlurredBackgroundDrawableViewFactory(pageSource);
