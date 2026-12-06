@@ -2590,7 +2590,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawable.setBounds(left, t, right, b);
             glassDrawable.draw(canvas);
         }
-        if (glassDrawableBack != null && hasBackButton) {
+        if (glassDrawableBack != null && hasBackButton && backButtonImageView.getDrawable() instanceof BackDrawable && backButtonImageView.getAlpha() > 0.05f) {
             if (iOSUnreadBadgeAvailable() && countLayout != null) {
                 int extra = getBackPillCounterExtraWidth();
                 int fullWidth = Math.max(1, getBackPillCounterTargetWidth());
@@ -2599,7 +2599,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f)) {
+        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
@@ -2961,6 +2961,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return 0;
         }
         return Math.max(0, (int) animatorBackPillWidth.getFactor());
+    }
+
+    private int aiqiyiVisibleMenuPillWidth() {
+        // 只统计可见的菜单项，避免强制宽度撑出一颗空胶囊
+        return Math.max(0, menu != null ? menu.getItemsWidth() - dp(1) - dp(1) : 0);
     }
 
     private int getBackPillWidth() {
