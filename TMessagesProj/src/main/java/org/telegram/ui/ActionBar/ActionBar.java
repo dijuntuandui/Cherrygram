@@ -53,6 +53,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -298,16 +299,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // 没有页面级模糊源的界面（设置页等）用纯色空源，玻璃只画自己的底色和描边
             if (aiqiyiBlankSource == null) {
                 aiqiyiBlankSource = new BlurredBackgroundSourceColor();
-                aiqiyiBlankSource.setColor(0);
+                // [Aiqiyi] 原本是 0（透明黑），胶囊只能吃自己的半透底，显得死板。
+                // 用页面底色当玻璃源色，胶囊会像官方那样从背景里"长"出来。
+                aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
             }
             pageSource = aiqiyiBlankSource;
         }
         final BlurredBackgroundDrawableViewFactory factory =
                 new BlurredBackgroundDrawableViewFactory(pageSource);
-        // 灰黑实色，后面接液态玻璃只换这一段 provider
+        // [Aiqiyi] 与底栏同一套：开了液态玻璃才走折射/高光，否则退化成普通模糊。
+        factory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+        // [Aiqiyi] 原 0xE6 近乎实心，模糊/折射全被盖住；降到 0x59 让液态玻璃露出来。
         final BlurredBackgroundProviderBuilder provider =
                 new BlurredBackgroundProviderBuilder(resourcesProvider)
-                        .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
+                        .setBackgroundColor((r, isDark) -> isDark ? 0x591E2023 : 0x59F0EBE5)
                         .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
                         .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
                         .setShadowColor(0x1A000000, 0x33000000)
