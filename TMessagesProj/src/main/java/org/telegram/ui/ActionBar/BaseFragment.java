@@ -259,6 +259,9 @@ public abstract class BaseFragment {
         return actionBar;
     }
 
+    public void onAiqiyiHeaderReady() {
+    }
+
     public View getFragmentView() {
         return fragmentView;
     }

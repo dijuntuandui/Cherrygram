@@ -14620,6 +14620,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    @Override
+    public void onAiqiyiHeaderReady() {
+        if (fragmentSearchField != null) {
+            fragmentSearchField.clearBlurredBackground();
+        }
+    }
+
     public BlurredBackgroundSourceRenderNode getGlassSource() {
         return iBlur3SourceGlass;
     }

@@ -271,44 +271,46 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
+    private int aiqiyiGlassAttempts;
+
     private void ensureAiqiyiHeader() {
-        if (aiqiyiHeader || glassMode) {
-            return;
-        }
         if (parentFragment instanceof org.telegram.ui.ChatActivity
                 || parentFragment instanceof org.telegram.ui.ChannelAdminLogActivity) {
             return;
         }
-        aiqiyiHeader = true;
-
-        setBackground(null);
-
-        // [Aiqiyi] 真模糊。三条路，按优先级来：
-        //1）页面自己已经接过 blur（setDrawBlurBackground），顶栏的模糊由它画，这里什么都不加，
-        //否则一块实色玻璃会把下面的模糊盖掉——之前那块“灰色长方形”就是这么来的。
-        //2）没接 blur 但页面提供了内容捕获源（列表/资料页等），直接拿来做顶栏模糊源。
-        //3）都没有：不画任何底色，整条顶栏全透明。
-        if (!blurredBackground) {
-            final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
-            if (pageSource != null) {
-                final BlurredBackgroundDrawableViewFactory factory =
-                        new BlurredBackgroundDrawableViewFactory(pageSource);
-                // 底色全透明：只保留内容模糊本身，不再压一层 76% 的深色（那块黑长方形的来源）
-                final BlurredBackgroundProviderBuilder provider =
-                        new BlurredBackgroundProviderBuilder(resourcesProvider)
-                                .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
-                                .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
-                                .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
-                                .setShadowColor(0x1A000000, 0x33000000)
-                                .setShadowLayer(dp(6), 0, dp(2))
-                                .setStrokeWidth(dp(0.6f), dp(0.6f));
-                setupGlass(factory, provider.build());
-            } else {
-                glassMode = true;
-            }
+        if (aiqiyiHeader) {
+            return;
         }
-
+        aiqiyiHeader = true;
+        setBackground(null);
+        tryBuildAiqiyiGlass();
         applyAiqiyiHeaderShape();
+    }
+
+    // [Aiqiyi] 建顶栏玻璃。页面还没挂 parentFragment 时取不到模糊源，会在 onLayout 里重试。
+    private void tryBuildAiqiyiGlass() {
+        if (glassDrawable != null || glassMode || blurredBackground) {
+            return;
+        }
+        final BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+        if (pageSource == null) {
+            return;
+        }
+        final BlurredBackgroundDrawableViewFactory factory =
+                new BlurredBackgroundDrawableViewFactory(pageSource);
+        // 灰黑实色，后面接液态玻璃只换这一段 provider
+        final BlurredBackgroundProviderBuilder provider =
+                new BlurredBackgroundProviderBuilder(resourcesProvider)
+                        .setBackgroundColor((r, isDark) -> isDark ? 0xE61E2023 : 0xE6F0EBE5)
+                        .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
+                        .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
+                        .setShadowColor(0x1A000000, 0x33000000)
+                        .setShadowLayer(dp(6), 0, dp(2))
+                        .setStrokeWidth(dp(0.6f), dp(0.6f));
+        setupGlass(factory, provider.build());
+        if (parentFragment != null) {
+            parentFragment.onAiqiyiHeaderReady();
+        }
     }
 
     // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
@@ -1661,6 +1663,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        if (aiqiyiHeader && glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
+            aiqiyiGlassAttempts++;
+            tryBuildAiqiyiGlass();
+        }
         int additionalTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
         if (prevWidth != getMeasuredWidth()) {
             prevWidth = getMeasuredWidth();
