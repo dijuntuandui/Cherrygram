@@ -23,6 +23,7 @@ import android.app.Activity;
 import android.os.Build;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -75,13 +76,12 @@ import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
-import org.telegram.ui.Components.blur3.RenderNodeWithHash;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
-import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceBitmap;
 import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.MainTabsLayout;
@@ -231,62 +231,46 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
-    // [Aiqiyi] 把 fragmentView 录进 RenderNode 当模糊源。仅在帧间执行。
-    private BlurredBackgroundSourceRenderNode ensureAiqiyiRenderSource() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return null;
+    // [Aiqiyi] 把 fragmentView 抓成一张降采样位图当模糊源。
+    // 不能用 RenderNode 捕获整页：部分页面的视图树里存在对自己的 RenderNode 引用，
+    // 会形成环，hwui 在 computeTransformImpl 里无限递归后 SIGSEGV（Java try/catch 兜不住）。
+    // 位图源没有 RenderNode 图，天然无环。
+    private BlurredBackgroundSourceBitmap ensureAiqiyiBitmapSource() {
+        if (aiqiyiBitmapSource == null) {
+            aiqiyiBitmapSource = new BlurredBackgroundSourceBitmap();
         }
-        if (aiqiyiRenderSource == null) {
-            aiqiyiRenderSource = new BlurredBackgroundSourceRenderNode(aiqiyiBlankSource);
-            aiqiyiRenderSource.setupRenderer(new RenderNodeWithHash.Renderer() {
-                @Override
-                public void renderNodeUpdateDisplayList(Canvas canvas) {
-                    final View v = aiqiyiSourceView;
-                    if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) {
-                        return;
-                    }
-                    try {
-                        v.draw(canvas);
-                    } catch (Throwable th) {
-                        FileLog.e(th);
-                    }
-                }
-            });
-        }
-        return aiqiyiRenderSource;
+        return aiqiyiBitmapSource;
     }
 
-    private void scheduleAiqiyiSourceUpdate() {
-        if (aiqiyiSourceUpdateScheduled || aiqiyiRenderSource == null || !isShown()) {
+    private void captureAiqiyiBitmapSource() {
+        if (aiqiyiBitmapSource == null) {
             return;
         }
-        aiqiyiSourceUpdateScheduled = true;
-        // postOnAnimation 在下一帧的绘制之前执行，此时没有任何 RenderNode 处于录制中，
-        // 不会触发 "Recording currently in progress"。
-        postOnAnimation(aiqiyiSourceUpdateRunnable);
-    }
-
-    private final Runnable aiqiyiSourceUpdateRunnable = new Runnable() {
-        @Override
-        public void run() {
-            aiqiyiSourceUpdateScheduled = false;
-            if (!aiqiyiHeader || aiqiyiRenderSource == null) {
-                return;
-            }
-            final View v = aiqiyiSourceView;
-            if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0 || !isShown()) {
-                return;
-            }
-            try {
-                aiqiyiRenderSource.setSize(v.getWidth(), v.getHeight());
-                aiqiyiRenderSource.updateDisplayListIfNeeded();
-            } catch (Throwable th) {
-                FileLog.e(th);
-                // 出一次问题就永久退化成纯色源，绝不反复试。
-                aiqiyiRenderSource = null;
-            }
+        if (aiqiyiSourceView == null && parentFragment != null) {
+            aiqiyiSourceView = parentFragment.getFragmentView();
         }
-    };
+        final View v = aiqiyiSourceView;
+        if (v == null) {
+            return;
+        }
+        final int w = v.getWidth();
+        final int h = v.getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        try {
+            final int scale = 3;
+            final int bw = Math.max(1, w / scale);
+            final int bh = Math.max(1, h / scale);
+            final Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            final Canvas c = new Canvas(bmp);
+            c.scale(1f / scale, 1f / scale);
+            v.draw(c);
+            aiqiyiBitmapSource.setBitmap(bmp);
+        } catch (Throwable th) {
+            FileLog.e(th);
+        }
+    }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         setupGlass(factory, colorProvider, false);
@@ -335,9 +319,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private int aiqiyiGlassAttempts;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
-    private BlurredBackgroundSourceRenderNode aiqiyiRenderSource;
+    private BlurredBackgroundSourceBitmap aiqiyiBitmapSource;
     private View aiqiyiSourceView;
-    private boolean aiqiyiSourceUpdateScheduled;
     private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
@@ -370,10 +353,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
             BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
             if (pageSource == null) {
-                // [Aiqiyi] 二级页没有页面级模糊源，就把 fragmentView 录进 RenderNode 当底，
-                // 胶囊才有真正的模糊/折射。录制只在帧间做（scheduleAiqiyiSourceUpdate），
-                // 绝不放在 dispatchDraw 里，否则会与页面自身的 RenderNode 捕获嵌套而崩。
-                pageSource = ensureAiqiyiRenderSource();
+                // [Aiqiyi] 二级页没有页面级模糊源，就把 fragmentView 抓成位图当底。
+                pageSource = ensureAiqiyiBitmapSource();
             }
             if (pageSource == null) {
                 pageSource = aiqiyiBlankSource;
@@ -393,8 +374,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                             .setStrokeWidth(dp(0.6f), dp(0.6f));
             setupGlass(factory, provider.build());
             notifyAiqiyiHeaderReady();
-            // 建立后立即排一次录制，否则首帧源是空的，胶囊里什么都看不到。
-            scheduleAiqiyiSourceUpdate();
+            // 建立后抓一次，首帧就有内容可模糊。
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    captureAiqiyiBitmapSource();
+                }
+            });
         } catch (Throwable th) {
             FileLog.e(th);
         }
@@ -1772,6 +1758,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        if (aiqiyiBitmapSource != null && (changed || aiqiyiBitmapSource.getBitmap() == null)) {
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    captureAiqiyiBitmapSource();
+                }
+            });
+        }
         if (aiqiyiHeader) {
             notifyAiqiyiHeaderReady();
             if (glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
@@ -2594,9 +2588,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (aiqiyiRenderSource != null) {
-            scheduleAiqiyiSourceUpdate();
-        }
         final int p = dp(6);
         final int s = dp(46);
 
