@@ -53,6 +53,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
@@ -295,32 +296,37 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (glassDrawable != null || glassMode) {
             return;
         }
-        if (aiqiyiBlankSource == null) {
-            aiqiyiBlankSource = new BlurredBackgroundSourceColor();
-            aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        // [Aiqiyi] 顶栏是侵入式改造，任何一环出问题都不能把页面带崩。
+        try {
+            if (aiqiyiBlankSource == null) {
+                aiqiyiBlankSource = new BlurredBackgroundSourceColor();
+                aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            }
+            BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+            if (pageSource == null) {
+                // [Aiqiyi] 二级页拿不到页面级模糊源时用颜色源兜底。
+                // 不能自己把 fragmentView 录进 RenderNode：页面内部（BaseCGPreferencesEntry 等）
+                // 自带 RenderNode 捕获，嵌套录制会抛 Recording currently in progress 直接崩。
+                pageSource = aiqiyiBlankSource;
+            }
+            final BlurredBackgroundDrawableViewFactory factory =
+                    new BlurredBackgroundDrawableViewFactory(pageSource);
+            // [Aiqiyi] 与底栏同一套：开了液态玻璃才走折射/高光，否则退化成普通模糊。
+            factory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+            // [Aiqiyi] 原 0xE6 近乎实心，模糊/折射全被盖住；降到 0x59 让液态玻璃露出来。
+            final BlurredBackgroundProviderBuilder provider =
+                    new BlurredBackgroundProviderBuilder(resourcesProvider)
+                            .setBackgroundColor((r, isDark) -> isDark ? 0x591E2023 : 0x59F0EBE5)
+                            .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
+                            .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
+                            .setShadowColor(0x1A000000, 0x33000000)
+                            .setShadowLayer(dp(6), 0, dp(2))
+                            .setStrokeWidth(dp(0.6f), dp(0.6f));
+            setupGlass(factory, provider.build());
+            notifyAiqiyiHeaderReady();
+        } catch (Throwable th) {
+            FileLog.e(th);
         }
-        BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
-        if (pageSource == null) {
-            // [Aiqiyi] 二级页拿不到页面级模糊源时用颜色源兜底。
-            // 不能自己把 fragmentView 录进 RenderNode：页面内部（BaseCGPreferencesEntry 等）
-            // 自带 RenderNode 捕获，嵌套录制会抛 Recording currently in progress 直接崩。
-            pageSource = aiqiyiBlankSource;
-        }
-        final BlurredBackgroundDrawableViewFactory factory =
-                new BlurredBackgroundDrawableViewFactory(pageSource);
-        // [Aiqiyi] 与底栏同一套：开了液态玻璃才走折射/高光，否则退化成普通模糊。
-        factory.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
-        // [Aiqiyi] 原 0xE6 近乎实心，模糊/折射全被盖住；降到 0x59 让液态玻璃露出来。
-        final BlurredBackgroundProviderBuilder provider =
-                new BlurredBackgroundProviderBuilder(resourcesProvider)
-                        .setBackgroundColor((r, isDark) -> isDark ? 0x591E2023 : 0x59F0EBE5)
-                        .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
-                        .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
-                        .setShadowColor(0x1A000000, 0x33000000)
-                        .setShadowLayer(dp(6), 0, dp(2))
-                        .setStrokeWidth(dp(0.6f), dp(0.6f));
-        setupGlass(factory, provider.build());
-        notifyAiqiyiHeaderReady();
     }
     // [Aiqiyi] 页面可能在 onAttachedToWindow 时还没挂 parentFragment，通知要在 layout 里补。
     private void notifyAiqiyiHeaderReady() {
@@ -328,7 +334,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         aiqiyiHeaderNotified = true;
-        parentFragment.onAiqiyiHeaderReady();
+        try {
+            parentFragment.onAiqiyiHeaderReady();
+        } catch (Throwable th) {
+            FileLog.e(th);
+        }
     }
 
     // [Aiqiyi] 顶栏形态开关。两条路径都保留，切一个常量就能换：
@@ -2605,19 +2615,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawable.setBounds(left, t, right, b);
             glassDrawable.draw(canvas);
         }
-        if (glassDrawableBack != null && hasBackButton && backButtonImageView.getDrawable() instanceof BackDrawable && backButtonImageView.getAlpha() > 0.05f) {
-            if (iOSUnreadBadgeAvailable() && countLayout != null) {
-                int extra = getBackPillCounterExtraWidth();
-                int fullWidth = Math.max(1, getBackPillCounterTargetWidth());
-                countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
+        try {
+            if (glassDrawableBack != null && hasBackButton && backButtonImageView.getDrawable() instanceof BackDrawable && backButtonImageView.getAlpha() > 0.05f) {
+                if (iOSUnreadBadgeAvailable() && countLayout != null) {
+                    int extra = getBackPillCounterExtraWidth();
+                    int fullWidth = Math.max(1, getBackPillCounterTargetWidth());
+                    countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
+                }
+                glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
+                glassDrawableBack.draw(canvas);
             }
-            glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
-            glassDrawableBack.draw(canvas);
+        } catch (Throwable th) {
+            FileLog.e(th);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
-            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
-            glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-            glassDrawableMenu.draw(canvas);
+        try {
+            if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
+                glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+                glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                glassDrawableMenu.draw(canvas);
+            }
+        } catch (Throwable th) {
+            FileLog.e(th);
         }
 
         if (blurredBackground && actionBarColor != Color.TRANSPARENT && !aiqiyiHeader) {
@@ -2998,7 +3016,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public int getBackPillCounterRightPadding() {
-        int count = (countLayout != null) ? backButtonImageView.getUnreadCount() : 0;
+        int count = (countLayout != null && backButtonImageView != null) ? backButtonImageView.getUnreadCount() : 0;
 
         if (count <= 0) {
             return 0;

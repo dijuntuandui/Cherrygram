@@ -410,7 +410,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             private final Paint blurScrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override
             protected void onDraw(@NonNull Canvas canvas) {
-                if (actionBar != null && actionBar.isAiqiyiHeader()) {
+                if (actionBar == null || actionBar.isAiqiyiHeader()) {
                     return;
                 }
                 int top = actionBar.getHeight();
