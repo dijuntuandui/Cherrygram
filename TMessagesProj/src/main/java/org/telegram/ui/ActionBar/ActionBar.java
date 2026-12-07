@@ -21,6 +21,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.Build;
+import android.os.SystemClock;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -242,6 +243,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return aiqiyiBitmapSource;
     }
 
+    private void scheduleAiqiyiCapture() {
+        if (aiqiyiBitmapSource == null || !isShown()) {
+            return;
+        }
+        final long now = SystemClock.uptimeMillis();
+        if (now - aiqiyiLastCaptureAt < 600) {
+            return;
+        }
+        aiqiyiLastCaptureAt = now;
+        post(new Runnable() {
+            @Override
+            public void run() {
+                captureAiqiyiBitmapSource();
+            }
+        });
+    }
+
     private void captureAiqiyiBitmapSource() {
         if (aiqiyiBitmapSource == null) {
             return;
@@ -259,13 +277,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         try {
-            final int scale = 3;
+            final int scale = 2;
             final int bw = Math.max(1, w / scale);
             final int bh = Math.max(1, h / scale);
-            final Bitmap bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            Bitmap bmp = aiqiyiCaptureBitmap;
+            if (bmp == null || bmp.getWidth() != bw || bmp.getHeight() != bh) {
+                bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                aiqiyiCaptureBitmap = bmp;
+            }
             final Canvas c = new Canvas(bmp);
+            c.drawColor(0, PorterDuff.Mode.CLEAR);
             c.scale(1f / scale, 1f / scale);
             v.draw(c);
+            // 同一个 bitmap 直接 set 会被跳过，先置 null 让 shader 重建。
+            aiqiyiBitmapSource.setBitmap(null);
             aiqiyiBitmapSource.setBitmap(bmp);
         } catch (Throwable th) {
             FileLog.e(th);
@@ -321,6 +346,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
     private BlurredBackgroundSourceBitmap aiqiyiBitmapSource;
     private View aiqiyiSourceView;
+    private Bitmap aiqiyiCaptureBitmap;
+    private long aiqiyiLastCaptureAt;
     private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
@@ -366,7 +393,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // [Aiqiyi] 原 0xE6 近乎实心，模糊/折射全被盖住；降到 0x59 让液态玻璃露出来。
             final BlurredBackgroundProviderBuilder provider =
                     new BlurredBackgroundProviderBuilder(resourcesProvider)
-                            .setBackgroundColor((r, isDark) -> isDark ? 0x591E2023 : 0x59F0EBE5)
+                            .setBackgroundColor((r, isDark) -> isDark ? 0x2E1E2023 : 0x2EF0EBE5)
                             .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
                             .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
                             .setShadowColor(0x1A000000, 0x33000000)
@@ -2588,6 +2615,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (aiqiyiBitmapSource != null) {
+            scheduleAiqiyiCapture();
+        }
         final int p = dp(6);
         final int s = dp(46);
 
