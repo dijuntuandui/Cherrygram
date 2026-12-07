@@ -300,7 +300,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         try {
             if (aiqiyiBlankSource == null) {
                 aiqiyiBlankSource = new BlurredBackgroundSourceColor();
-                aiqiyiBlankSource.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                // [Aiqiyi] 源本身保持完全透明，只让描边/色调/阴影叠加在页面内容上，才有“玻璃”观感。
+                // 之前用不透明的 windowBackgroundWhite 会把底下内容全部盖成一块实色。
+                aiqiyiBlankSource.setColor(0);
             }
             BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
             if (pageSource == null) {
@@ -1321,6 +1323,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         actionModeColor = color;
     }
 
+    // [Aiqiyi] 骡麦顶栏模式不铺任何背景：页面/主题/自适应颜色什么时候想设都拦截。
+    @Override
+    public void setBackground(Drawable background) {
+        if (aiqiyiHeader) {
+            super.setBackground(null);
+            return;
+        }
+        super.setBackground(background);
+    }
+
     @Override
     public void setBackgroundColor(int color) {
         actionBarColor = aiqiyiHeader ? Color.TRANSPARENT : color;
@@ -2059,6 +2071,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public void setShadowAlpha(int alpha) {
+        if (aiqiyiHeader) {
+            alpha = 0;
+        }
         if (this.shadowAlpha == alpha) return;
         if (getParent() instanceof View) {
             ((View) getParent()).invalidate();
