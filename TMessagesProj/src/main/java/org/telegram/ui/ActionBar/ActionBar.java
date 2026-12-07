@@ -232,7 +232,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     // [Aiqiyi] 把 fragmentView 录进 RenderNode 当模糊源。仅在帧间执行。
-    @RequiresApi(api = Build.VERSION_CODES.Q)
     private BlurredBackgroundSourceRenderNode ensureAiqiyiRenderSource() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return null;
