@@ -1,4 +1,4 @@
-package org.telegram.utils.glass;
+package org.telegram.utils.glass.compat;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
@@ -25,18 +25,18 @@ import org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory;
 import org.telegram.utils.glass.compat.BlurredBackgroundWithFadeDrawable;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
-import org.telegram.utils.glass.source.GlassSourceColor;
-import org.telegram.utils.glass.source.GlassSourceCrossfade;
-import org.telegram.utils.glass.source.GlassSourceRenderNode;
+import org.telegram.utils.glass.compat.source.GlassSourceColor;
+import org.telegram.utils.glass.compat.source.GlassSourceCrossfade;
+import org.telegram.utils.glass.compat.source.GlassSourceRenderNode;
 import org.telegram.utils.glass.compat.utils.Blur3Utils;
 import org.telegram.ui.ComposeDrawable;
-import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
-import org.telegram.utils.glass.fade.GlassFadeDirection;
-import org.telegram.utils.glass.fade.GlassFadeRangeParams;
+import org.telegram.utils.glass.compat.fade.GlassFadeBlurredDrawable;
+import org.telegram.utils.glass.compat.fade.GlassFadeDirection;
+import org.telegram.utils.glass.compat.fade.GlassFadeRangeParams;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.positions.GlassPositionsMerger;
-import org.telegram.utils.glass.source.GlassSource;
-import org.telegram.utils.glass.source.GlassSourceEmpty;
+import org.telegram.utils.glass.compat.source.GlassSource;
+import org.telegram.utils.glass.compat.source.GlassSourceEmpty;
 
 import me.vkryl.core.BitwiseUtils;
 

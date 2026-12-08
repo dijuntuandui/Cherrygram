@@ -1,4 +1,4 @@
-package org.telegram.utils.glass;
+package org.telegram.utils.glass.compat;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -24,8 +24,8 @@ import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
-import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
-import org.telegram.utils.glass.source.GlassSource;
+import org.telegram.utils.glass.compat.fade.GlassFadeBlurredDrawable;
+import org.telegram.utils.glass.compat.source.GlassSource;
 
 import java.util.ArrayList;
 

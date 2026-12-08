@@ -1,4 +1,4 @@
-package org.telegram.utils.glass.fade;
+package org.telegram.utils.glass.compat.fade;
 
 import android.graphics.Canvas;
 import android.graphics.BlendMode;
@@ -27,11 +27,11 @@ import org.intellij.lang.annotations.Language;
 import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.utils.GradientProtectionDrawable;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.utils.glass.source.GlassSourceColor;
-import org.telegram.utils.glass.GlassDrawable;
-import org.telegram.utils.glass.GlassSettings;
-import org.telegram.utils.glass.source.GlassSource;
-import org.telegram.utils.glass.source.GlassSourceEmpty;
+import org.telegram.utils.glass.compat.source.GlassSourceColor;
+import org.telegram.utils.glass.compat.GlassDrawable;
+import org.telegram.utils.glass.compat.GlassSettings;
+import org.telegram.utils.glass.compat.source.GlassSource;
+import org.telegram.utils.glass.compat.source.GlassSourceEmpty;
 
 import java.util.Arrays;
 

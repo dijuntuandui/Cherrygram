@@ -1,4 +1,4 @@
-package org.telegram.utils.glass.source;
+package org.telegram.utils.glass.compat.source;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;

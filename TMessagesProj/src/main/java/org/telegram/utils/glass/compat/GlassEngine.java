@@ -21,7 +21,7 @@ import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.utils.glass.compat.DownscaleScrollableNoiseSuppressor;
-import org.telegram.utils.glass.source.GlassSourceColor;
+import org.telegram.utils.glass.compat.source.GlassSourceColor;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.positions.GlassPositionsMerger;

@@ -14,7 +14,7 @@ import androidx.annotation.NonNull;
 
 import org.jspecify.annotations.Nullable;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
-import org.telegram.utils.glass.source.GlassSourceBitmap;
+import org.telegram.utils.glass.compat.source.GlassSourceBitmap;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 
 public class Blur3Utils {

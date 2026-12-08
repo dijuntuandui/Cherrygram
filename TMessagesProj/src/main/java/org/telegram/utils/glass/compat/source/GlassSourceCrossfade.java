@@ -1,4 +1,4 @@
-package org.telegram.utils.glass.source;
+package org.telegram.utils.glass.compat.source;
 
 import android.graphics.Canvas;
 import android.graphics.RectF;
@@ -8,7 +8,7 @@ import androidx.annotation.Nullable;
 
 import org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory;
 import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
-import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
+import org.telegram.utils.glass.compat.fade.GlassFadeBlurredDrawable;
 
 import me.vkryl.core.reference.ReferenceList;
 

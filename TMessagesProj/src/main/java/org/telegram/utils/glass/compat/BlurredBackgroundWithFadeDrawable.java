@@ -30,10 +30,10 @@ import androidx.core.math.MathUtils;
 
 import org.telegram.messenger.utils.DrawableUtils;
 import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
-import org.telegram.utils.glass.source.GlassSource;
-import org.telegram.utils.glass.source.GlassSourceBitmap;
-import org.telegram.utils.glass.source.GlassSourceColor;
-import org.telegram.utils.glass.source.GlassSourceRenderNode;
+import org.telegram.utils.glass.compat.source.GlassSource;
+import org.telegram.utils.glass.compat.source.GlassSourceBitmap;
+import org.telegram.utils.glass.compat.source.GlassSourceColor;
+import org.telegram.utils.glass.compat.source.GlassSourceRenderNode;
 
 public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme.Colorable {
     private final Paint maskFadeGradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

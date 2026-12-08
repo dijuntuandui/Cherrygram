@@ -7,7 +7,7 @@ import androidx.annotation.Nullable;
 
 import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProvider;
-import org.telegram.utils.glass.source.GlassSource;
+import org.telegram.utils.glass.compat.source.GlassSource;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.utils.glass.compat.GlassEngine;
 

@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
-import org.telegram.utils.glass.BaseFragmentSimpleGlass;
+import org.telegram.utils.glass.compat.BaseFragmentSimpleGlass;
 
 /**
  * A button without glass of its own (an icon over a header, e.g. the ⋮ of a gift sheet) as a host of a

@@ -40,7 +40,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory;
-import org.telegram.utils.glass.source.GlassSourceCrossfade;
+import org.telegram.utils.glass.compat.source.GlassSourceCrossfade;
 import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProvider;
 

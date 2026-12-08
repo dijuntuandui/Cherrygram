@@ -1,4 +1,4 @@
-package org.telegram.utils.glass;
+package org.telegram.utils.glass.compat;
 
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;

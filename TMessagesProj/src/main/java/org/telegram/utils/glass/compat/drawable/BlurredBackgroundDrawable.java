@@ -37,15 +37,15 @@ import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProv
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProviderThemed;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundProvider;
 import org.telegram.utils.glass.compat.utils.NinePatchBuilder;
-import org.telegram.utils.glass.GlassDrawable;
+import org.telegram.utils.glass.compat.GlassDrawable;
 import org.telegram.utils.glass.compat.GlassEngine;
-import org.telegram.utils.glass.GlassSettings;
-import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
-import org.telegram.utils.glass.source.GlassSource;
-import org.telegram.utils.glass.source.GlassSourceBitmap;
-import org.telegram.utils.glass.source.GlassSourceColor;
-import org.telegram.utils.glass.source.GlassSourceRenderNode;
-import org.telegram.utils.glass.source.GlassSourceWrapped;
+import org.telegram.utils.glass.compat.GlassSettings;
+import org.telegram.utils.glass.compat.fade.GlassFadeBlurredDrawable;
+import org.telegram.utils.glass.compat.source.GlassSource;
+import org.telegram.utils.glass.compat.source.GlassSourceBitmap;
+import org.telegram.utils.glass.compat.source.GlassSourceColor;
+import org.telegram.utils.glass.compat.source.GlassSourceRenderNode;
+import org.telegram.utils.glass.compat.source.GlassSourceWrapped;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
@@ -55,7 +55,7 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 /**
  * The glass: a rounded rect of a {@link GlassSource} under a tint, with a shadow and a {@link GlassRim}.
  * <p>
- * How it is drawn depends on the source and changes on the fly, as {@link org.telegram.utils.glass.fade.GlassFadeBlurredDrawable}
+ * How it is drawn depends on the source and changes on the fly, as {@link org.telegram.utils.glass.compat.fade.GlassFadeBlurredDrawable}
  * does it ({@link #resolveImpl}):
  * <ul>
  * <li>an opaque tint or a color source: a nine-patch of the fill and the shadow, baked once per color;</li>
@@ -1362,12 +1362,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             return from;
         }
         final int type = 0;
-        if (type != CherrygramAppearanceConfig.GLARE_EFFECTS_DISABLE && type != CherrygramAppearanceConfig.GLARE_EFFECTS_STROKE) {
+        if (type != 0 && type != 1) {
             return from;
         }
         if (cgRim == null || cgRimFrom != from || cgRimType != type) {
             final boolean keepRing = from.isEvenRing();
-            final boolean stroke = type == CherrygramAppearanceConfig.GLARE_EFFECTS_STROKE;
+            final boolean stroke = type == 1;
             cgRim = new GlassRim(GlassRim.LIGHT_TOP,
                 0, 0, 0, 0,
                 keepRing ? from.ringWidth : 0, keepRing ? from.ringColor : 0, 1, 1, 1, 0,
