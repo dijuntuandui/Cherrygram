@@ -67,6 +67,7 @@ import org.telegram.ui.Adapters.FiltersView;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.BackupImageView;
+import org.telegram.ui.Components.BlurBehindDrawable;
 import org.telegram.ui.Components.ChatAvatarContainer;
 import org.telegram.ui.Components.CounterView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
@@ -232,69 +233,43 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
-    // [Aiqiyi] 把 fragmentView 抓成一张降采样位图当模糊源。
-    // 不能用 RenderNode 捕获整页：部分页面的视图树里存在对自己的 RenderNode 引用，
-    // 会形成环，hwui 在 computeTransformImpl 里无限递归后 SIGSEGV（Java try/catch 兜不住）。
-    // 位图源没有 RenderNode 图，天然无环。
-    private BlurredBackgroundSourceBitmap ensureAiqiyiBitmapSource() {
-        if (aiqiyiBitmapSource == null) {
-            aiqiyiBitmapSource = new BlurredBackgroundSourceBitmap();
+
+    // [Aiqiyi] 真模糊：走 Telegram 自带的 BlurBehindDrawable。
+    // 它把页面降采样 1/15 后交给后台线程做 StackBlur，全程是软件位图，
+    // 既不碰 RenderNode 也不会成环，代价是 4fps 左右的更新率（够跟手，不是死图）。
+    private BlurBehindDrawable aiqiyiBlurBehind;
+    private long aiqiyiBlurLastAt;
+    private final Paint aiqiyiTintPaint = new Paint();
+
+    private void ensureAiqiyiBlurBehind() {
+        if (aiqiyiBlurBehind != null) {
+            return;
         }
-        return aiqiyiBitmapSource;
+        final View bv = parentFragment != null ? parentFragment.getFragmentView() : null;
+        if (bv == null) {
+            return;
+        }
+        aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.STATIC_CONTENT, resourcesProvider);
+        aiqiyiBlurBehind.setAnimateAlpha(false);
+        aiqiyiBlurBehind.show(true);
     }
 
-    private void scheduleAiqiyiCapture() {
-        if (aiqiyiBitmapSource == null || !isShown()) {
+    private void drawAiqiyiBlurBackground(Canvas canvas) {
+        ensureAiqiyiBlurBehind();
+        if (aiqiyiBlurBehind == null) {
             return;
         }
         final long now = SystemClock.uptimeMillis();
-        if (now - aiqiyiLastCaptureAt < 600) {
-            return;
+        if (now - aiqiyiBlurLastAt > 250) {
+            aiqiyiBlurLastAt = now;
+            aiqiyiBlurBehind.invalidate();
         }
-        aiqiyiLastCaptureAt = now;
-        post(new Runnable() {
-            @Override
-            public void run() {
-                captureAiqiyiBitmapSource();
-            }
-        });
-    }
-
-    private void captureAiqiyiBitmapSource() {
-        if (aiqiyiBitmapSource == null) {
-            return;
-        }
-        if (aiqiyiSourceView == null && parentFragment != null) {
-            aiqiyiSourceView = parentFragment.getFragmentView();
-        }
-        final View v = aiqiyiSourceView;
-        if (v == null) {
-            return;
-        }
-        final int w = v.getWidth();
-        final int h = v.getHeight();
-        if (w <= 0 || h <= 0) {
-            return;
-        }
-        try {
-            final int scale = 2;
-            final int bw = Math.max(1, w / scale);
-            final int bh = Math.max(1, h / scale);
-            Bitmap bmp = aiqiyiCaptureBitmap;
-            if (bmp == null || bmp.getWidth() != bw || bmp.getHeight() != bh) {
-                bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                aiqiyiCaptureBitmap = bmp;
-            }
-            final Canvas c = new Canvas(bmp);
-            c.drawColor(0, PorterDuff.Mode.CLEAR);
-            c.scale(1f / scale, 1f / scale);
-            v.draw(c);
-            // 同一个 bitmap 直接 set 会被跳过，先置 null 让 shader 重建。
-            aiqiyiBitmapSource.setBitmap(null);
-            aiqiyiBitmapSource.setBitmap(bmp);
-        } catch (Throwable th) {
-            FileLog.e(th);
-        }
+        aiqiyiBlurBehind.draw(canvas);
+        // 淡色调，只压一点点黑让白字站得住，别压成一块黑。
+        final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
+        aiqiyiTintPaint.setColor(dark ? 0x331E2023 : 0x33F0EBE5);
+        canvas.drawRect(0, 0, getWidth(), getHeight(), aiqiyiTintPaint);
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
@@ -344,10 +319,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private int aiqiyiGlassAttempts;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
-    private BlurredBackgroundSourceBitmap aiqiyiBitmapSource;
     private View aiqiyiSourceView;
-    private Bitmap aiqiyiCaptureBitmap;
-    private long aiqiyiLastCaptureAt;
     private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
@@ -380,10 +352,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
             BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
             if (pageSource == null) {
-                // [Aiqiyi] 二级页没有页面级模糊源，就把 fragmentView 抓成位图当底。
-                pageSource = ensureAiqiyiBitmapSource();
-            }
-            if (pageSource == null) {
                 pageSource = aiqiyiBlankSource;
             }
             final BlurredBackgroundDrawableViewFactory factory =
@@ -401,13 +369,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                             .setStrokeWidth(dp(0.6f), dp(0.6f));
             setupGlass(factory, provider.build());
             notifyAiqiyiHeaderReady();
-            // 建立后抓一次，首帧就有内容可模糊。
-            post(new Runnable() {
-                @Override
-                public void run() {
-                    captureAiqiyiBitmapSource();
-                }
-            });
         } catch (Throwable th) {
             FileLog.e(th);
         }
@@ -1785,14 +1746,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        if (aiqiyiBitmapSource != null && (changed || aiqiyiBitmapSource.getBitmap() == null)) {
-            post(new Runnable() {
-                @Override
-                public void run() {
-                    captureAiqiyiBitmapSource();
-                }
-            });
-        }
         if (aiqiyiHeader) {
             notifyAiqiyiHeaderReady();
             if (glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
@@ -2615,8 +2568,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        if (aiqiyiBitmapSource != null) {
-            scheduleAiqiyiCapture();
+        if (aiqiyiHeader) {
+            drawAiqiyiBlurBackground(canvas);
         }
         final int p = dp(6);
         final int s = dp(46);
@@ -2721,7 +2674,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
 
             glassDrawable.setBounds(left, t, right, b);
-            glassDrawable.draw(canvas);
+            if (!aiqiyiHeader) {
+                glassDrawable.draw(canvas);
+            }
         }
         try {
             if (glassDrawableBack != null && hasBackButton && backButtonImageView.getDrawable() instanceof BackDrawable && backButtonImageView.getAlpha() > 0.05f) {
