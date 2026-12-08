@@ -251,7 +251,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (bv == null) {
             return;
         }
-        aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.ADJUST_PAN_TRANSLATION_CONTENT, resourcesProvider);
+        aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.STATIC_CONTENT, resourcesProvider);
         aiqiyiBlurBehind.setAnimateAlpha(false);
         // 1/15 降采样下半径 15 等效 225px，糊成一坨看不出内容，调到 4 才辨得出块面。
         // 1/6 降采样 + 半径 5，等效约 30px，能看出底下的文字块面在动。
@@ -290,30 +290,34 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
     private final Path aiqiyiClipPath = new Path();
     private final RectF aiqiyiClipRect = new RectF();
-    // [Aiqiyi] 胶囊里那层真模糊。翻 false 就退回纯色玻璃片，不影响其他逻辑。
-    public static boolean AIQIYI_PILL_BLUR = true;
+    // [Aiqiyi] 胶囊内那层模糊：Bitmap 抓帧会在 generateBlurredBitmaps 里重新完整绘制
+    // behindView，而 behindView 的绘制链又会回到 ActionBar.dispatchDraw，形成递归 ->
+    // 栈溢出 SIGSEGV（tombstone_14）。所以必须做递归防护，并且默认关闭。
+    public static boolean AIQIYI_PILL_BLUR = false;
+    private static boolean aiqiyiInCapsuleBlur = false;
     // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
     private void drawAiqiyiCapsuleBlur(Canvas canvas, float l, float t, float r, float b) {
-        if (!AIQIYI_PILL_BLUR) {
+        if (!AIQIYI_PILL_BLUR || aiqiyiInCapsuleBlur) {
             return;
         }
         ensureAiqiyiBlurBehind();
         if (aiqiyiBlurBehind == null) {
             return;
         }
-        final long now = SystemClock.uptimeMillis();
-        if (now - aiqiyiBlurLastAt > 250) {
-            aiqiyiBlurLastAt = now;
-            aiqiyiBlurBehind.invalidate();
+        aiqiyiInCapsuleBlur = true;
+        try {
+            canvas.save();
+            aiqiyiClipRect.set(l, t, r, b);
+            aiqiyiClipPath.reset();
+            final float rad = (b - t) / 2f;
+            aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
+            canvas.clipPath(aiqiyiClipPath);
+            aiqiyiBlurBehind.draw(canvas);
+            canvas.restore();
+        } catch (Throwable ignore) {
+        } finally {
+            aiqiyiInCapsuleBlur = false;
         }
-        canvas.save();
-        aiqiyiClipRect.set(l, t, r, b);
-        aiqiyiClipPath.reset();
-        final float rad = (b - t) / 2f;
-        aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
-        canvas.clipPath(aiqiyiClipPath);
-        aiqiyiBlurBehind.draw(canvas);
-        canvas.restore();
     }
     private void drawAiqiyiBlurBackground(Canvas canvas) {
         ensureAiqiyiBlurBehind();
