@@ -251,7 +251,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (bv == null) {
             return;
         }
-        aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.STATIC_CONTENT, resourcesProvider);
+        aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.ADJUST_PAN_TRANSLATION_CONTENT, resourcesProvider);
         aiqiyiBlurBehind.setAnimateAlpha(false);
         // 1/15 降采样下半径 15 等效 225px，糊成一坨看不出内容，调到 4 才辨得出块面。
         // 1/6 降采样 + 半径 5，等效约 30px，能看出底下的文字块面在动。
@@ -268,11 +268,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private void drawAiqiyiPill(Canvas canvas, float l, float t, float r, float b) {
         final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
         final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
-        final float rad = dp(23);
+        // 半径取半高，才是真正的胶囊；固定 23dp 在 60dp 高的条上看着像圆角方块。
+        final float rad = (b - t) / 2f;
         aiqiyiClipRect.set(l, t, r, b);
 
         aiqiyiPillPaint.setStyle(Paint.Style.FILL);
-        aiqiyiPillPaint.setColor(dark ? 0x33FFFFFF : 0x0F000000);
+        aiqiyiPillPaint.setColor(dark ? 0x24FFFFFF : 0x0C000000);
         canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillPaint);
 
         // 顶部一道更亮的内高光，做出玻璃片的厚度感
@@ -289,8 +290,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
     private final Path aiqiyiClipPath = new Path();
     private final RectF aiqiyiClipRect = new RectF();
+    // [Aiqiyi] 胶囊里那层真模糊。翻 false 就退回纯色玻璃片，不影响其他逻辑。
+    public static boolean AIQIYI_PILL_BLUR = true;
     // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
     private void drawAiqiyiCapsuleBlur(Canvas canvas, float l, float t, float r, float b) {
+        if (!AIQIYI_PILL_BLUR) {
+            return;
+        }
         ensureAiqiyiBlurBehind();
         if (aiqiyiBlurBehind == null) {
             return;
@@ -303,7 +309,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         canvas.save();
         aiqiyiClipRect.set(l, t, r, b);
         aiqiyiClipPath.reset();
-        aiqiyiClipPath.addRoundRect(aiqiyiClipRect, dp(23), dp(23), Path.Direction.CW);
+        final float rad = (b - t) / 2f;
+        aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
         canvas.clipPath(aiqiyiClipPath);
         aiqiyiBlurBehind.draw(canvas);
         canvas.restore();
@@ -2745,6 +2752,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
                 if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
                     drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
                 } else {
                     glassDrawableBack.draw(canvas);
@@ -2759,6 +2767,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
                 if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                     drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                 } else {
                     glassDrawableMenu.draw(canvas);
