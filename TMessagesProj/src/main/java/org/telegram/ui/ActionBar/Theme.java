@@ -152,6 +152,11 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.helpers.ui.MonetHelper;
 
 public class Theme {
+    /* [Aiqiyi] 上游 13.x 紧凑模式，本基线不存在，恒 false */
+    public static boolean isCompactMode(ResourcesProvider resourcesProvider) {
+        return false;
+    }
+
 
     public static final String DEFAULT_BACKGROUND_SLUG = "d";
     public static final String THEME_BACKGROUND_SLUG = "t";
@@ -3458,6 +3463,11 @@ public class Theme {
     public static final int key_telegram_color_dialogsLogo = colorsCount++;
     public static final int key_telegram_color = colorsCount++;
     public static final int key_telegram_color_text = colorsCount++;
+
+    /* [Aiqiyi] 上游 13.x 紧凑模式（Compact Mode）玻璃主题键，本地仅占位 */
+    public static final int key_chat_compact_glassShadow = colorsCount++;
+    public static final int key_chat_compact_glassHairline = colorsCount++;
+    public static final int key_chat_compact_glassOutline = colorsCount++;
 
     public static final String key_drawable_botInline = "drawableBotInline";
     public static final String key_drawable_botLink = "drawableBotLink";

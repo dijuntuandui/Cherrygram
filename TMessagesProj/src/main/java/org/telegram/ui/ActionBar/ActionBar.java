@@ -102,6 +102,21 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.helpers.ui.FontHelper;
 
 public class ActionBar extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
+    /* [Aiqiyi] 上游 13.x 挂接点：中心标题玻璃、中心玻璃绘制开关、影子层工厂重载 */
+    public boolean doNotDrawCenterGlass;
+
+    public void setCenterTitleAndGlass(boolean value) {
+    }
+
+    public void setupGlass(org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory factory,
+                           org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundProvider provider) {
+    }
+
+    /* [Aiqiyi] 上游 13.x 胶囊菜单头像绘制，本地未实现 */
+    public void cgDrawOverMenuPillAvatar(android.graphics.Canvas canvas, android.graphics.RectF rect,
+                                         float a, float b, float c) {
+    }
+
 
     public static class ActionBarMenuOnItemClick {
         public void onItemClick(int id) {

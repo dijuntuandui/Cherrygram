@@ -61,6 +61,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class ActionBarPopupWindow extends PopupWindow {
+    /* [Aiqiyi] 上游 13.x 菜单分隔 View，本地做最小占位实现 */
+    public static class SpaceGapView extends android.view.View {
+        public SpaceGapView(android.content.Context context, Theme.ResourcesProvider resourcesProvider) {
+            super(context);
+        }
+    }
+
 
     private static Method layoutInScreenMethod;
     private static final Field superListenerField;

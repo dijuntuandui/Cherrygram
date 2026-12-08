@@ -94,6 +94,22 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 public class ActionBarMenuItem extends FrameLayout {
+    /* [Aiqiyi] 上游 13.x SimpleActionBar 体系依赖的挂接点，本地基线没有，这里补最小实现 */
+    public SimpleActionBarMenuOverlay getSubMenuOverlay() {
+        return null;
+    }
+
+    public MenuOverlayHost getSubMenuOverlayHost() {
+        return null;
+    }
+
+    public boolean canOpenSubMenuOverlay() {
+        return false;
+    }
+
+    public void onOverlayMenuClosed() {
+    }
+
 
     private FrameLayout wrappedSearchFrameLayout;
 
