@@ -251,6 +251,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.STATIC_CONTENT, resourcesProvider);
         aiqiyiBlurBehind.setAnimateAlpha(false);
+        // 1/15 降采样下半径 15 等效 225px，糊成一坨看不出内容，调到 4 才辨得出块面。
+        aiqiyiBlurBehind.blurRadius = 4f;
         aiqiyiBlurBehind.show(true);
     }
 
@@ -268,7 +270,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // 淡色调，只压一点点黑让白字站得住，别压成一块黑。
         final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
         final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
-        aiqiyiTintPaint.setColor(dark ? 0x331E2023 : 0x33F0EBE5);
+        aiqiyiTintPaint.setColor(dark ? 0x221E2023 : 0x22F0EBE5);
         canvas.drawRect(0, 0, getWidth(), getHeight(), aiqiyiTintPaint);
     }
 

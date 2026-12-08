@@ -215,8 +215,9 @@ public class BlurBehindDrawable {
         }
     }
 
+    public float blurRadius = 15f;
     private int getBlurRadius() {
-        return 15; // Math.max(7, Math.max(lastH, lastW) / 180);
+        return (int) blurRadius;
     }
 
     public void clear() {
