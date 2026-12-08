@@ -23,14 +23,13 @@ import org.telegram.messenger.UserObject
 import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.tgnet.TLRPC.TL_peerColorCollectible
-import org.telegram.ui.ActionBar.ActionBarMenuItem
-import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.BackupImageView
 import org.telegram.ui.Components.IconBackgroundColors
 import org.telegram.ui.Components.ImageUpdater
+import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet.TYPE_ACCOUNTS
 import org.telegram.ui.Components.UItem
@@ -38,6 +37,7 @@ import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.Components.UniversalRecyclerView
 import org.telegram.ui.Gifts.GiftSheet
 import org.telegram.ui.LoginActivity
+import org.telegram.ui.LogoutActivity
 import org.telegram.ui.PhotoViewer
 import org.telegram.ui.SettingsActivity
 import org.telegram.ui.UserInfoActivity
@@ -47,7 +47,7 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig
 import uz.unnarsx.cherrygram.core.helpers.AppRestartHelper
-import uz.unnarsx.cherrygram.core.helpers.CGResourcesHelper
+
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper
 import uz.unnarsx.cherrygram.core.ui.mainTabs.MainTabsManager
 import uz.unnarsx.cherrygram.donates.DonatesManager
@@ -83,59 +83,57 @@ class TelegramSettingsHelper(
         this.listView = listView
     }
 
-    /** Menu start */
-    private var otherItemGiftGap: View? = null
-    private var otherItemGift: ActionBarMenuSubItem? = null
+    fun showItemOptions(button: View) {
+        val o = ItemOptions.makeOptions(fragment, button)
 
-    fun setupOtherItem(otherItem: ActionBarMenuItem) {
-        otherItem.addSubItem(MENU_EDIT_INFO, R.drawable.msg_edit, getString(R.string.EditInfo))
-        otherItem.addColoredGap()
-        otherItem.addSubItem(MENU_LOG_OUT, R.drawable.msg_leave, getString(R.string.LogOut))
-        otherItem.addSpaceGap()
-        otherItem.addSubItem(MENU_RESTART, R.drawable.msg_retry, getString(R.string.CG_Restart))
-        otherItemGiftGap = otherItem.addColoredGap()
-        otherItemGift = otherItem.addSubItem(MENU_GIFT, R.drawable.menu_gift, "")
-        updateOtherItem()
-    }
+        o.add(
+            R.drawable.msg_edit,
+            getString(R.string.EditInfo)
+        ) {
+            fragment.presentFragment(UserInfoActivity())
+        }
 
-    fun updateOtherItem() {
-        val gift = otherItemGift ?: return
-        val show = DonatesManager.checkAllDonatedAccountsForMarketplace()
-        gift.visibility = if (show) View.VISIBLE else View.GONE
-        otherItemGiftGap?.visibility = if (show && fragment.messageMenuHelper.showGap()) View.VISIBLE else View.GONE
-        gift.setText(
+        o.addGap()
+
+        o.add(
+            R.drawable.msg_leave,
+            getString(R.string.LogOut)
+        ) {
+            fragment.presentFragment(LogoutActivity())
+        }
+
+        o.add(
+            R.drawable.msg_retry,
+            getString(R.string.CG_Restart)
+        ) {
+            AppRestartHelper.restartApp(fragment.context)
+        }
+
+        o.addGapIf(
+            DonatesManager.checkAllDonatedAccountsForMarketplace() && fragment.messageMenuHelper.showDivider()
+        )
+
+        o.addIf(
+            DonatesManager.checkAllDonatedAccountsForMarketplace(),
+            R.drawable.menu_gift,
             getString(
                 if (CherrygramAppearanceConfig.marketPlaceDrawerButton)
                     R.string.Gift2HideGift
                 else
                     R.string.Gift2ShowGift
             )
-        )
-    }
-
-    fun handleMenuClick(id: Int): Boolean {
-        when (id) {
-            MENU_EDIT_INFO -> fragment.presentFragment(UserInfoActivity())
-            MENU_RESTART -> AppRestartHelper.restartApp(fragment.context)
-            MENU_GIFT -> {
-                CherrygramAppearanceConfig.marketPlaceDrawerButton = !CherrygramAppearanceConfig.marketPlaceDrawerButton
-                updateOtherItem()
-                if (::listView.isInitialized) {
-                    listView.adapter.update(true)
-                }
+        ) {
+            CherrygramAppearanceConfig.marketPlaceDrawerButton = !CherrygramAppearanceConfig.marketPlaceDrawerButton
+            if (::listView.isInitialized) {
+                listView.adapter.update(true)
             }
-            else -> return false
         }
-        return true
-    }
 
-    private companion object {
-        const val MENU_LOG_OUT = 2
-        const val MENU_EDIT_INFO = 3
-        const val MENU_RESTART = 4
-        const val MENU_GIFT = 5
+        o.setBlur(false)
+        o.setDrawScrim(false)
+        o.translate(0F, -dp(48F).toFloat())
+        o.show()
     }
-    /** Menu finish */
 
     /** Avatar start */
     private val provider = object : PhotoViewer.EmptyPhotoViewerProvider() {
@@ -343,19 +341,6 @@ class TelegramSettingsHelper(
             var colorBottom = IconBackgroundColors.BLUE_LIGHT.bottom
 
             if ((showMyProfile() || force) && user != null) {
-                val collectible = MessagesController.PeerColor.fromCollectible(user.emoji_status)
-                if (collectible != null) {
-                    /*val dark = Theme.isCurrentThemeDark()
-                    return Pair(
-                        collectible.getBgColor1(dark) or -0x1000000,
-                        collectible.getBgColor2(dark) or -0x1000000
-                    )*/
-                    return Pair(
-                        collectible.getBgColor2(false) or -0x1000000,
-                        collectible.getBgColor1(false) or -0x1000000
-                    )
-                }
-
                 if (user.color is TL_peerColorCollectible) {
                     val p = user.color as TL_peerColorCollectible
                     val dark = Theme.isCurrentThemeDark()
@@ -376,8 +361,8 @@ class TelegramSettingsHelper(
                             colorTop = IconBackgroundColors.BLUE.top
                             colorBottom = IconBackgroundColors.BLUE_LIGHT.bottom
                         } else {
-                            colorTop = color
-                            colorBottom = color
+                            colorTop = Theme.getColor(Theme.keys_avatar_nameInMessage[colorId])
+                            colorBottom = Theme.getColor(Theme.keys_avatar_nameInMessage[colorId])
                         }
                     } else {
                         val peerColors = MessagesController.getInstance(UserConfig.selectedAccount).peerColors
@@ -443,8 +428,8 @@ class TelegramSettingsHelper(
         items.add(
             SettingsActivity.SettingCell.Factory.of(
                 1390,
-                0xFFE54C7F.toInt(), 0xFFA33156.toInt(),
-                if (CGResourcesHelper.isAnyOfBraIconsEnabled()) R.drawable.cg_settings_bra else R.drawable.cg_settings,
+                0xFF6C7A89.toInt(), 0xFF4A5560.toInt(),
+                R.drawable.cg_settings_aiqiyi,
                 getString(R.string.CGP_AdvancedSettings)
             )
         )
@@ -520,10 +505,10 @@ class TelegramSettingsHelper(
         }
     }
 
-    fun handleOnLongClick(item: UItem, linkPrefix: String): Boolean {
+    fun handleOnLongClick(item: UItem): Boolean {
         when (item.id) {
-            1390 -> AndroidUtilities.addToClipboard("https://${linkPrefix}/cgSettings/${DeeplinkHelper.DeepLinksRepo.CG_Settings}")
-            12 -> AndroidUtilities.addToClipboard("https://${linkPrefix}/cgSettings/${DeeplinkHelper.DeepLinksRepo.CG_Stars}")
+            1390 -> AndroidUtilities.addToClipboard("tg://${DeeplinkHelper.DeepLinksRepo.CG_Settings}")
+            12 -> AndroidUtilities.addToClipboard("tg://${DeeplinkHelper.DeepLinksRepo.CG_Stars}")
         }
         return true
     }

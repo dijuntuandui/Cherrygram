@@ -54,35 +54,33 @@ object MainTabsManager {
         return loadTabs()
     }
 
-    fun getEnabledTabTypes(): List<TabType> {
-        return getEnabledTabs().map { it.type }
-    }
-
-    private const val DEFAULT_ORDER = "SETTINGS,CHATS,PROFILE,!CONTACTS,!CALLS,SEARCH"
-
     private fun loadTabs(): MutableList<Tab> {
         val allPossibleTypes = TabType.entries.toMutableList()
-        val value = CherrygramAppearanceConfig.mainTabsOrder ?: DEFAULT_ORDER
+        val value = CherrygramAppearanceConfig.mainTabsOrder
 
         val result = mutableListOf<Tab>()
 
-        for (p in value.split(",")) {
-            val disabled = p.startsWith("!")
-            val type = try {
-                TabType.valueOf(if (disabled) p.substring(1) else p)
-            } catch (_: Exception) {
-                continue
-            }
-            if (!allPossibleTypes.remove(type)) continue
-            result.add(Tab(type, !disabled || type == TabType.CHATS))
-        }
+        if (value == null) {
+            result.add(Tab(TabType.SETTINGS, true))
+            result.add(Tab(TabType.CHATS, true))
+            result.add(Tab(TabType.PROFILE, true))
+        } else {
+            val parts = value.split(",")
 
-        for (newType in allPossibleTypes) {
-            if (newType == TabType.SEARCH) {
+            for (p in parts) {
+                val enabled = !p.startsWith("!")
+                val typeName = if (enabled) p else p.substring(1)
+
+                try {
+                    val type = TabType.valueOf(typeName)
+                    result.add(Tab(type, enabled))
+                    allPossibleTypes.remove(type)
+                } catch (_: Exception) {
+                }
+            }
+
+            for (newType in allPossibleTypes) {
                 result.add(Tab(newType, true))
-            } else {
-                val searchIndex = result.indexOfFirst { it.type == TabType.SEARCH }
-                result.add(if (searchIndex == -1) result.size else searchIndex, Tab(newType, false))
             }
         }
 
@@ -98,21 +96,21 @@ object MainTabsManager {
         showSearch: Boolean
     ): GlassTabView {
         return when (type) {
-            TabType.CHATS -> GlassTabView.createMainTabCG(
+            TabType.CHATS -> GlassTabView.createMainTab(
                 context,
                 resourceProvider,
                 GlassTabView.TabAnimation.CHATS,
                 R.string.MainTabsChats
             )
 
-            TabType.CONTACTS -> GlassTabView.createMainTabCG(
+            TabType.CONTACTS -> GlassTabView.createMainTab(
                 context,
                 resourceProvider,
                 GlassTabView.TabAnimation.CONTACTS,
                 R.string.MainTabsContacts
             )
 
-            TabType.CALLS -> GlassTabView.createMainTabCG(
+            TabType.CALLS -> GlassTabView.createMainTab(
                 context,
                 resourceProvider,
                 GlassTabView.TabAnimation.CALLS,
@@ -128,7 +126,7 @@ object MainTabsManager {
                         R.string.Settings
                     )
                 } else {
-                    GlassTabView.createMainTabCG(
+                    GlassTabView.createMainTab(
                         context,
                         resourceProvider,
                         GlassTabView.TabAnimation.SETTINGS,

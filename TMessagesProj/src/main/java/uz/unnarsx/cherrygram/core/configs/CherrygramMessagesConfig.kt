@@ -12,14 +12,9 @@ package uz.unnarsx.cherrygram.core.configs
 import android.app.Activity
 import android.content.SharedPreferences
 import android.os.Build
-import org.telegram.messenger.AccountInstance
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.LocaleController
-import org.telegram.messenger.UserConfig
-import uz.unnarsx.cherrygram.Extra.VERIF_LOG
 import uz.unnarsx.cherrygram.chats.gemini.GeminiButtonsLayout
-import uz.unnarsx.cherrygram.donates.DonatesManager
-import uz.unnarsx.cherrygram.donates.DonatesManager.verifiedUserIdsMarketplace
 import uz.unnarsx.cherrygram.preferences.boolean
 import uz.unnarsx.cherrygram.preferences.int
 import uz.unnarsx.cherrygram.preferences.string
@@ -42,10 +37,11 @@ object CherrygramMessagesConfig {
     /** Appearance start */
     /** Message menu start */
     var blurMessageMenuBackground by sharedPreferences.boolean("CP_BlurMessageMenuBackground", false)
-    var msgMenuShowWholeAlbum by sharedPreferences.boolean("CP_MsgMenuShowWholeAlbum", false)
+    var msgMenuUnifiedScroll by sharedPreferences.boolean("CP_MsgMenuUnifiedScrollForce", true)
+    var msgMenuAutoScroll by sharedPreferences.boolean("CP_MsgMenuAutoScroll", true)
+    var msgMenuFixedHeight by sharedPreferences.boolean("CP_MsgMenuFixedHeightForce", true)
+    var blurMessageMenuItems by sharedPreferences.boolean("CP_BlurMessageMenuItems", false)
     var msgMenuNativeBlur by sharedPreferences.boolean("CP_MsgMenuNativeBlur1", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    var msgMenuOpenByLongPress by sharedPreferences.boolean("CP_MsgMenuOpenByLongPress", false)
-    var rememberKeyboardState by sharedPreferences.boolean("CP_RememberKeyboardState", true)
     var fixMsgMenuAnimation by sharedPreferences.boolean("CP_FixMsgMenuAnim", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
     /** Message menu items start */
     var showSaveForNotifications by sharedPreferences.boolean("CP_ShowSaveForNotifications", true)
@@ -89,6 +85,8 @@ object CherrygramMessagesConfig {
 
     var wideMessagesLayout by sharedPreferences.boolean("CP_WideMessagesLayout", false)
     var hideStickerTime by sharedPreferences.boolean("CP_TimeOnStick", false)
+    var msgForwardDate by sharedPreferences.boolean("CP_ForwardMsgDate", true)
+    var showPencilIcon by sharedPreferences.boolean("AP_PencilIcon", true)
     /** Appearance finish */
 
     /** Actions start */
@@ -97,12 +95,6 @@ object CherrygramMessagesConfig {
     var msgFiltersElements by sharedPreferences.string("CP_MsgFiltersElements", "")
     var msgFiltersDetectTranslit by sharedPreferences.boolean("CP_MsgFiltersDetectTranslit", false)
     var msgFiltersMatchExactWord by sharedPreferences.boolean("CP_MsgFiltersMatchExactWord", false)
-
-    var excludeUsers by sharedPreferences.boolean("CP_MsgFiltersExcludeUsers", false)
-    var excludeBots by sharedPreferences.boolean("CP_MsgFiltersExcludeBots", false)
-    var excludeGroups by sharedPreferences.boolean("CP_MsgFiltersExcludeGroups", false)
-    var excludeChannels by sharedPreferences.boolean("CP_MsgFiltersExcludeChannels", false)
-
     var msgFiltersDetectEntities by sharedPreferences.boolean("CP_MsgFiltersDetectEntities", false)
     var msgFiltersHideFromBlocked by sharedPreferences.boolean("CP_MsgFiltersHideFromBlocked1", false)
     var msgFiltersHideAllUnderSpoiler by sharedPreferences.boolean("CP_MsgFiltersHideAll", false)
@@ -152,40 +144,21 @@ object CherrygramMessagesConfig {
     var translationKeyboardTarget by sharedPreferences.string("translationKeyboardTarget", "app")
     var translationTarget by sharedPreferences.string("translationTarget", "app")
     var translationTargetGemini by sharedPreferences.string("translationTargetGemini", LocaleController.getInstance().currentLocale.language)
+    /** Aiqiyi: keep the top translate bar always visible, bypass Premium */
+    var aiqiyiTranslateBarAlways by sharedPreferences.boolean("CG_AiqiyiTranslateBarAlways", true)
+    /** Aiqiyi: save deleted (revoked) messages */
+    var aiqiyiSaveDeletedMessages by sharedPreferences.boolean("CG_AiqiyiSaveDeletedMessages", true)
+    var aiqiyiTranslucentDeleted by sharedPreferences.boolean("CG_AiqiyiTranslucentDeleted", true)
+    var aiqiyiUseDeletedIcon by sharedPreferences.boolean("CG_AiqiyiUseDeletedIcon", false)
+    var aiqiyiCustomDeletedMark by sharedPreferences.string("CG_AiqiyiCustomDeletedMark", "")
+    /** Aiqiyi: ghost mode -- shell only, network layer pending */
+    var aiqiyiGhostMode by sharedPreferences.boolean("CG_AiqiyiGhostMode", false)
+    /** Aiqiyi: hide online -- flips the server-side last-seen privacy rule (separate from ghost mode) */
+    var aiqiyiHideOnline by sharedPreferences.boolean("CG_AiqiyiHideOnline", false)
+    /** Aiqiyi: liquid glass bubble -- translucent frosted message bubbles */
+    var aiqiyiLiquidGlassBubble by sharedPreferences.boolean("CG_AiqiyiLiquidGlassBubble", false)
+    var aiqiyiLiquidGlassBubbleAlpha by sharedPreferences.int("CG_AiqiyiLiquidGlassBubbleAlpha", 58)
     /** Translator finish */
     /** Misc finish */
-
-    val dL = mutableSetOf<String>()
-    fun alo(): Boolean {
-        dL.clear()
-
-        val res = vA()
-        val i = dL.contains(DonatesManager.decodeBase64Array(VERIF_LOG))
-
-        return res && i
-    }
-
-    fun iV(userId: Long): Boolean {
-        synchronized(verifiedUserIdsMarketplace) {
-            return verifiedUserIdsMarketplace.contains(userId)
-        }
-    }
-
-    fun vA(): Boolean {
-        for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-            val uC = AccountInstance.getInstance(i).userConfig
-            val cU = uC?.currentUser
-            val uI = cU?.id ?: 0L
-
-            if (uC != null && uC.isClientActivated && uI != 0L) {
-                if (iV(uI)) {
-                    if (verifiedUserIdsMarketplace.contains(uI)) dL.add(DonatesManager.decodeBase64Array(VERIF_LOG))
-                    CherrygramCoreConfig.showNotifications = true
-                    return true
-                }
-            }
-        }
-        return false
-    }
 
 }

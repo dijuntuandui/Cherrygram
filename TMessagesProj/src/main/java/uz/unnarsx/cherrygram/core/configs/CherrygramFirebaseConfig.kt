@@ -51,18 +51,13 @@ object CherrygramFirebaseConfig: CoroutineScope by CoroutineScope(
 
     /** SafeSurf start */
     var allowSafeSurf by sharedPreferences.boolean("CG_AllowSafeSurfUI", true)
-    var safe_surf_URL by sharedPreferences.string("CP_SafeSurfURL", "https://t.me/safe_surfbot?start=cherrygram")
+    var safe_surf_URL by sharedPreferences.string("CP_SafeSurfURL", "https://t.me/safe_surfbot?start=cherry")
     /** SafeSurf finish */
 
     /** SafePay start */
     var allowSafePay by sharedPreferences.boolean("CG_AllowSafePayUI", true)
-    var safe_pay_URL by sharedPreferences.string("CP_SafePayURL", "https://t.me/safepaycard_bot?start=cherrygram")
+    var safe_pay_URL by sharedPreferences.string("CP_SafePayURL", "https://t.me/safepaycard_bot?start=cherry")
     /** SafePay finish */
-
-    /** Edify start */
-    var allowEdify by sharedPreferences.boolean("CG_AllowEdify", true)
-    var edify_URL by sharedPreferences.string("CP_EdifyURL", "https://t.me/edify_reels_bot?start=cherrygram")
-    /** Edify finish */
 
     /** AdsGram start */
     var showAdsRandomly by sharedPreferences.boolean("CG_ShowAdsRandomly", false)
@@ -72,8 +67,7 @@ object CherrygramFirebaseConfig: CoroutineScope by CoroutineScope(
     /** AdsGram finish */
 
     /** Misc start */
-    var useBrailleSpoiler by sharedPreferences.boolean("CG_UseBrailleSpoiler", false)
-    var allow_CommandsListener by sharedPreferences.boolean("CG_Allow_CommandsListener", true)
+    var useBrailleSpoiler by sharedPreferences.boolean("CG_UseBrailleSpoiler", true)
 
     var lastRemoteConfigCheckTime by sharedPreferences.long("CG_LastRemoteConfigCheckTime", 0)
 
@@ -82,7 +76,7 @@ object CherrygramFirebaseConfig: CoroutineScope by CoroutineScope(
     /** Misc finish */
 
     /** Deleted Gifts start */
-    var showDeletedGifts by sharedPreferences.boolean("CG_ShowDeletedGifts", false)
+    var showDeletedGifts by sharedPreferences.boolean("CG_ShowDeletedGifts", true)
     var deletedGiftsConfigURL by sharedPreferences.string("CG_DeletedGiftsConfigURL", "https://gitlab.com/arsLan4k1390/Cherrygram-IDS/-/raw/main/gift_list.json?inline=false")
     var deletedGiftsStickerPackName by sharedPreferences.string("CG_DeletedGiftsStickerPackLink", "Cherrygram_HiddenGifts")
     var deletedGiftsStickerPackOffset by sharedPreferences.int("CG_DeletedGiftsStickerpackOffset", 0)

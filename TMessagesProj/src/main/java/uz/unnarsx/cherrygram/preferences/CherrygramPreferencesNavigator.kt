@@ -25,9 +25,6 @@ object CherrygramPreferencesNavigator {
     fun createAppearance(fragment: BaseFragment): BaseFragment =
         AppearancePreferencesEntry().also(fragment::presentFragment)
 
-    fun createAppIcons(fragment: BaseFragment): BaseFragment =
-        AppIconsPreferencesEntry().also(fragment::presentFragment)
-
     fun createFoldersPrefs(fragment: BaseFragment): BaseFragment =
         FoldersPreferencesEntry().also(fragment::presentFragment)
 
@@ -76,10 +73,7 @@ object CherrygramPreferencesNavigator {
     fun createAbout(fragment: BaseFragment): BaseFragment =
         AboutPreferencesEntry().also(fragment::presentFragment)
 
-    /*fun createDebug(fragment: BaseFragment): BaseFragment =
-        DebugPreferencesEntry().also(fragment::presentFragment)*/
-
     fun createDebug(fragment: BaseFragment): BaseFragment =
-        ExperimentalPreferencesEntry().also(fragment::presentFragment)
+        DebugPreferencesEntry().also(fragment::presentFragment)
 
 }

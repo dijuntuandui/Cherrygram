@@ -14,16 +14,8 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.MessageObject
-import org.telegram.messenger.SamsungDatastore
-import org.telegram.messenger.UserConfig
-import uz.unnarsx.cherrygram.Extra
-import uz.unnarsx.cherrygram.core.CherrygramLogger
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper
-import uz.unnarsx.cherrygram.core.helpers.MessageLoader
-import uz.unnarsx.cherrygram.donates.DonatesManager
 import uz.unnarsx.cherrygram.preferences.boolean
 
 object CherrygramPrivacyConfig: CoroutineScope by CoroutineScope(
@@ -38,7 +30,13 @@ object CherrygramPrivacyConfig: CoroutineScope by CoroutineScope(
     /** Privacy finish */
 
     /** Passcode lock start */
-    var hideArchiveFromChatsList by sharedPreferences.boolean("SP_HideArchiveFromChatsList", false)
+    // [Aiqiyi] 归档伪装功能已关闭：上滑固定显示「已归档的聊天」，不再伪装成频道。
+    // getter 恒为 false，setter 写入不生效（保持签名兼容，避免其他代码编译报错）。
+    var hideArchiveFromChatsList: Boolean
+        get() = false
+        set(value) {
+            // 固定禁用，忽略写入
+        }
     var askBiometricsToOpenArchive by sharedPreferences.boolean("SP_AskBiometricsToOpenArchive", false)
     var askBiometricsToOpenEncrypted by sharedPreferences.boolean("SP_AskBiometricsToOpenEncrypted", false)
     var askBiometricsToOpenChat by sharedPreferences.boolean("SP_AskBiometricsToOpenChat", false)
@@ -52,22 +50,6 @@ object CherrygramPrivacyConfig: CoroutineScope by CoroutineScope(
 
     fun init() {
         FirebaseAnalyticsHelper.trackEventWithEmptyBundle("cg_start")
-
-        val account = UserConfig.selectedAccount
-        if (!UserConfig.getInstance(account).isClientActivated) return
-
-        MessageLoader.loadMessageByLink(account, DonatesManager.decodeBase64Array(Extra.TG_BLOCKED_URL), object : MessageLoader.Callback {
-            override fun onLoaded(message: MessageObject?) {
-                if (message == null) return
-                launch(Dispatchers.IO) {
-                    SamsungDatastore.vpwogjigjjur232(message)
-                }
-            }
-
-            override fun onError(error: String?) {
-                CherrygramLogger.e({ "MessageLoader: $error" }, true)
-            }
-        })
     }
 
 }
