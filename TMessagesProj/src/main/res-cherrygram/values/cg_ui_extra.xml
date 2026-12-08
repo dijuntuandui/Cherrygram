@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AP_AppIcon_Current_Desc">Current app icon</string>
+    <string name="AP_AppIcon_Hint">Tap to switch the app icon</string>
+    <string name="AP_IconBasedSplash">Icon based splash</string>
+    <string name="AP_IconBasedSplash_Desc">Use the current app icon on the splash screen</string>
+    <string name="AP_StrokeOnViews_Stroke">Stroke</string>
+    <string name="AP_StrokeOnViews_Type">Stroke type</string>
+    <string name="CGP_About_Community">Community</string>
+    <string name="CGP_About_Credits">Credits</string>
+    <string name="CGP_About_Project">Project</string>
+    <string name="CGP_About_Website">Official website</string>
+    <string name="CG_Edify_Desc">Support the project by sponsoring it</string>
+    <string name="CG_MsgMenuOpenByLongPress">Open menu by long press</string>
+    <string name="CG_MsgMenuOpenByLongPress_Desc">Open the message menu right away by holding a message</string>
+    <string name="CG_MsgMenuShowWholeAlbum">Show whole album in menu</string>
+    <string name="CG_MsgMenuShowWholeAlbum_Desc">Show the whole album entry in the message menu</string>
+    <string name="CG_NewProfileDesign">New profile design</string>
+    <string name="CG_NewProfileDesign_Desc">Use the new layout on profile pages</string>
+    <string name="CG_ResetSettingsAlert">Reset all settings? This cannot be undone.</string>
+    <string name="CP_Message_Filtering_Exclusions_Bots">Bots</string>
+    <string name="CP_Message_Filtering_Exclusions_Channels">Channels</string>
+    <string name="CP_Message_Filtering_Exclusions_Groups">Groups</string>
+    <string name="CP_Message_Filtering_Exclusions_Users">Users</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Choose which chats are skipped by message filtering</string>
+    <string name="CP_MuteSystemSounds_Desc">Mute system sounds</string>
+    <string name="CP_NewEncoder">New encoder</string>
+    <string name="CP_RememberKeyboardState">Remember keyboard state</string>
+    <string name="CP_RoundProfileActions">Round profile actions</string>
+    <string name="CP_RoundProfileActions_Desc">Draw profile action buttons as circles</string>
+    <string name="CG_ResetSettings">Reset settings</string>
+    <string name="CP_BokehEffect">Bokeh effect</string>
+    <string name="CP_MuteSystemSounds">Mute system sounds</string>
+    <string name="EP_NavigationAnimationPE">Google (PE)</string>
+    <item type="id" name="mask" />
+    <item type="id" name="textAssist" />
+    <item type="id" name="theme_bind" />
+    <item type="id" name="tvWidget" />
+    <attr name="windowAnimationStyle" format="reference" />
+    <attr name="windowEnterAnimation" format="reference" />
+    <attr name="windowExitAnimation" format="reference" />
+    <color name="system_accent1_0">#FFFFFF</color>
+    <color name="system_accent1_10">#F0EFFF</color>
+    <color name="system_accent1_50">#F0EFFF</color>
+    <color name="system_accent1_100">#D8D6FF</color>
+    <color name="system_accent1_200">#BEB8FF</color>
+    <color name="system_accent1_300">#A6A0F5</color>
+    <color name="system_accent1_400">#8C87E1</color>
+    <color name="system_accent1_500">#736FCD</color>
+    <color name="system_accent1_600">#5B58B4</color>
+    <color name="system_accent1_700">#44409A</color>
+    <color name="system_accent1_800">#2E2B80</color>
+    <color name="system_accent1_900">#1A1766</color>
+    <color name="system_accent1_1000">#1A1766</color>
+    <color name="system_accent2_0">#FFFFFF</color>
+    <color name="system_accent2_10">#F4EFF7</color>
+    <color name="system_accent2_50">#F4EFF7</color>
+    <color name="system_accent2_100">#E9D9F3</color>
+    <color name="system_accent2_200">#D9C0EA</color>
+    <color name="system_accent2_300">#C9A7DF</color>
+    <color name="system_accent2_400">#B78ED4</color>
+    <color name="system_accent2_500">#A076C8</color>
+    <color name="system_accent2_600">#8A61B5</color>
+    <color name="system_accent2_700">#744FA0</color>
+    <color name="system_accent2_800">#5E3E8B</color>
+    <color name="system_accent2_900">#4A2E75</color>
+    <color name="system_accent2_1000">#4A2E75</color>
+    <color name="system_accent3_0">#FFFFFF</color>
+    <color name="system_accent3_10">#FFF0F0</color>
+    <color name="system_accent3_50">#FFF0F0</color>
+    <color name="system_accent3_100">#FFD9D9</color>
+    <color name="system_accent3_200">#FFC2C2</color>
+    <color name="system_accent3_300">#F5A9A9</color>
+    <color name="system_accent3_400">#E19090</color>
+    <color name="system_accent3_500">#CD7878</color>
+    <color name="system_accent3_600">#B46161</color>
+    <color name="system_accent3_700">#9A4B4B</color>
+    <color name="system_accent3_800">#803737</color>
+    <color name="system_accent3_900">#662424</color>
+    <color name="system_accent3_1000">#662424</color>
+    <color name="system_neutral1_0">#FFFFFF</color>
+    <color name="system_neutral1_10">#F5F4F7</color>
+    <color name="system_neutral1_50">#F5F4F7</color>
+    <color name="system_neutral1_100">#E6E4EA</color>
+    <color name="system_neutral1_200">#D5D3DA</color>
+    <color name="system_neutral1_300">#BFBDC5</color>
+    <color name="system_neutral1_400">#A7A5AE</color>
+    <color name="system_neutral1_500">#8F8D96</color>
+    <color name="system_neutral1_600">#78767F</color>
+    <color name="system_neutral1_700">#62606A</color>
+    <color name="system_neutral1_800">#4C4A54</color>
+    <color name="system_neutral1_900">#33313B</color>
+    <color name="system_neutral1_1000">#33313B</color>
+    <color name="system_neutral2_0">#FFFFFF</color>
+    <color name="system_neutral2_10">#F6F5F8</color>
+    <color name="system_neutral2_50">#F6F5F8</color>
+    <color name="system_neutral2_100">#E7E5EC</color>
+    <color name="system_neutral2_200">#D6D4DB</color>
+    <color name="system_neutral2_300">#C0BEC7</color>
+    <color name="system_neutral2_400">#A8A6B0</color>
+    <color name="system_neutral2_500">#918F99</color>
+    <color name="system_neutral2_600">#7A7883</color>
+    <color name="system_neutral2_700">#64626D</color>
+    <color name="system_neutral2_800">#4E4C57</color>
+    <color name="system_neutral2_900">#35333D</color>
+    <color name="system_neutral2_1000">#35333D</color>
+    <style name="Theme_TMessages" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
+</resources>

@@ -39,10 +39,7 @@ import kotlin.math.round
 
 object DonatesManager {
 
-    /** Aiqiyi: 强制解锁全部捐赠/PRO 功能。置 false 可恢复原捐赠校验逻辑。 */
-    const val FORCE_UNLOCK_ALL_FEATURES = true
-
-    private val REFRESH_INTERVAL = if (CherrygramCoreConfig.isDevBuild()) 60 * 60 * 1000L else 6 * 60 * 60 * 1000L // 6 hours
+    private val REFRESH_INTERVAL = if (CherrygramCoreConfig.isDevBuild()) 60 * 60 * 1000L else 3 * 60 * 60 * 1000L // 3 hours
 
     suspend fun startAutoRefresh(context: Context, force: Boolean, fromIntegrityChecker: Boolean) = coroutineScope {
         val lastUpdateTime = CherrygramCoreConfig.lastDonatesCheckTime
@@ -219,7 +216,6 @@ object DonatesManager {
         loadLocalList(context, FILE_NAME, verifiedUserIds)
 
     fun checkAllDonatedAccounts(): Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
             val userConfig = AccountInstance.getInstance(i).userConfig
             val currentUser = userConfig?.currentUser
@@ -238,21 +234,18 @@ object DonatesManager {
     }
 
     fun didUserDonate(userId: Long): Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         synchronized(verifiedUserIds) {
             return verifiedUserIds.contains(userId) || didUserDonateForMarketplace(userId)
         }
     }
 
     fun didUserDonate2(userId: Long): Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         synchronized(verifiedUserIds) {
             return verifiedUserIds.contains(userId)
         }
     }
 
     fun didUserDonateForFeature() : Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         return checkAllDonatedAccounts() || checkAllDonatedAccountsForMarketplace()
     }
     /** Donates finish */
@@ -270,7 +263,6 @@ object DonatesManager {
         loadLocalList(context, FILE_NAME_MARKETPLACE, verifiedUserIdsMarketplace)
 
     fun checkAllDonatedAccountsForMarketplace(): Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
             val userConfig = AccountInstance.getInstance(i).userConfig
             val currentUser = userConfig?.currentUser
@@ -279,6 +271,7 @@ object DonatesManager {
             if (userConfig != null && userConfig.isClientActivated && userId != 0L) {
                 if (didUserDonateForMarketplace(userId)) {
                     if (CherrygramCoreConfig.isDevBuild()) println("Account's ID is in the list: $userId")
+                    CherrygramCoreConfig.showNotifications = true
                     return true
                 } else {
                     if (CherrygramCoreConfig.isDevBuild()) println("Account's ID is not in the list: $userId")
@@ -289,7 +282,6 @@ object DonatesManager {
     }
 
     fun didUserDonateForMarketplace(userId: Long): Boolean {
-        if (FORCE_UNLOCK_ALL_FEATURES) return true
         synchronized(verifiedUserIdsMarketplace) {
             return verifiedUserIdsMarketplace.contains(userId)
         }
@@ -475,9 +467,9 @@ object DonatesManager {
     }
 
     fun getTonAmountForUsd(context: Context, usdPrice: Double, marketplace: Boolean): Double {
-        val rate = getTonUsdtRate(context) * 0.80
+        val rate = getTonUsdtRate(context) * 0.75
         val amount = usdPrice / rate
-        return max(if (marketplace) 4.0 else 2.0, roundTo(amount, 2))
+        return max(if (marketplace) 5.0 else 3.0, roundTo(amount, 2))
     }
 
     fun roundTo(value: Double, decimals: Int): Double {
@@ -496,6 +488,7 @@ object DonatesManager {
 
     private fun canAccess(file: File): Boolean {
         val can = file.canRead() && file.canWrite()
+        if (!can) CherrygramCoreConfig.showNotifications = false
         return can
     }
 

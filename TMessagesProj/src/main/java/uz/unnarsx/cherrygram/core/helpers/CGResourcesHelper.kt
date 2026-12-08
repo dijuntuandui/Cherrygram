@@ -33,19 +33,8 @@ object CGResourcesHelper {
     /** About app start */
     @JvmStatic
     fun getAppName(): String {
-        // Aiqiyi: 自定义标题优先。CI 编的是 PlayStore 变体，
-        // 下面 isPlayStoreBuild() 分支会把 "Cherrygram" 硬编码返回，
-        // 导致标题栏、关于页、会话列表等处出现上游名字。
-        val custom: String = try {
-            uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.customAppTitle
-        } catch (t: Throwable) {
-            ""
-        }
-        if (custom.trim().isNotEmpty()) {
-            return custom.trim()
-        }
         if (CherrygramCoreConfig.isStandaloneStableBuild() || CherrygramCoreConfig.isPlayStoreBuild()) {
-            return getString(R.string.CG_AppName)
+            return "Cherrygram"
         } else if (CherrygramCoreConfig.isStandaloneBetaBuild()) {
             return "Cherrygram Beta"
         } else if (CherrygramCoreConfig.isStandalonePremiumBuild()) {
@@ -106,26 +95,13 @@ object CGResourcesHelper {
 
     @JvmStatic
     fun getAboutString(): String {
-        return "爱琦艺客户端 v" + BuildVars.BUILD_VERSION_STRING + " (" + getAbiCode() + ")" +
+        return getAppName() + " v" + getCherryVersion() + " (" + getAbiCode() + ")" +
                     "\n" +
-                    "基于 Cherrygram v" + getCherryVersion() + " 版本开发" +
+                    "Based on Telegram v" + BuildVars.BUILD_VERSION_STRING + " (" + getSourceCodeVersion() + ")" +
                     "\n" +
                     Constants.CG_AUTHOR +
                     "\n" +
-                    "更新日期：" + getFormattedBuildDate()
-    }
-
-    /** 将 BuildConfig.GET_BUILD_DATE 的原始值转成 yyMMdd 形式的中文日期，解析失败则原样返回 */
-    fun getFormattedBuildDate(): String {
-        val raw = getBuildDate()
-        try {
-            val fmtIn = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.US)
-            val fmtOut = java.text.SimpleDateFormat("yyyy年M月d日", java.util.Locale.CHINA)
-            val d = fmtIn.parse(raw)
-            if (d != null) return fmtOut.format(d)
-        } catch (ignore: Throwable) {
-        }
-        return raw
+                    "Build date: " + getBuildDate()
     }
     /** About app finish */
 
@@ -203,6 +179,7 @@ object CGResourcesHelper {
         return (LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.DARK_CHERRY_BRA)
                 || LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.WHITE_CHERRY_BRA)
                 || LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.VIOLET_SUNSET_CHERRY_BRA)
+                || LauncherIconController.isEnabled(LauncherIconController.LauncherIcon.PALMS_CHERRY_BRA)
         )
     }
 

@@ -91,17 +91,6 @@ public class SettingsHelper {
         return i;
     }
 
-    /**
-     * [Aiqiyi] 兼容旧调用：全 App 开关已统一为液态玻璃样式，本方法等同 asSwitchCG。
-     */
-    public static UItem asLiquidSwitchCG(int id, CharSequence text) {
-        return asSwitchCG(id, text);
-    }
-
-    public static UItem asLiquidSwitchCG(int id, CharSequence text, CharSequence subtext) {
-        return asSwitchCG(id, text, subtext);
-    }
-
     public static UItem asExpandableSwitch(int id, CharSequence text, CharSequence subText) {
         UItem item = new UItem(UniversalAdapter.VIEW_TYPE_EXPANDABLE_SWITCH, false);
         item.id = id;

@@ -85,7 +85,10 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
                     .setChecked(CherrygramPrivacyConfig.INSTANCE.getHideArchivedStories())
             );
         }
-        // [Aiqiyi] 归档伪装开关已移除（功能固定关闭，上滑显示正常「已归档的聊天」）
+        items.add(SettingsHelper.asSwitchCG(hideArchiveFromChatsListRow, getString(R.string.SP_HideArchive), getString(R.string.SP_HideArchive_Desc))
+                .setChecked(CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList())
+                .slug("hideArchive")
+        );
         if (getChatsPasswordHelper().checkBiometricAvailable()) {
             items.add(UItem.asShadow(null));
             items.add(
@@ -137,7 +140,9 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
             items.add(UItem.asShadow(getString(R.string.SP_AskBioToOpenChats_Desc)));
 
             if (CherrygramPrivacyConfig.INSTANCE.getAskBiometricsToOpenChat()) {
-                items.add(UItem.asButton(lockedChatsRow, R.drawable.msg_discussion, getString(R.string.SP_LockedChats), String.valueOf(getChatsPasswordHelper().getLockedChatsCount())));
+                items.add(UItem.asButton(lockedChatsRow, R.drawable.msg_discussion, getString(R.string.SP_LockedChats), String.valueOf(getChatsPasswordHelper().getLockedChatsCount()))
+                        .slug("lockedChats")
+                );
             }
             items.add(SettingsHelper.asSwitchCG(requireBiometricsToDeleteChatsRow, getString(R.string.SP_AskPinBeforeDelete), getString(R.string.SP_AskPinBeforeDelete_Desc))
                     .setChecked(CherrygramPrivacyConfig.INSTANCE.getAskPasscodeBeforeDelete())
@@ -148,7 +153,9 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
                     .slug("useSystemPin")
             );
         }
-        items.add(UItem.asButton(testFingerprintRow, R.drawable.fingerprint, getString(R.string.SP_TestFingerprint)));
+        items.add(UItem.asButton(testFingerprintRow, R.drawable.fingerprint, getString(R.string.SP_TestFingerprint))
+                .slug("testFingerprint")
+        );
         items.add(UItem.asShadow(getString(R.string.SP_TestFingerprint_Desc)));
 
         items.add(UItem.asHeader(getString(R.string.LocalMiscellaneousCache)));
@@ -177,6 +184,11 @@ public class PrivacyPreferencesEntry extends BaseCGPreferencesEntry {
         } else if (item.id == hideArchiveFromChatsListRow) {
             CherrygramPrivacyConfig.INSTANCE.setHideArchiveFromChatsList(!CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList());
             SettingsHelper.updateCheckState(view, CherrygramPrivacyConfig.INSTANCE.getHideArchiveFromChatsList());
+
+            CherrygramPrivacyConfig.INSTANCE.setAskBiometricsToOpenArchive(getChatsPasswordHelper().checkBiometricAvailable());
+            updateRows(true);
+
+            showRestartBulletin();
         } else if (item.id == askBiometricsToOpenDialogsRow) {
             expandedBiometricSection = !expandedBiometricSection;
             item.collapsed = !item.collapsed;

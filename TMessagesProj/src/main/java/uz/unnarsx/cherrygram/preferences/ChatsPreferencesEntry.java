@@ -42,9 +42,7 @@ import java.util.function.Supplier;
 
 import uz.unnarsx.cherrygram.chats.helpers.ChatsHelper2;
 import uz.unnarsx.cherrygram.core.VibrateUtil;
-import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramChatsConfig;
-import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import uz.unnarsx.cherrygram.core.firebase.FirebaseAnalyticsHelper;
 import uz.unnarsx.cherrygram.core.helpers.DeeplinkHelper;
 import uz.unnarsx.cherrygram.helpers.ui.PopupHelper;
@@ -55,28 +53,26 @@ import uz.unnarsx.cherrygram.preferences.helpers.SettingsHelper;
 
 public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
 
-    private final int glareEffectsRow = 1, headerSettingsRow = 2, centerTitleRow = 3, centerTitleAdaptiveWidthRow = 4, unreadBadgeRow = 5, iOSUnreadBadgeRow = 6, chatMenuShortcutsRow = 7;
+    private final int headerSettingsRow = 1, centerTitleRow = 2, centerTitleAdaptiveWidthRow = 3, unreadBadgeRow = 4, iOSUnreadBadgeRow = 5, chatMenuShortcutsRow = 6;
 
-    private final int customBackgroundInChatsRow = 8, snowflakesRow = 9;
+    private final int customBackgroundInChatsRow = 7, snowflakesRow = 8;
 
-    private final int bottomBarSettingsRow = 10, iOSMessageInputField = 11, sendAsChannelButtonRow = 12, hideBottomBarRow = 13, recentEmojisStickersRow = 14;
+    private final int bottomBarSettingsRow = 9, iOSMessageInputField = 10, sendAsChannelButtonRow = 11, hideBottomBarRow = 12, recentEmojisStickersRow = 13;
 
-    private final int messagesPreferencesRow = 15;
+    private final int messagesPreferencesRow = 14;
 
-    private final int customChatRow = 16;
+    private final int customChatRow = 15;
 
-    private final int autoQuoteRow = 17, disableSwipeToNextRow = 18, disableVibrationRow = 19, openLinksInIVRow = 20;
+    private final int autoQuoteRow = 16, disableSwipeToNextRow = 17, disableVibrationRow = 18, openLinksInIVRow = 19;
 
-    private final int hideKbdSliderRow = 21;
+    private final int hideKbdSliderRow = 20;
 
-    private final int voiceMessagesAutoPlayRow = 22, multiMicRow = 23, recordInStereoRow = 24, playVideoOnVolumeBtnRow = 25, autoPauseVideoRow = 26;
+    private final int voiceMessagesAutoPlayRow = 21, multiMicRow = 22, recordInStereoRow = 23, muteSystemSounds = 24, playVideoOnVolumeBtnRow = 25, autoPauseVideoRow = 26;
 
     private final int videoSeekSliderRow = 27;
 
     private final int notificationSoundRow = 28, vibrateInChatsRow = 29;
 
-    private final int aqyBlurMsgMenuRow = 41, aqyCompactMsgMenuRow = 42, aqyMsgFilterRow = 43, aqyFoldersAtBottomRow = 44, aqyMsgFilterPageRow = 45;
-    private final int aqyLiquidGlassBubbleRow = 46;
     private boolean expandedHeaderSettingsSection = false;
     private boolean expandedBottomBarSettingsSection = false;
 
@@ -102,15 +98,11 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asHeader(getString(R.string.AP_Header_Appearance)));
-        items.add(SettingsHelper.asSwitchCG(glareEffectsRow, getString(R.string.CP_StrokeOnViews))
-                .setChecked(CherrygramChatsConfig.INSTANCE.getGlareEffects())
-                .slug("glareEffects")
-        );
         items.add(
                 SettingsHelper.asExpandableSwitch(
                         headerSettingsRow,
                         R.drawable.msg_photo_settings_solar,
-                        applyNewSpan(getString(R.string.AP_Header)),
+                        getString(R.string.AP_Header),
                         " "
                 )
                 .setCollapsed(!expandedHeaderSettingsSection)
@@ -169,7 +161,7 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
                 SettingsHelper.asExpandableSwitch(
                         bottomBarSettingsRow,
                         R.drawable.msg_photo_settings_solar,
-                        applyNewSpan(getString(R.string.CP_BottomBar)),
+                        getString(R.string.CP_BottomBar),
                         " "
                 )
                 .setCollapsed(!expandedBottomBarSettingsSection)
@@ -258,16 +250,20 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(getString(R.string.CP_Header_Record)));
-        items.add(SettingsHelper.asSwitchCG(multiMicRow, applyNewSpan(getString(R.string.CP_RecordMultiMic)), getString(R.string.CP_RecordMultiMic_Desc))
+        items.add(SettingsHelper.asSwitchCG(multiMicRow, getString(R.string.CP_RecordMultiMic), getString(R.string.CP_RecordMultiMic_Desc))
                 .setChecked(CherrygramChatsConfig.INSTANCE.getRecordMultiMic())
                 .slug("multiMic")
         );
         if (CherrygramChatsConfig.INSTANCE.getRecordMultiMic()) {
-            items.add(SettingsHelper.asSwitchCG(recordInStereoRow, applyNewSpan(getString(R.string.CP_RecordInStereo)), AndroidUtilities.replaceTags(getString(R.string.CP_RecordInStereo_Desc)))
+            items.add(SettingsHelper.asSwitchCG(recordInStereoRow, getString(R.string.CP_RecordInStereo), AndroidUtilities.replaceTags(getString(R.string.CP_RecordInStereo_Desc)))
                     .setChecked(CherrygramChatsConfig.INSTANCE.getRecordInStereo())
                     .slug("recordInStereo")
             );
         }
+        items.add(SettingsHelper.asSwitchCG(muteSystemSounds, applyNewSpan(getString(R.string.CP_MuteSystemSounds)), getString(R.string.CP_MuteSystemSounds_Desc))
+                .setChecked(CherrygramChatsConfig.INSTANCE.getMuteSystemSounds())
+                .slug("muteSystemSounds")
+        );
         items.add(SettingsHelper.asSwitchCG(voiceMessagesAutoPlayRow, getString(R.string.CP_VoiceMessagesAutoPlay))
                 .setChecked(CherrygramChatsConfig.INSTANCE.getVoiceMessagesAutoPlay())
                 .slug("voiceAutoPlay")
@@ -307,52 +303,11 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
         );
         items.add(UItem.asShadow(getString(R.string.CP_VibrateInChats_Desc)));
         items.add(UItem.asShadow(null));
-
-        items.add(UItem.asHeader(getString(R.string.AQY_Optimization)));
-        items.add(SettingsHelper.asSwitchCG(aqyBlurMsgMenuRow, getString(R.string.CP_BlurMessageMenu), getString(R.string.CP_BlurMessageMenu_Desc))
-                .setChecked(CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground())
-                .slug("aqyBlurMsgMenu")
-        );
-        items.add(SettingsHelper.asSwitchCG(aqyCompactMsgMenuRow, getString(R.string.CP_MessageMenuCompactLayout),
-                        getString(R.string.CP_MessageMenuCompactLayout_Desc) + "\n\n" + getString(R.string.CP_MessageMenuCompactLayout_Dot))
-                .setChecked(CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView())
-                .slug("aqyCompactMsgMenu")
-        );
-        items.add(SettingsHelper.asSwitchCG(aqyMsgFilterRow, getString(R.string.CP_Message_Filtering_Filter), getString(R.string.CP_Message_Filtering_Filter_Desc))
-                .setChecked(CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters())
-                .slug("aqyMsgFilter")
-        );
-        items.add(SettingsHelper.asSwitchCG(aqyLiquidGlassBubbleRow, getString(R.string.AQY_LiquidGlassBubble), getString(R.string.AQY_LiquidGlassBubble_Desc))
-                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiLiquidGlassBubble())
-                .slug("aqyLiquidGlassBubble")
-        );
-        items.add(SettingsHelper.asSwitchCG(aqyFoldersAtBottomRow, getString(R.string.AP_FoldersAtBottom))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom())
-                .slug("aqyFoldersAtBottom")
-        );
-        items.add(
-                SettingsActivity.SettingCell.Factory.of(
-                        aqyMsgFilterPageRow, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom,
-                        R.drawable.settings_message_filrers_filled_solar,
-                        getString(R.string.CP_Message_Filtering),
-                        getString(R.string.CGP_MessagesFilter_Desc),
-                        true
-                )
-                .slug(DeeplinkHelper.DeepLinksRepo.CG_Message_Filters)
-        );
-        items.add(UItem.asShadow(null));
     }
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == glareEffectsRow) {
-            CherrygramChatsConfig.INSTANCE.setGlareEffects(!CherrygramChatsConfig.INSTANCE.getGlareEffects());
-            SettingsHelper.updateCheckState(view, CherrygramChatsConfig.INSTANCE.getGlareEffects());
-
-            expandedHeaderSettingsSection = true;
-            expandedBottomBarSettingsSection = true;
-            updateRows(true);
-        } else if (item.id == headerSettingsRow) {
+        if (item.id == headerSettingsRow) {
             expandedHeaderSettingsSection = !expandedHeaderSettingsSection;
             item.collapsed = !item.collapsed;
 
@@ -443,6 +398,9 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramChatsConfig.INSTANCE.getRecordInStereo());
 
             showRestartBulletin();
+        } else if (item.id == muteSystemSounds) {
+            CherrygramChatsConfig.INSTANCE.setMuteSystemSounds(!CherrygramChatsConfig.INSTANCE.getMuteSystemSounds());
+            SettingsHelper.updateCheckState(view, CherrygramChatsConfig.INSTANCE.getMuteSystemSounds());
         } else if (item.id == playVideoOnVolumeBtnRow) {
             CherrygramChatsConfig.INSTANCE.setPlayVideoOnVolume(!CherrygramChatsConfig.INSTANCE.getPlayVideoOnVolume());
             SettingsHelper.updateCheckState(view, CherrygramChatsConfig.INSTANCE.getPlayVideoOnVolume());
@@ -478,31 +436,6 @@ public class ChatsPreferencesEntry extends BaseCGPreferencesEntry {
 
                 SettingsHelper.updateButtonValue(view, getVibrationValue());
             });
-        } else if (item.id == aqyBlurMsgMenuRow) {
-            CherrygramMessagesConfig.INSTANCE.setBlurMessageMenuBackground(!CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getBlurMessageMenuBackground());
-
-            showRestartBulletin();
-        } else if (item.id == aqyCompactMsgMenuRow) {
-            CherrygramMessagesConfig.INSTANCE.setMsgMenuItemsCompactView(!CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView());
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getMsgMenuItemsCompactView());
-        } else if (item.id == aqyMsgFilterRow) {
-            CherrygramMessagesConfig.INSTANCE.setEnableMsgFilters(!CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters());
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getEnableMsgFilters());
-        } else if (item.id == aqyLiquidGlassBubbleRow) {
-            CherrygramMessagesConfig.INSTANCE.setAiqiyiLiquidGlassBubble(!CherrygramMessagesConfig.INSTANCE.getAiqiyiLiquidGlassBubble());
-            // [Aiqiyi GLASS-BUBBLE] Theme.getColor 里用了静态缓存，切开关时要失效。
-            org.telegram.ui.ActionBar.Theme.invalidateAiqiyiGlassCache();
-            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiLiquidGlassBubble());
-
-            getParentLayout().rebuildAllFragmentViews(false, false);
-        } else if (item.id == aqyFoldersAtBottomRow) {
-            CherrygramAppearanceConfig.INSTANCE.setFoldersAtBottom(!CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getFoldersAtBottom());
-
-            showRestartBulletin();
-        } else if (item.id == aqyMsgFilterPageRow) {
-            CherrygramPreferencesNavigator.INSTANCE.createMessageFilter(this);
         }
     }
 

@@ -14,18 +14,18 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig
 object Constants {
 
     @JvmField
-    var CG_AUTHOR = "更新频道：@AiqiyiClientend01"
+    var CG_AUTHOR = "Updates: @CherrygramAPKs"
 
     /** CG Links start */
     @JvmField
-    var CG_CHANNEL_USERNAME = "AiqiyiClientend01"
+    var CG_CHANNEL_USERNAME = "cherrygram"
     @JvmField
-    var CG_CHANNEL_URL = "https://t.me/AiqiyiClientend01"
+    var CG_CHANNEL_URL = "https://t.me/cherrygram"
 
     @JvmField
-    var CG_APKS_CHANNEL_USERNAME = "AiqiyiClientend01"
+    var CG_APKS_CHANNEL_USERNAME = "CherrygramAPKs"
     @JvmField
-    var CG_APKS_CHANNEL_URL = "https://t.me/AiqiyiClientend01"
+    var CG_APKS_CHANNEL_URL = "https://t.me/CherrygramAPKs"
 
     @JvmField
     var CG_BETA_APKS_CHANNEL_USERNAME = "CherrygramBetaAPKs"
@@ -41,8 +41,10 @@ object Constants {
     var CG_OFFTOPIC_CHAT_USERNAME = "CherrygramOfftopic"
 
     @JvmField
-    var UPDATE_APP_URL = if (CherrygramCoreConfig.isPlayStoreBuild()) "https://play.google.com/store/apps/details?id=com.iosAiqiyi" else CG_CHANNEL_URL
+    var UPDATE_APP_URL = if (CherrygramCoreConfig.isPlayStoreBuild()) "https://play.google.com/store/apps/details?id=uz.unnarsx.cherrygram" else CG_CHANNEL_URL
 
+    @JvmField
+    var CG_WEB_SITE_URL = "https://arslan4k1390.github.io/cherrygram/"
     @JvmField
     var CG_PRIVACY_URL = "https://arslan4k1390.github.io/cherrygram/privacy"
     @JvmField
@@ -52,15 +54,18 @@ object Constants {
     var CG_CROWDIN_URL = "https://crowdin.com/project/cherrygram"
     @JvmField
     var CG_GITHUB_URL = "https://github.com/arsLan4k1390/Cherrygram"
+
+    @JvmField
+    var TIKTOK_URL = "https://www.tiktok.com/@cherrygram_official"
     /** CG Links finish */
 
     const val PACKAGE_NAME = "uz.unnarsx.cherrygram"
 
     /** CG Chats IDs start */
     const val Cherrygram_Owner = 282287840L // Cherrygram Owner (Arslan)
-    const val Cherrygram_Channel = 1003947415395L // Aiqiyi Channel
+    const val Cherrygram_Channel = 1776033848L // Cherrygram Channel
     const val Cherrygram_Support = 1554776538L // Cherrygram Support Group
-    const val Cherrygram_APKs = 1003947415395L // Aiqiyi Channel
+    const val Cherrygram_APKs = 1557718915L // Cherrygram APKs
     const val Cherrygram_Beta = 1544768810L // Cherrygram Beta APKs
     const val Cherrygram_Archive = 1719103382L // Cherrygram Archive
     /** CG Chats IDs finish */

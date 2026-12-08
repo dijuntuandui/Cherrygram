@@ -11,8 +11,8 @@ package uz.unnarsx.cherrygram.core.configs
 
 import android.app.Activity
 import android.content.SharedPreferences
+import android.os.Build
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.SharedConfig
 import uz.unnarsx.cherrygram.camera.CameraXUtils
 import uz.unnarsx.cherrygram.preferences.boolean
 import uz.unnarsx.cherrygram.preferences.float
@@ -33,7 +33,7 @@ object CherrygramCameraConfig {
 
     /** Camera start */
     var disableAttachCamera by sharedPreferences.boolean("CP_DisableAttachCam", true)
-    var useDualCamera by sharedPreferences.boolean("CP_UseDualCameraX", false)
+    var useDualCamera by sharedPreferences.boolean("CP_UseDualCamera", false)
 
     const val Camera16to9 = 0
     const val Camera4to3 = 1
@@ -42,20 +42,15 @@ object CherrygramCameraConfig {
     var cameraAspectRatio by sharedPreferences.int("CP_CameraAspectRatio", CameraAspectDefault)
     /** Camera finish */
 
-    var newCamera2Design by sharedPreferences.boolean("CP_NewCamera2Design1", false)
-
     /** Videomessages start */
+    var useNewEncoder by sharedPreferences.boolean("CP_CameraNewEncoder", false)
     var cameraResolution by sharedPreferences.int("CP_CameraResolution", -1)
     var startFromUltraWideCam by sharedPreferences.boolean("CP_StartFromUltraWideCam", true)
 
     /** CameraX FPS start */
-    const val CameraXFpsRangeDefault = 0
-    const val CameraXFpsRange25to30 = 1
-    const val CameraXFpsRange30to30 = 2
-    const val CameraXFpsRange30to60 = 3
-    const val CameraXFpsRange60to60 = 4
-    var cameraXFpsRange by sharedPreferences.int("CP_CameraXFpsRangeValueF",
-        if (SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE) CameraXFpsRange25to30 else CameraXFpsRangeDefault)
+    const val CameraXFpsRange30 = 0
+    const val CameraXFpsRange60 = 1
+    var cameraXFpsRange by sharedPreferences.int("CP_CameraFpsRange", CameraXFpsRange30)
     /** CameraX FPS finish */
 
     var videoStabilisation by sharedPreferences.boolean("CP_VideoStabilisation", false)
@@ -81,6 +76,7 @@ object CherrygramCameraConfig {
     var videoMessagesRearFlashIntensity by sharedPreferences.float("CG_Round_Rear_Flash_Intensity", 1f)
     var videoMessagesHintCount by sharedPreferences.int("CG_Round_Flash_Hint_Count", 0)
     var zoomHintCount by sharedPreferences.int("CG_Round_Zoom_Hint_Count", 0)
+    var fixZoomSlider by sharedPreferences.boolean("CP_FixZoomSlider", /*isOnePlus()*/ false)
 
     fun checkVideoMessagesHint() {
         try {
@@ -93,25 +89,9 @@ object CherrygramCameraConfig {
             }
         } catch (_: Exception) {}
     }
+
+    private fun isOnePlus(): Boolean =
+        Build.MANUFACTURER.equals("OnePlus", ignoreCase = true) || Build.BRAND.equals("OnePlus", ignoreCase = true)
     /** Videomessages finish */
 
-    /** 视频专区 start（移植自黄昏内置视频录制） */
-    var huanghunBuiltinCameraEnabled by sharedPreferences.boolean("HuanghunBuiltinCameraEnabled", false)
-    var huanghunBuiltinVideoSound by sharedPreferences.boolean("HuanghunBuiltinVideoSound", true)
-    var huanghunBuiltinRoundVideo by sharedPreferences.boolean("HuanghunBuiltinRoundVideo", true)
-    var huanghunBuiltinSquareVideo by sharedPreferences.boolean("HuanghunBuiltinSquareVideo", false)
-    var huanghunVideoToGif by sharedPreferences.boolean("HuanghunVideoToGif", false)
-    /** 视频专区 finish */
-
-    /** 通话专区 start（移植自黄昏通话虚拟摄像头） */
-    const val HuanghunCallCamFront = 0
-    const val HuanghunCallCamRear = 1
-    const val HuanghunCallCamScreen = 2
-    // 0=前置，1=后置，2=手机屏幕；默认后置，保持官方默认通话体验。
-    var huanghunCallDefaultCamera by sharedPreferences.int("HuanghunCallDefaultCamera", HuanghunCallCamRear)
-    // 关闭时通话始终走 Telegram 官方前后摄像头或屏幕共享采集流程。
-    var huanghunCallVirtualCameraEnabled by sharedPreferences.boolean("HuanghunCallVirtualCameraEnabled", false)
-    // 开启虚拟摄像头时默认保留内置视频原声，用户可在通话专区关闭。
-    var huanghunCallVirtualVideoSound by sharedPreferences.boolean("HuanghunCallVirtualVideoSound", true)
-    /** 通话专区 finish */
 }
