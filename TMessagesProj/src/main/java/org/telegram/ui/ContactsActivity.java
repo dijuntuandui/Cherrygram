@@ -506,6 +506,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
             @Override
             public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
+                if (top && uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
+                    return;
+                }
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
                     canvas.drawRect(rectTmp, blurScrimPaint);
                     return;

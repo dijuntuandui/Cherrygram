@@ -28,6 +28,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
@@ -258,6 +260,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiBlurBehind.show(true);
     }
 
+    private final Path aiqiyiClipPath = new Path();
+    private final RectF aiqiyiClipRect = new RectF();
+    // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
+    private void drawAiqiyiCapsuleBlur(Canvas canvas, float l, float t, float r, float b) {
+        ensureAiqiyiBlurBehind();
+        if (aiqiyiBlurBehind == null) {
+            return;
+        }
+        final long now = SystemClock.uptimeMillis();
+        if (now - aiqiyiBlurLastAt > 250) {
+            aiqiyiBlurLastAt = now;
+            aiqiyiBlurBehind.invalidate();
+        }
+        canvas.save();
+        aiqiyiClipRect.set(l, t, r, b);
+        aiqiyiClipPath.reset();
+        aiqiyiClipPath.addRoundRect(aiqiyiClipRect, dp(23), dp(23), Path.Direction.CW);
+        canvas.clipPath(aiqiyiClipPath);
+        aiqiyiBlurBehind.draw(canvas);
+        canvas.restore();
+    }
     private void drawAiqiyiBlurBackground(Canvas canvas) {
         ensureAiqiyiBlurBehind();
         if (aiqiyiBlurBehind == null) {
@@ -2694,6 +2717,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
+                if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
+                }
                 glassDrawableBack.draw(canvas);
             }
         } catch (Throwable th) {
@@ -2701,8 +2727,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         try {
             if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
-                glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+                final int aiqiyiMenuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
+                glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                }
                 glassDrawableMenu.draw(canvas);
             }
         } catch (Throwable th) {
