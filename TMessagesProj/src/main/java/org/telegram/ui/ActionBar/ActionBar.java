@@ -260,6 +260,33 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiBlurBehind.show(true);
     }
 
+    private final Paint aiqiyiPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint aiqiyiPillStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint aiqiyiPillHi = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // [Aiqiyi] 胶囊自己画，不经过玻璃工厂也不经过 BlurBehindDrawable。
+    // 深色页面：20% 白 —— 在灰底上看是浅灰磨砂片；浅色页面：6% 黑。
+    private void drawAiqiyiPill(Canvas canvas, float l, float t, float r, float b) {
+        final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
+        final float rad = dp(23);
+        aiqiyiClipRect.set(l, t, r, b);
+
+        aiqiyiPillPaint.setStyle(Paint.Style.FILL);
+        aiqiyiPillPaint.setColor(dark ? 0x33FFFFFF : 0x0F000000);
+        canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillPaint);
+
+        // 顶部一道更亮的内高光，做出玻璃片的厚度感
+        aiqiyiPillHi.setStyle(Paint.Style.FILL);
+        aiqiyiPillHi.setColor(dark ? 0x14FFFFFF : 0x0AFFFFFF);
+        aiqiyiClipRect.set(l + dp(1), t + dp(1), r - dp(1), t + dp(3));
+        canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillHi);
+        aiqiyiClipRect.set(l, t, r, b);
+
+        aiqiyiPillStroke.setStyle(Paint.Style.STROKE);
+        aiqiyiPillStroke.setStrokeWidth(dp(0.8f));
+        aiqiyiPillStroke.setColor(dark ? 0x40FFFFFF : 0x22000000);
+        canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillStroke);
+    }
     private final Path aiqiyiClipPath = new Path();
     private final RectF aiqiyiClipRect = new RectF();
     // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
@@ -2718,9 +2745,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
+                    drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
+                } else {
+                    glassDrawableBack.draw(canvas);
                 }
-                glassDrawableBack.draw(canvas);
             }
         } catch (Throwable th) {
             FileLog.e(th);
@@ -2731,9 +2759,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                    drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                } else {
+                    glassDrawableMenu.draw(canvas);
                 }
-                glassDrawableMenu.draw(canvas);
             }
         } catch (Throwable th) {
             FileLog.e(th);
