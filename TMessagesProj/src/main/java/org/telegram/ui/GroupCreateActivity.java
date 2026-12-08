@@ -766,6 +766,9 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
     }
 
     private void drawBlurRect(Canvas canvas, RectF rect, Paint paint) {
+        if (uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
+            return;
+        }
         canvas.drawRect(rect, paint);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null) {
             return;

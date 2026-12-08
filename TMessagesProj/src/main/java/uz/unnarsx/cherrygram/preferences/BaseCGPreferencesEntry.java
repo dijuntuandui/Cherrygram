@@ -160,6 +160,10 @@ public class BaseCGPreferencesEntry extends UniversalFragment {
 
             @Override
             protected void onDraw(@NonNull Canvas canvas) {
+                // [Aiqiyi] 顶栏透明总闸：这一层是自己画的 blur+scrim，绕过了基类 drawBlurRect。
+                if (uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
+                    return;
+                }
                 var actionBarHeight = actionBarContainer.getMeasuredHeight();
                 rect.set(0, 0, getMeasuredWidth(), actionBarHeight);
                 blurScrimPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider));
