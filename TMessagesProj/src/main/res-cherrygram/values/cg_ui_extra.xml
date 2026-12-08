@@ -32,13 +32,6 @@
     <string name="CP_BokehEffect">Bokeh effect</string>
     <string name="CP_MuteSystemSounds">Mute system sounds</string>
     <string name="EP_NavigationAnimationPE">Google (PE)</string>
-    <item type="id" name="mask" />
-    <item type="id" name="textAssist" />
-    <item type="id" name="theme_bind" />
-    <item type="id" name="tvWidget" />
-    <attr name="windowAnimationStyle" format="reference" />
-    <attr name="windowEnterAnimation" format="reference" />
-    <attr name="windowExitAnimation" format="reference" />
     <color name="system_accent1_0">#FFFFFF</color>
     <color name="system_accent1_10">#F0EFFF</color>
     <color name="system_accent1_50">#F0EFFF</color>
@@ -104,5 +97,4 @@
     <color name="system_neutral2_800">#4E4C57</color>
     <color name="system_neutral2_900">#35333D</color>
     <color name="system_neutral2_1000">#35333D</color>
-    <style name="Theme_TMessages" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
 </resources>
