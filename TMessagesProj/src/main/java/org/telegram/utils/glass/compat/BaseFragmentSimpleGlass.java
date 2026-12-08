@@ -228,7 +228,9 @@ public class BaseFragmentSimpleGlass {
     public void setViews(FrameLayout contentView, SectionsScrollView listView, @Nullable View actionBar, Theme.ResourcesProvider resourceProvider) {
         this.contentView = contentView;
         this.clipView = listView;
-        capture = (canvas, position) -> Blur3Utils.captureRelativeParent(listView, canvas, position, listView, contentView);
+        // [Aiqiyi] 本地 SectionsScrollView 不实现 IBlur3Capture，这条路径不做抓帧
+        capture = (canvas, position) -> {
+        };
         glassEngine.addScrolledView(listView);
 
         listView.setClipToPadding(false);
