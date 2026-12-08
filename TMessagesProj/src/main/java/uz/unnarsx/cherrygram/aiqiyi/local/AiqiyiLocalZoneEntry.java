@@ -60,6 +60,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     private final int localGiftListRow = 336;
     // Aiqiyi: 临时导出礼物目录（用于挑选模板，挑完即删）
     private final int DUMP_ROW = 337;
+    // Aiqiyi: 胶囊顶栏探针
+    private final int GLASS_PROBE_ROW = 340;
 
     @Override
     protected CharSequence getTitle() {
@@ -182,6 +184,13 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                 .slug("aqy_local_time_count")
         );
         items.add(UItem.asShadow(getString(R.string.AQY_LocalTime_Note)));
+
+        // ===== 界面实验 =====
+        items.add(UItem.asHeader("界面实验"));
+        items.add(UItem.asButton(GLASS_PROBE_ROW, "胶囊顶栏探针",
+                        "验证上游 SimpleActionBar 胶囊（实色 / 玻璃两档）")
+                .slug("aqy_glass_probe")
+        );
     }
 
     @Override
@@ -227,6 +236,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             showAddLocalGiftDialog();
         } else if (item.id == DUMP_ROW) {
             dumpGiftCatalog();
+        } else if (item.id == GLASS_PROBE_ROW) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.ui.AiqiyiGlassProbeFragment());
         } else if (item.id == localMessageOverrideRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalMessageOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride());
             AiqiyiLocalMessageHelper.invalidate();
