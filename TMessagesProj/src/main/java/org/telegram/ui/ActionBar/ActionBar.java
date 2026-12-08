@@ -2573,7 +2573,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (aiqiyiHeader) {
-            drawAiqiyiBlurBackground(canvas);
+            // [Aiqiyi] 全透明：不画模糊、不画色调、也不留 ActionBar 底色。
+            // 之前那块灰黑长方形就是模糊层 + 底色叠出来的，用户要的是直接透出背后内容。
+            if (getBackground() != null) {
+                setBackground(null);
+            }
         }
         final int p = dp(6);
         final int s = dp(46);
