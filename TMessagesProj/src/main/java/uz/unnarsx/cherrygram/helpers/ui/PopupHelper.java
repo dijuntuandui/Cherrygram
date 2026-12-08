@@ -131,8 +131,6 @@ public class PopupHelper {
             ArrayList<Runnable> clickListener,
             Runnable dismissRunnable
     ) {
-        if (fragment == null || fragment.getContext() == null) return;
-
         AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getContext(), fragment.getResourceProvider());
         builder.setTitle(title);
         final LinearLayout linearLayout = new LinearLayout(fragment.getContext());
@@ -186,15 +184,14 @@ public class PopupHelper {
 
     private static final Set<String> TELEGRAM_PACKAGES = Set.of("org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.messenger.beta");
 
-    private static Intent findOfficialTelegram(Context context, String uriString) {
-        Uri uri = Uri.parse(uriString);
+    private static Intent findOfficialTelegram(Context context, String uri) {
         var pm = context.getPackageManager();
-
-        for (String packageName : TELEGRAM_PACKAGES) {
-            var intent = new Intent(Intent.ACTION_VIEW, uri);
-            intent.setPackage(packageName);
-
-            if (intent.resolveActivity(pm) != null) {
+        var intent = new Intent(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse(uri));
+        var activities = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
+        for (var info : activities) {
+            if (TELEGRAM_PACKAGES.contains(info.activityInfo.packageName)) {
+                intent.setPackage(info.activityInfo.packageName);
                 return intent;
             }
         }
@@ -229,7 +226,7 @@ public class PopupHelper {
             buttonTextView.setOnClickListener(v -> {
                 try {
                     context.startActivity(officialIntent);
-                } catch (ActivityNotFoundException | SecurityException e) {
+                } catch (ActivityNotFoundException e) {
                     context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.telegram.messenger")));
                 }
             });
@@ -266,22 +263,6 @@ public class PopupHelper {
             int timerInSeconds,
             boolean kaboom,
             Runnable onConfirm
-    ) {
-        showWarning(
-                context, resID, title, message, buttonText, timerInSeconds, kaboom, onConfirm, null
-        );
-    }
-
-    public static void showWarning(
-            Context context,
-            int resID,
-            String title,
-            CharSequence message,
-            String buttonText,
-            int timerInSeconds,
-            boolean kaboom,
-            Runnable onConfirm,
-            Runnable onDismissRunnable
     ) {
         if (!kaboom && CherrygramExtras.isUserAccountAdded(1714120111L) && onConfirm != null) {
             onConfirm.run();
@@ -329,12 +310,8 @@ public class PopupHelper {
                 .setCustomView(linearLayout)
                 .show();
 
-        if (onDismissRunnable != null) {
-            sheet.setOnDismissListener(onDismissRunnable);
-        }
-
-//        sheet.setCanDismissWithSwipe(false);
-//        sheet.setCanDismissWithTouchOutside(false);
+        sheet.setCanDismissWithSwipe(false);
+        sheet.setCanDismissWithTouchOutside(false);
         button.setTimer(timerInSeconds, () -> {
             sheet.setCanDismissWithSwipe(true);
             sheet.setCanDismissWithTouchOutside(true);

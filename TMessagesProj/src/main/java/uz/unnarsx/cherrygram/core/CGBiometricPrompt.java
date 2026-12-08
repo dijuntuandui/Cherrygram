@@ -28,8 +28,6 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.support.fingerprint.FingerprintManagerCompat;
 
 import java.util.ArrayList;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramPrivacyConfig;
@@ -50,9 +48,9 @@ public class CGBiometricPrompt {
     }
 
     private static BiometricPrompt.AuthenticationCallback createCallback(
-            Consumer<BiometricPrompt.AuthenticationResult> onSuccess,
+            java.util.function.Consumer<BiometricPrompt.AuthenticationResult> onSuccess,
             Runnable onFailed,
-            BiConsumer<Integer, CharSequence> onError
+            java.util.function.BiConsumer<Integer, CharSequence> onError
     ) {
         return new BiometricPrompt.AuthenticationCallback() {
             @Override
