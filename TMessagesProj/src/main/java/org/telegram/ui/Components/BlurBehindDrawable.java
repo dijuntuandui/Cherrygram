@@ -45,7 +45,7 @@ public class BlurBehindDrawable {
     private boolean error;
     private boolean animateAlpha = true;
 
-    private final float DOWN_SCALE = 15f;
+    public float downScale = 15f;
     private int lastH;
     private int lastW;
     private int toolbarH;
@@ -159,7 +159,7 @@ public class BlurBehindDrawable {
                     toolbarH = AndroidUtilities.statusBarHeight + AndroidUtilities.dp(200);
                     try {
                         int h = i == 0 ? toolbarH : lastH;
-                        blurredBitmapTmp[i] = Bitmap.createBitmap((int) (lastW / DOWN_SCALE), (int) (h / DOWN_SCALE), Bitmap.Config.ARGB_8888);
+                        blurredBitmapTmp[i] = Bitmap.createBitmap((int) (lastW / downScale), (int) (h / downScale), Bitmap.Config.ARGB_8888);
                         blurCanvas[i] = new Canvas(blurredBitmapTmp[i]);
                     } catch (Exception e) {
                         FileLog.e(e);
@@ -176,7 +176,7 @@ public class BlurBehindDrawable {
                     blurredBitmapTmp[i].eraseColor(getThemedColor(Theme.key_windowBackgroundWhite));
                 }
                 blurCanvas[i].save();
-                blurCanvas[i].scale(1f / DOWN_SCALE, 1f / DOWN_SCALE, 0, 0);
+                blurCanvas[i].scale(1f / downScale, 1f / downScale, 0, 0);
                 Drawable backDrawable = behindView.getBackground();
                 if (backDrawable == null) {
                     backDrawable = getBackgroundDrawable();
@@ -306,8 +306,8 @@ public class BlurBehindDrawable {
             // 若 renderingBitmap 尺寸刚好匹配、而 blurredBitmapTmp 是旧尺寸，
             // 该 if 会被跳过，导致 tmp 与渲染位图尺寸不一致，
             // 后续异步 scale 计算错配 -> 毛玻璃横向拉丝/错位。
-            final int aiqiyiTargetW = (int) (lastW / DOWN_SCALE);
-            final int aiqiyiTargetH = (int) (h / DOWN_SCALE);
+            final int aiqiyiTargetW = (int) (lastW / downScale);
+            final int aiqiyiTargetH = (int) (h / downScale);
             final Bitmap aiqiyiTmpCur = blurredBitmapTmp[i];
             final boolean aiqiyiTmpBad = aiqiyiTmpCur == null
                     || aiqiyiTmpCur.getWidth() != aiqiyiTargetW
@@ -319,20 +319,20 @@ public class BlurBehindDrawable {
                     queue.cleanupQueue();
                 }
 
-                blurredBitmapTmp[i] = Bitmap.createBitmap((int) (lastW / DOWN_SCALE), (int) (h / DOWN_SCALE), Bitmap.Config.ARGB_8888);
+                blurredBitmapTmp[i] = Bitmap.createBitmap((int) (lastW / downScale), (int) (h / downScale), Bitmap.Config.ARGB_8888);
                 if (i == 1) {
                     blurredBitmapTmp[i].eraseColor(getThemedColor(Theme.key_windowBackgroundWhite));
                 }
                 blurCanvas[i] = new Canvas(blurredBitmapTmp[i]);
 
-                int bitmapH = (int) ((i == 0 ? toolbarH : lastH) / DOWN_SCALE);
-                int bitmapW = (int) (lastW / DOWN_SCALE);
+                int bitmapH = (int) ((i == 0 ? toolbarH : lastH) / downScale);
+                int bitmapW = (int) (lastW / downScale);
                 renderingBitmap[i] = Bitmap.createBitmap(bitmapW, bitmapH, Bitmap.Config.ARGB_8888);
                 renderingBitmapCanvas[i] = new Canvas(renderingBitmap[i]);
                 renderingBitmapCanvas[i].scale((float) renderingBitmap[i].getWidth() / (float) blurredBitmapTmp[i].getWidth(), (float) renderingBitmap[i].getHeight() / (float) blurredBitmapTmp[i].getHeight());
 
                 blurCanvas[i].save();
-                blurCanvas[i].scale(1f / DOWN_SCALE, 1f / DOWN_SCALE, 0, 0);
+                blurCanvas[i].scale(1f / downScale, 1f / downScale, 0, 0);
                 Drawable backDrawable = behindView.getBackground();
                 if (backDrawable == null) {
                     backDrawable = getBackgroundDrawable();
@@ -389,9 +389,9 @@ public class BlurBehindDrawable {
                 backgroundBitmap = new Bitmap[2];
                 backgroundBitmapCanvas = new Canvas[2];
             }
-            int bitmapWidth = (int) (width / DOWN_SCALE);
+            int bitmapWidth = (int) (width / downScale);
             for (int i = 0; i < 2; i++) {
-                int h = (int) ((i == 0 ? toolbarH : height) / DOWN_SCALE);
+                int h = (int) ((i == 0 ? toolbarH : height) / downScale);
 
                 if (backgroundBitmap[i] != null && (backgroundBitmap[i].getHeight() != h || backgroundBitmap[i].getWidth() != bitmapWidth)) {
                     if (backgroundBitmap[i] != null) {

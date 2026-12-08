@@ -252,7 +252,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiBlurBehind = new BlurBehindDrawable(bv, this, BlurBehindDrawable.STATIC_CONTENT, resourcesProvider);
         aiqiyiBlurBehind.setAnimateAlpha(false);
         // 1/15 降采样下半径 15 等效 225px，糊成一坨看不出内容，调到 4 才辨得出块面。
-        aiqiyiBlurBehind.blurRadius = 4f;
+        // 1/6 降采样 + 半径 5，等效约 30px，能看出底下的文字块面在动。
+        aiqiyiBlurBehind.downScale = 6f;
+        aiqiyiBlurBehind.blurRadius = 5f;
         aiqiyiBlurBehind.show(true);
     }
 
