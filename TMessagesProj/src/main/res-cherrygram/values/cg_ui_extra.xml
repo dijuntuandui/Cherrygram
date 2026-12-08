@@ -97,4 +97,11 @@
     <color name="system_neutral2_800">#4E4C57</color>
     <color name="system_neutral2_900">#35333D</color>
     <color name="system_neutral2_1000">#35333D</color>
+    <item type="id" name="mask" />
+    <item type="id" name="textAssist" />
+    <item type="id" name="theme_bind" />
+    <item type="id" name="tvWidget" />
+    <attr name="windowAnimationStyle" format="reference" />
+    <attr name="windowEnterAnimation" format="reference" />
+    <attr name="windowExitAnimation" format="reference" />
 </resources>
