@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.RenderNode;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -324,7 +325,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // 实证：12-08 19:48 / 20:15 / 22:11、12-09 16:48 / 16:49 / 16:50 共 6 次
     // signal 11 SEGV_ACCERR，栈全在 libhwui computeTransformImpl(DirtyStack)。不要再打开。
     // 正确姿势是上游那套：页面自己提供内容 View（GlassEngine + CaptureSource），而不是反过来录父容器。
-    public static boolean AIQIYI_PAGE_BLUR = false;
+    public static boolean AIQIYI_PAGE_BLUR = true;
     private BlurredBackgroundSourceRenderNode aiqiyiPageSourceNode;
     private View aiqiyiPageSourceRoot;
     private boolean aiqiyiInPageCapture;
@@ -510,38 +511,52 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
             return ((MainTabsActivity.TabFragmentDelegate) fragment).getGlassSource();
         }
-        // [Aiqiyi] 二级页没有现成的玻璃源，这里自建一个「把页面内容录进 RenderNode」的源。
-        // 录制时跳过 ActionBar 自身，否则 ActionBar 画玻璃 -> 触发录制 -> 又画玻璃，会无限递归。
+        // [Aiqiyi] 250 - 甲方案：只「引用」内容 View 自己的 RenderNode，不重新 draw 页面子树。
+        // 重画子树会让 hwui 在 RenderThread 上对同一批 DisplayList 反复压变换栈，最终 SIGSEGV
+        // （libhwui computeTransformImpl / DirtyStack，native 崩溃，Java 层抓不住）。
+        // drawRenderNode 只是对已存在 DisplayList 的引用，不新增变换层，不触发那条路径。
         if (!AIQIYI_PAGE_BLUR || aiqiyiPageBlurFailed
                 || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || fragment == null) {
             return null;
         }
         final View root = fragment.getFragmentView();
-        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+        if (!(root instanceof ViewGroup) || root.getWidth() <= 0 || root.getHeight() <= 0) {
             return null;
         }
-        // [Aiqiyi] 含 SurfaceView / TextureView / WebView 的页面一律不录制：
-        // 这些 View 画进 RecordingCanvas 会抛异常或画出脏帧，直接留在纯色兜底源上。
-        if (aiqiyiHasUnsafeView(root, 0, new int[]{2000})) {
+        final View content = aiqiyiFindContentView((ViewGroup) root);
+        if (content == null || content.getWidth() <= 0 || content.getHeight() <= 0) {
+            return null;
+        }
+        // [Aiqiyi] 含 SurfaceView / TextureView / WebView 的内容不做源，直接留在纯色兜底。
+        if (aiqiyiHasUnsafeView(content, 0, new int[]{2000})) {
             aiqiyiPageBlurFailed = true;
             return null;
         }
         try {
-            if (aiqiyiPageSourceNode == null || aiqiyiPageSourceRoot != root) {
-                aiqiyiPageSourceRoot = root;
+            if (aiqiyiPageSourceNode == null || aiqiyiPageSourceRoot != content) {
+                aiqiyiPageSourceRoot = content;
+                final View src = content;
                 final BlurredBackgroundSourceRenderNode node = new BlurredBackgroundSourceRenderNode(aiqiyiBlankSource);
                 node.setupRenderer(new RenderNodeWithHash.Renderer() {
                     @Override
                     public void renderNodeCalculateHash(IBlur3Hash hash) {
-                        // 页面滚动没法精确探知，用 200ms 时间片做低频刷新，避免每帧重录整页。
+                        // 页面滚动没有可靠回调，用 200ms 时间片做低频刷新，避免每帧重取。
                         hash.add((int) (SystemClock.uptimeMillis() / 200L));
-                        hash.add(root.getWidth());
-                        hash.add(root.getHeight());
+                        hash.add(src.getWidth());
+                        hash.add(src.getHeight());
+                        hash.add(src.getScrollY());
                     }
-
                     @Override
                     public void renderNodeUpdateDisplayList(Canvas canvas) {
-                        drawAiqiyiPageContent(canvas, root);
+                        canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                        final RenderNode rn = src.getRenderNode();
+                        if (rn == null || !rn.hasDisplayList()) {
+                            return;
+                        }
+                        final int save = canvas.save();
+                        canvas.translate(src.getLeft(), src.getTop());
+                        canvas.drawRenderNode(rn);
+                        canvas.restoreToCount(save);
                     }
                 });
                 aiqiyiPageSourceNode = node;
@@ -551,7 +566,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return aiqiyiPageSourceNode;
         } catch (Throwable th) {
             FileLog.e(th);
-            // [Aiqiyi] 录制一旦出过一次问题，本页本次运行不再尝试，避免每帧反复踩同一个坑。
+            // [Aiqiyi] 出过一次问题就地降级，本页本次运行不再尝试，避免每帧反复踩同一个坑。
             aiqiyiPageBlurFailed = true;
             aiqiyiPageSourceNode = null;
             aiqiyiPageSourceRoot = null;
@@ -559,8 +574,34 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return null;
         }
     }
-
-    // [Aiqiyi] 嗅探页面里有没有不能进 RecordingCanvas 的 View。
+    // [Aiqiyi] 在页面根容器里找「不含 ActionBar」的内容子 View（通常是 RecyclerView / ViewPager / FrameLayout）。
+    private View aiqiyiFindContentView(ViewGroup root) {
+        for (int a = 0, n = root.getChildCount(); a < n; a++) {
+            final View child = root.getChildAt(a);
+            if (child == this || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            // child 若已经是 ActionBar 的祖先（ActionBar 被包在某个容器里），引用它会把玻璃自己带进源里。
+            boolean containsSelf = false;
+            View p = this.getParent() instanceof View ? (View) this.getParent() : null;
+            while (p != null) {
+                if (p == child) {
+                    containsSelf = true;
+                    break;
+                }
+                p = p.getParent() instanceof View ? (View) p.getParent() : null;
+            }
+            if (containsSelf) {
+                continue;
+            }
+            if (child.getWidth() <= 0 || child.getHeight() <= 0) {
+                continue;
+            }
+            return child;
+        }
+        return null;
+    }
+    // [Aiqiyi] 嗅探页面里有没有不能进 RenderNode 的 View。
     private static boolean aiqiyiHasUnsafeView(View view, int depth, int[] budget) {
         if (view == null || depth > 24 || budget[0] <= 0) {
             return false;
@@ -578,31 +619,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         return false;
-    }
-
-    // [Aiqiyi] 把页面内容录进 RenderNode：逐个子 View 画，跳过 ActionBar 自己。
-    private void drawAiqiyiPageContent(Canvas canvas, View root) {
-        aiqiyiInPageCapture = true;
-        try {
-            canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            if (root instanceof ViewGroup) {
-                final ViewGroup group = (ViewGroup) root;
-                for (int a = 0, n = group.getChildCount(); a < n; a++) {
-                    final View child = group.getChildAt(a);
-                    if (child == this || child.getVisibility() != View.VISIBLE) {
-                        continue;
-                    }
-                    final int save = canvas.save();
-                    canvas.translate(child.getLeft(), child.getTop());
-                    child.draw(canvas);
-                    canvas.restoreToCount(save);
-                }
-            } else if (root != this) {
-                root.draw(canvas);
-            }
-        } finally {
-            aiqiyiInPageCapture = false;
-        }
     }
 
     public void applyAiqiyiHeaderShape() {
