@@ -340,7 +340,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
             final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
             aiqiyiBlurScrim.setColor(dark ? 0x33141619 : 0x14FFFFFF);
-            contentView.drawBlurRect(canvas, getY(), aiqiyiBlurRect, aiqiyiBlurScrim, true);
+            // [Aiqiyi] 传 96 而不是默认的 chat_BlurAlpha(178)：默认值是给顶栏「浓纱」用的，
+            // 会把模糊压成实色；96 让模糊占 62%，底色只占 38%，才是玻璃该有的透度。
+            contentView.drawBlurRect(canvas, getY(), aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
         } catch (Throwable th) {
             FileLog.e(th);
         } finally {
