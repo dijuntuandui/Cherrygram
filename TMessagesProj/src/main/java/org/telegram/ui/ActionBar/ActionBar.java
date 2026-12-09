@@ -22,6 +22,9 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.SurfaceView;
+import android.view.TextureView;
+import android.webkit.WebView;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -411,6 +414,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private int aiqiyiGlassAttempts;
     private boolean aiqiyiHasRealSource;
+    private boolean aiqiyiPageBlurFailed;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
     private View aiqiyiSourceView;
     private boolean aiqiyiHeaderNotified;
@@ -504,11 +508,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         // [Aiqiyi] 二级页没有现成的玻璃源，这里自建一个「把页面内容录进 RenderNode」的源。
         // 录制时跳过 ActionBar 自身，否则 ActionBar 画玻璃 -> 触发录制 -> 又画玻璃，会无限递归。
-        if (!AIQIYI_PAGE_BLUR || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || fragment == null) {
+        if (!AIQIYI_PAGE_BLUR || aiqiyiPageBlurFailed
+                || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || fragment == null) {
             return null;
         }
         final View root = fragment.getFragmentView();
         if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+            return null;
+        }
+        // [Aiqiyi] 含 SurfaceView / TextureView / WebView 的页面一律不录制：
+        // 这些 View 画进 RecordingCanvas 会抛异常或画出脏帧，直接留在纯色兜底源上。
+        if (aiqiyiHasUnsafeView(root, 0, new int[]{2000})) {
+            aiqiyiPageBlurFailed = true;
             return null;
         }
         try {
@@ -536,10 +547,33 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return aiqiyiPageSourceNode;
         } catch (Throwable th) {
             FileLog.e(th);
+            // [Aiqiyi] 录制一旦出过一次问题，本页本次运行不再尝试，避免每帧反复踩同一个坑。
+            aiqiyiPageBlurFailed = true;
             aiqiyiPageSourceNode = null;
             aiqiyiPageSourceRoot = null;
+            aiqiyiHasRealSource = false;
             return null;
         }
+    }
+
+    // [Aiqiyi] 嗅探页面里有没有不能进 RecordingCanvas 的 View。
+    private static boolean aiqiyiHasUnsafeView(View view, int depth, int[] budget) {
+        if (view == null || depth > 24 || budget[0] <= 0) {
+            return false;
+        }
+        budget[0]--;
+        if (view instanceof SurfaceView || view instanceof TextureView || view instanceof WebView) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int a = 0, n = group.getChildCount(); a < n; a++) {
+                if (aiqiyiHasUnsafeView(group.getChildAt(a), depth + 1, budget)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // [Aiqiyi] 把页面内容录进 RenderNode：逐个子 View 画，跳过 ActionBar 自己。
@@ -2728,6 +2762,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // [Aiqiyi] 录制页面源期间直接退出：录制会重画页面子树，若再走到这里画玻璃就是无限递归。
         if (aiqiyiInPageCapture) {
             return;
+        }
+        // [Aiqiyi] 页面稳定后不再触发 onLayout，只在 onLayout 重试会永久停在纯色兜底源上。
+        // 这里在绘制阶段再补几次「页面有尺寸了就重建真源」的机会，最多 8 次。
+        if (aiqiyiHeader && !aiqiyiHasRealSource && !aiqiyiPageBlurFailed && aiqiyiGlassAttempts < 8) {
+            aiqiyiGlassAttempts++;
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    if (aiqiyiHeader && !aiqiyiHasRealSource && !aiqiyiPageBlurFailed) {
+                        tryBuildAiqiyiGlass();
+                        invalidate();
+                    }
+                }
+            });
         }
         if (aiqiyiHeader) {
             // [Aiqiyi] 全透明：不画模糊、不画色调、也不留 ActionBar 底色。
