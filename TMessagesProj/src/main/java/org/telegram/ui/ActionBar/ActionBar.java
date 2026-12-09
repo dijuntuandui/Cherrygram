@@ -84,7 +84,10 @@ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.ui.Components.blur3.RenderNodeWithHash;
+import org.telegram.ui.Components.blur3.capture.IBlur3Hash;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSource;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceBitmap;
 import org.telegram.ui.MainTabsActivity;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
@@ -312,6 +315,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
+    // [Aiqiyi] 二级页真实模糊源开关：开启后顶栏玻璃会录一份页面内容当背景，才有真正的模糊；
+    // 关闭则退化为纯色源（只有染色+描边，不带模糊）。
+    public static boolean AIQIYI_PAGE_BLUR = true;
+    private BlurredBackgroundSourceRenderNode aiqiyiPageSourceNode;
+    private View aiqiyiPageSourceRoot;
+    private boolean aiqiyiInPageCapture;
     private static boolean aiqiyiInCapsuleBlur = false;
     // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
     private void drawAiqiyiCapsuleBlur(Canvas canvas, float l, float t, float r, float b) {
@@ -401,6 +410,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private int aiqiyiGlassAttempts;
+    private boolean aiqiyiHasRealSource;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
     private View aiqiyiSourceView;
     private boolean aiqiyiHeaderNotified;
@@ -421,7 +431,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     // [Aiqiyi] 建顶栏玻璃。页面还没挂 parentFragment 时取不到模糊源，会在 onLayout 里重试。
     private void tryBuildAiqiyiGlass() {
-        if (glassDrawable != null || glassMode) {
+        // [Aiqiyi] 已建好且拿到真实页面源就不再重建；只有纯色兜底源时允许后续 layout 再试。
+        if (glassMode && (aiqiyiHasRealSource || aiqiyiGlassAttempts >= 8)) {
             return;
         }
         // [Aiqiyi] 顶栏是侵入式改造，任何一环出问题都不能把页面带崩。
@@ -434,6 +445,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 aiqiyiBlankSource.setColor(0);
             }
             BlurredBackgroundSource pageSource = resolveAiqiyiPageBlurSource();
+            aiqiyiHasRealSource = pageSource != null && pageSource != aiqiyiBlankSource;
             if (pageSource == null) {
                 pageSource = aiqiyiBlankSource;
             }
@@ -490,7 +502,69 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
             return ((MainTabsActivity.TabFragmentDelegate) fragment).getGlassSource();
         }
-        return null;
+        // [Aiqiyi] 二级页没有现成的玻璃源，这里自建一个「把页面内容录进 RenderNode」的源。
+        // 录制时跳过 ActionBar 自身，否则 ActionBar 画玻璃 -> 触发录制 -> 又画玻璃，会无限递归。
+        if (!AIQIYI_PAGE_BLUR || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || fragment == null) {
+            return null;
+        }
+        final View root = fragment.getFragmentView();
+        if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) {
+            return null;
+        }
+        try {
+            if (aiqiyiPageSourceNode == null || aiqiyiPageSourceRoot != root) {
+                aiqiyiPageSourceRoot = root;
+                final BlurredBackgroundSourceRenderNode node = new BlurredBackgroundSourceRenderNode(aiqiyiBlankSource);
+                node.setupRenderer(new RenderNodeWithHash.Renderer() {
+                    @Override
+                    public void renderNodeCalculateHash(IBlur3Hash hash) {
+                        // 页面滚动没法精确探知，用 200ms 时间片做低频刷新，避免每帧重录整页。
+                        hash.add((int) (SystemClock.uptimeMillis() / 200L));
+                        hash.add(root.getWidth());
+                        hash.add(root.getHeight());
+                    }
+
+                    @Override
+                    public void renderNodeUpdateDisplayList(Canvas canvas) {
+                        drawAiqiyiPageContent(canvas, root);
+                    }
+                });
+                aiqiyiPageSourceNode = node;
+            }
+            aiqiyiPageSourceNode.setSize(root.getWidth(), root.getHeight());
+            aiqiyiPageSourceNode.updateDisplayListIfNeeded();
+            return aiqiyiPageSourceNode;
+        } catch (Throwable th) {
+            FileLog.e(th);
+            aiqiyiPageSourceNode = null;
+            aiqiyiPageSourceRoot = null;
+            return null;
+        }
+    }
+
+    // [Aiqiyi] 把页面内容录进 RenderNode：逐个子 View 画，跳过 ActionBar 自己。
+    private void drawAiqiyiPageContent(Canvas canvas, View root) {
+        aiqiyiInPageCapture = true;
+        try {
+            canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            if (root instanceof ViewGroup) {
+                final ViewGroup group = (ViewGroup) root;
+                for (int a = 0, n = group.getChildCount(); a < n; a++) {
+                    final View child = group.getChildAt(a);
+                    if (child == this || child.getVisibility() != View.VISIBLE) {
+                        continue;
+                    }
+                    final int save = canvas.save();
+                    canvas.translate(child.getLeft(), child.getTop());
+                    child.draw(canvas);
+                    canvas.restoreToCount(save);
+                }
+            } else if (root != this) {
+                root.draw(canvas);
+            }
+        } finally {
+            aiqiyiInPageCapture = false;
+        }
     }
 
     public void applyAiqiyiHeaderShape() {
@@ -1831,7 +1905,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         if (aiqiyiHeader) {
             notifyAiqiyiHeaderReady();
-            if (glassDrawable == null && !glassMode && aiqiyiGlassAttempts < 4) {
+            if ((glassDrawable == null || !aiqiyiHasRealSource) && aiqiyiGlassAttempts < 8) {
                 aiqiyiGlassAttempts++;
                 tryBuildAiqiyiGlass();
             }
@@ -2651,6 +2725,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        // [Aiqiyi] 录制页面源期间直接退出：录制会重画页面子树，若再走到这里画玻璃就是无限递归。
+        if (aiqiyiInPageCapture) {
+            return;
+        }
         if (aiqiyiHeader) {
             // [Aiqiyi] 全透明：不画模糊、不画色调、也不留 ActionBar 底色。
             // 之前那块灰黑长方形就是模糊层 + 底色叠出来的，用户要的是直接透出背后内容。
