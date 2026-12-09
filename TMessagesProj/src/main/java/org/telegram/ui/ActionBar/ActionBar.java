@@ -608,7 +608,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         try {
             if (sAiqiyiGetRenderNode == null) {
-                final java.lang.reflect.Method m = View.class.getMethod('getRenderNode');
+                final java.lang.reflect.Method m = View.class.getMethod("getRenderNode");
                 m.setAccessible(true);
                 sAiqiyiGetRenderNode = m;
             }
