@@ -318,8 +318,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
-    // [Aiqiyi] 二级页真实模糊源开关：开启后顶栏玻璃会录一份页面内容当背景，才有真正的模糊；
-    // 关闭则退化为纯色源（只有染色+描边，不带模糊）。
+// [Aiqiyi] 二级页真实模糊源开关。当前**默认关闭**：
+    // 在 ActionBar.dispatchDraw 里把父容器的子树录进 RenderNode，会让 hwui 在渲染线程
+    // 对同一批 DisplayList 的变换反复入栈，最终 RenderThread 上 SIGSEGV（native，Java 抓不住）。
+    // 实证：12-08 19:48 / 20:15 / 22:11、12-09 16:48 / 16:49 / 16:50 共 6 次
+    // signal 11 SEGV_ACCERR，栈全在 libhwui computeTransformImpl(DirtyStack)。不要再打开。
+    // 正确姿势是上游那套：页面自己提供内容 View（GlassEngine + CaptureSource），而不是反过来录父容器。
     public static boolean AIQIYI_PAGE_BLUR = false;
     private BlurredBackgroundSourceRenderNode aiqiyiPageSourceNode;
     private View aiqiyiPageSourceRoot;
