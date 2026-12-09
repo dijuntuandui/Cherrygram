@@ -420,6 +420,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private int aiqiyiGlassAttempts;
     private boolean aiqiyiHasRealSource;
     private boolean aiqiyiPageBlurFailed;
+    // [Aiqiyi] 录制重入计数：同帧嵌套引用直接放弃这一帧，防 onDraw -> 抓帧 -> onDraw 的脏 DisplayList。
+    private int aiqiyiCaptureDepth;
     private BlurredBackgroundSourceColor aiqiyiBlankSource;
     private View aiqiyiSourceView;
     private boolean aiqiyiHeaderNotified;
@@ -554,15 +556,32 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     }
                     @Override
                     public void renderNodeUpdateDisplayList(Canvas canvas) {
-                        canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                        final RenderNode rn = src.getRenderNode();
-                        if (rn == null || !rn.hasDisplayList()) {
+                        // [Aiqiyi] 栅栏①：同帧重入直接放弃这一帧。录制过程中又走到这里就说明
+                        // 源链里套了自身，再录下去会得到半张脏 DisplayList。
+                        if (aiqiyiCaptureDepth > 0) {
                             return;
                         }
-                        final int save = canvas.save();
-                        canvas.translate(src.getLeft(), src.getTop());
-                        canvas.drawRenderNode(rn);
-                        canvas.restoreToCount(save);
+                        // [Aiqiyi] 栅栏②：自引用是最危险的一种——A 的 DisplayList 引用 A 自己，
+                        // hwui 在渲染线程会真的无限递归。findContentView 的祖先检查只是启发式，
+                        // 这里再做一次硬判定：拿到的 node 是 ActionBar 自己就绝不引用。
+                        final RenderNode rn = src.getRenderNode();
+                        if (rn == null || rn == getRenderNode() || !rn.hasDisplayList()) {
+                            return;
+                        }
+                        aiqiyiCaptureDepth++;
+                        try {
+                            canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                            final int save = canvas.save();
+                            canvas.translate(src.getLeft(), src.getTop());
+                            canvas.drawRenderNode(rn);
+                            canvas.restoreToCount(save);
+                        } catch (Throwable th) {
+                            // [Aiqiyi] 引用失败就地降级，本页不再尝试，免得每帧反复踩。
+                            FileLog.e(th);
+                            aiqiyiPageBlurFailed = true;
+                        } finally {
+                            aiqiyiCaptureDepth--;
+                        }
                     }
                 });
                 aiqiyiPageSourceNode = node;
