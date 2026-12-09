@@ -564,8 +564,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         // [Aiqiyi] 栅栏②：自引用是最危险的一种——A 的 DisplayList 引用 A 自己，
                         // hwui 在渲染线程会真的无限递归。findContentView 的祖先检查只是启发式，
                         // 这里再做一次硬判定：拿到的 node 是 ActionBar 自己就绝不引用。
-                        final RenderNode rn = src.getRenderNode();
-                        if (rn == null || rn == getRenderNode() || !rn.hasDisplayList()) {
+                        final RenderNode rn = aiqiyiViewRenderNode(src);
+                        if (rn == null || rn == aiqiyiViewRenderNode(ActionBar.this) || !rn.hasDisplayList()) {
                             return;
                         }
                         aiqiyiCaptureDepth++;
@@ -596,6 +596,25 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             aiqiyiPageSourceNode = null;
             aiqiyiPageSourceRoot = null;
             aiqiyiHasRealSource = false;
+            return null;
+        }
+    }
+    // [Aiqiyi] View.getRenderNode() 是 @hide（不在公开 android.jar 里），只能反射拿。
+    // 纯读操作，不改 View 状态；拿不到就返回 null，调用方退回纯色源。
+    private static java.lang.reflect.Method sAiqiyiGetRenderNode;
+    private static RenderNode aiqiyiViewRenderNode(View v) {
+        if (v == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return null;
+        }
+        try {
+            if (sAiqiyiGetRenderNode == null) {
+                final java.lang.reflect.Method m = View.class.getMethod('getRenderNode');
+                m.setAccessible(true);
+                sAiqiyiGetRenderNode = m;
+            }
+            final Object r = sAiqiyiGetRenderNode.invoke(v);
+            return r instanceof RenderNode ? (RenderNode) r : null;
+        } catch (Throwable th) {
             return null;
         }
     }
