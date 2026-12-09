@@ -2,6 +2,7 @@ package uz.unnarsx.cherrygram.aiqiyi.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -76,8 +77,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         list.setOrientation(LinearLayout.VERTICAL);
         final int[] blockColors = {0xFFE0564F, 0xFFE09A3C, 0xFF5CBF63, 0xFF3C9CE0, 0xFF8E5AC8, 0xFFE056B0};
         for (int i = 0; i < 24; i++) {
-            final View block = new View(context);
-            block.setBackgroundColor(blockColors[i % blockColors.length]);
+            final View block = new StripesView(context, blockColors[i % blockColors.length], blockColors[(i + 3) % blockColors.length]);
             list.addView(block, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 84));
         }
         scroll.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -137,7 +137,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         if (hint != null) {
             hint.setText(solid
                     ? "第一层：实色胶囊 + 空抓帧源。\n看圆角、按钮留边、标题居中。"
-                    : "第二层：玻璃 + RenderNode 抓帧（模糊 9dp）。\n下面色带会从胶囊底下穿过，看是否真的透出模糊色。");
+                    : "第二层：玻璃 + RenderNode 抓帧（模糊 9dp）。\n下面棋盘格会从胶囊底下穿过：糊成一片=生效，还能数格子=没生效。");
         }
         if (toggle != null) {
             toggle.setText(solid ? "→ 切到玻璃" : "→ 切回实色");
@@ -185,13 +185,62 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
                 }
             };
         } else {
-            colors = BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider);
+            // 探针专用：刻意压低底色不透明度，让背后的棋盘格透上来，模糊才看得见
+            colors = new BlurredBackgroundColorProvider() {
+                @Override
+                public int getShadowColor() {
+                    return 0x40000000;
+                }
+
+                @Override
+                public int getBackgroundColor() {
+                    return 0x3DFFFFFF;
+                }
+
+                @Override
+                public int getStrokeColorTop() {
+                    return 0x80FFFFFF;
+                }
+
+                @Override
+                public int getStrokeColorBottom() {
+                    return 0x40FFFFFF;
+                }
+            };
         }
         bar.setupGlass(factory, colors);
         if (solid) {
             bar.setMenuGlass(null, null);
         } else {
             bar.setMenuGlass(factory, null);
+        }
+    }
+
+    /** 棋盘格：纯色块模糊后还是纯色，看不出差别；棋盘格模糊后才会糊成一片。 */
+    private static class StripesView extends View {
+        private final Paint paint = new Paint();
+        private final int colorA;
+        private final int colorB;
+        private final float cell = AndroidUtilities.dp(18);
+
+        StripesView(Context context, int colorA, int colorB) {
+            super(context);
+            this.colorA = colorA;
+            this.colorB = colorB;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            final float w = getWidth();
+            final float h = getHeight();
+            for (float y = 0; y < h; y += cell) {
+                for (float x = 0; x < w; x += cell) {
+                    final int cx = (int) (x / cell);
+                    final int cy = (int) (y / cell);
+                    paint.setColor((cx + cy) % 2 == 0 ? colorA : colorB);
+                    canvas.drawRect(x, y, Math.min(x + cell, w), Math.min(y + cell, h), paint);
+                }
+            }
         }
     }
 }
