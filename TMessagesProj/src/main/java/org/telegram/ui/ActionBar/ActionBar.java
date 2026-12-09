@@ -319,6 +319,35 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
+    // [Aiqiyi] 胶囊真实模糊走官方抓帧（contentView.drawBlurRect）。
+    // RenderNode 源在顶栏区域采到的是空白，胶囊永远是一块均色；这条是世界坐标抓帧，滑动跟手。
+    private final Rect aiqiyiBlurRect = new Rect();
+    private final Paint aiqiyiBlurScrim = new Paint();
+    private void drawAiqiyiCapsuleBlurFromPage(Canvas canvas, float l, float t, float r, float b) {
+        if (contentView == null || !blurredBackground || r - l < 1 || b - t < 1) {
+            return;
+        }
+        final boolean prev = contentView.aiqiyiForceTopBlur;
+        contentView.aiqiyiForceTopBlur = true;
+        final int save = canvas.save();
+        try {
+            aiqiyiClipRect.set(l, t, r, b);
+            aiqiyiClipPath.reset();
+            final float rad = (b - t) / 2f;
+            aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
+            canvas.clipPath(aiqiyiClipPath);
+            aiqiyiBlurRect.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+            final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
+            aiqiyiBlurScrim.setColor(dark ? 0x33141619 : 0x14FFFFFF);
+            contentView.drawBlurRect(canvas, getY(), aiqiyiBlurRect, aiqiyiBlurScrim, true);
+        } catch (Throwable th) {
+            FileLog.e(th);
+        } finally {
+            canvas.restoreToCount(save);
+            contentView.aiqiyiForceTopBlur = prev;
+        }
+    }
 // [Aiqiyi] 二级页真实模糊源开关。当前**默认关闭**：
     // 在 ActionBar.dispatchDraw 里把父容器的子树录进 RenderNode，会让 hwui 在渲染线程
     // 对同一批 DisplayList 的变换反复入栈，最终 RenderThread 上 SIGSEGV（native，Java 抓不住）。
@@ -2997,6 +3026,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
+                if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlurFromPage(canvas, 0, t, getBackPillWidth(), b);
+                }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
                     drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
@@ -3013,6 +3045,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final int aiqiyiMenuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                if (aiqiyiHeader) {
+                    drawAiqiyiCapsuleBlurFromPage(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                     drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);

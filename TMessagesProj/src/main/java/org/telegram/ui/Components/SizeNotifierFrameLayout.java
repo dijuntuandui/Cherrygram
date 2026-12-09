@@ -961,6 +961,8 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
         return getBlurRadius();
     }
 
+    // [Aiqiyi] 胶囊玻璃专用：顶栏透明状态下也允许取一次顶部抓帧模糊
+    public boolean aiqiyiForceTopBlur;
     public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
         int blurAlpha = Color.alpha(Theme.getColor(DRAW_USING_RENDERNODE() && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH ? Theme.key_chat_BlurAlpha : Theme.key_chat_BlurAlphaSlow, getResourceProvider()));
         drawBlurRect(canvas, y, rectTmp, blurScrimPaint, top, blurAlpha);
@@ -973,7 +975,8 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top, int blurAlpha) {
         // [Aiqiyi] 顶栏透明：顶部那层 blur/scrim 一律不画，让页面内容直接透出来。
-        if (top && uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
+        // aiqiyiForceTopBlur 例外：胶囊玻璃需要真实抓帧，由 ActionBar 临时置位。
+        if (!aiqiyiForceTopBlur && top && uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
             return;
         }
         if (!SharedConfig.chatBlurEnabled()) {
