@@ -540,6 +540,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 node.setupRenderer(new RenderNodeWithHash.Renderer() {
                     @Override
                     public void renderNodeCalculateHash(IBlur3Hash hash) {
+                        // [Aiqiyi] 驱动器跟着页面走：页面不可见时 hash 恒定 = 不再重建，后台零开销。
+                        final boolean visible = src.isShown() && src.getWindowVisibility() == View.VISIBLE;
+                        hash.add(visible ? 1 : 0);
+                        if (!visible) {
+                            return;
+                        }
                         // 页面滚动没有可靠回调，用 200ms 时间片做低频刷新，避免每帧重取。
                         hash.add((int) (SystemClock.uptimeMillis() / 200L));
                         hash.add(src.getWidth());
@@ -2513,6 +2519,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        // [Aiqiyi] 页面重新挂上来，清掉上次的降级标记，允许再试一次建源。
+        aiqiyiPageBlurFailed = false;
         ensureAiqiyiHeader();
         attached = true;
         updateAttachState();
@@ -2533,6 +2541,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onDetachedFromWindow() {
+        // [Aiqiyi] 页面离屏即放手：驱动器与 RenderNode 不跨页面驻留，回来再建。
+        aiqiyiPageSourceNode = null;
+        aiqiyiPageSourceRoot = null;
+        aiqiyiHasRealSource = false;
         super.onDetachedFromWindow();
         attached = false;
         updateAttachState();
