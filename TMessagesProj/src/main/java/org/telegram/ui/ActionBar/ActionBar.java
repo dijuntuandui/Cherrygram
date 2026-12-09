@@ -309,6 +309,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // behindView，而 behindView 的绘制链又会回到 ActionBar.dispatchDraw，形成递归 ->
     // 栈溢出 SIGSEGV（tombstone_14）。所以必须做递归防护，并且默认关闭。
     public static boolean AIQIYI_PILL_BLUR = false;
+    // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
+    // false = 退回自绘 drawAiqiyiPill 旧观感。
+    public static boolean AIQIYI_PILL_UPSTREAM = true;
     private static boolean aiqiyiInCapsuleBlur = false;
     // [Aiqiyi] 只把模糊画在胶囊的形状里，整条背景保持完全透明。
     private void drawAiqiyiCapsuleBlur(Canvas canvas, float l, float t, float r, float b) {
@@ -2770,10 +2773,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
-                if (aiqiyiHeader) {
+                if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
                     drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
                 } else {
+                    // [Aiqiyi] 胶囊本体：直接画上游 SimpleActionBar 同源的玻璃 drawable
                     glassDrawableBack.draw(canvas);
                 }
             }
@@ -2785,10 +2789,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final int aiqiyiMenuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-                if (aiqiyiHeader) {
+                if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                     drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                 } else {
+                    // [Aiqiyi] 菜单胶囊同样走上游玻璃 drawable
                     glassDrawableMenu.draw(canvas);
                 }
             }
