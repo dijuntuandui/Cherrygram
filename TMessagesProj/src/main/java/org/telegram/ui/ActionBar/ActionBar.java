@@ -317,7 +317,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public static boolean AIQIYI_PILL_UPSTREAM = true;
     // [Aiqiyi] 二级页真实模糊源开关：开启后顶栏玻璃会录一份页面内容当背景，才有真正的模糊；
     // 关闭则退化为纯色源（只有染色+描边，不带模糊）。
-    public static boolean AIQIYI_PAGE_BLUR = true;
+    public static boolean AIQIYI_PAGE_BLUR = false;
     private BlurredBackgroundSourceRenderNode aiqiyiPageSourceNode;
     private View aiqiyiPageSourceRoot;
     private boolean aiqiyiInPageCapture;
