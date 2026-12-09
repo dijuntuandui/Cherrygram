@@ -34,6 +34,10 @@ import java.util.ArrayList;
 import uz.unnarsx.cherrygram.chats.ui.MessageMenuHelper;
 
 public class PopupSwipeBackLayout extends FrameLayout {
+    /* [Aiqiyi] 上游 13.x glass 前景开关，本地无对应视觉，空实现 */
+    public void setForegroundOnGlass(boolean value) {
+    }
+
     private final static int DURATION = MessageMenuHelper.getInstance(UserConfig.selectedAccount).allowNewMessageMenu() ? 400 : 300;
 
     SparseIntArray overrideHeightIndex = new SparseIntArray();

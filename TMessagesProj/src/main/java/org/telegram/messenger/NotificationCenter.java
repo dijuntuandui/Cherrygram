@@ -823,6 +823,11 @@ public class NotificationCenter {
     }
 
     @Deprecated(since = "use createWeakObserversGroup or createObserversGroup")
+    /* [Aiqiyi] 上游 13.x 的弱引用观察者，本地退化为普通观察者 */
+    public void addWeakObserver(NotificationCenterDelegate observer, int id) {
+        addObserver(observer, id);
+    }
+
     public void addObserver(NotificationCenterDelegate observer, int id) {
         addObserverInternal(observer, id);
     }
