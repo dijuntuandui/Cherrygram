@@ -19,6 +19,7 @@ import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.NinePatchDrawable;
 import android.os.Build;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
@@ -810,6 +811,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     /* Drawing */
 
+    /** [Aiqiyi] 探针日志开关：只在探针页打开，正式页保持 false。 */
+    public static boolean DEBUG_DRAW = false;
     @Override
     public void draw(@NonNull Canvas canvas) {
         checkThemeColors();
@@ -817,8 +820,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (boundProps.boundsWithPadding.isEmpty()) {
             return;
         }
-
         Impl impl = resolveImpl();
+        if (DEBUG_DRAW) {
+            Log.d("AQYGLASS", "draw impl=" + (impl != null ? impl.getClass().getSimpleName() : "null")
+                    + " hw=" + canvas.isHardwareAccelerated()
+                    + " bgAlpha=" + Color.alpha(backgroundColor)
+                    + " bounds=" + boundProps.boundsWithPadding);
+        }
         GlassSource drawn = source;
         if (impl == renderNodeImpl && !canvas.isHardwareAccelerated()) {
             // a capture into a bitmap: the source's own fallback, drawn as such a source is drawn

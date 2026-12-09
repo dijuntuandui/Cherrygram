@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.Build;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -19,6 +20,7 @@ import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory;
+import org.telegram.utils.glass.compat.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.compat.source.GlassSourceEmpty;
@@ -37,6 +39,8 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
     private boolean solid = true;
     private GlassSourceRenderNode source;
     private FrameLayout sampleRoot;
+    /** 大块玻璃面板：胶囊太小判读不了，给一块整面玻璃，模糊与否一眼可见。 */
+    private FrameLayout panelHost;
 
     @Override
     public View createView(Context context) {
@@ -63,6 +67,9 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
                         c.drawColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
                         sampleRoot.draw(c);
                         source.endRecording();
+                        if (BlurredBackgroundDrawable.DEBUG_DRAW) {
+                            Log.d("AQYGLASS", "record " + w + "x" + h + " needUpdate=" + source.needUpdateDisplayList(w, h));
+                        }
                     }
                 }
                 super.dispatchDraw(canvas);
@@ -83,6 +90,8 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         scroll.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         sampleRoot.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         content.addView(sampleRoot, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        panelHost = new FrameLayout(context);
+        content.addView(panelHost, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 250, Gravity.TOP, 16, 96, 16, 0));
 
         bar = new SimpleActionBar(context, resourceProvider);
         bar.setOccupyStatusBar(false);
@@ -121,7 +130,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         toggle.setOnClickListener(v -> switchLayer());
         column.addView(toggle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-        content.addView(column, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 104, 0, 0));
+        content.addView(column, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 360, 0, 0));
         content.addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
         updateHint();
         return content;
@@ -137,7 +146,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         if (hint != null) {
             hint.setText(solid
                     ? "第一层：实色胶囊 + 空抓帧源。\n看圆角、按钮留边、标题居中。"
-                    : "第二层：玻璃 + RenderNode 抓帧（模糊 9dp）。\n下面棋盘格会从胶囊底下穿过：糊成一片=生效，还能数格子=没生效。");
+                    : "第二层：玻璃 + RenderNode 抓帧（模糊 18dp）。\n看中间那块大玻璃：里面的格子糊成一片=生效，格子依旧锐利=没生效。");
         }
         if (toggle != null) {
             toggle.setText(solid ? "→ 切到玻璃" : "→ 切回实色");
@@ -157,7 +166,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         } else {
             if (source == null) {
                 source = new GlassSourceRenderNode(null);
-                source.setBlur(AndroidUtilities.dp(9));
+                source.setBlur(AndroidUtilities.dp(18));
             }
             factory = new BlurredBackgroundDrawableViewFactory(source);
         }
@@ -213,6 +222,30 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
             bar.setMenuGlass(null, null);
         } else {
             bar.setMenuGlass(factory, null);
+        }
+        BlurredBackgroundDrawable.DEBUG_DRAW = !solid;
+        rebuildPanel(factory, colors);
+    }
+    /** 把同一套 factory + provider 铺到一块大面板上，模糊生效与否由这块面积判读。 */
+    private void rebuildPanel(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colors) {
+        if (panelHost == null) {
+            return;
+        }
+        panelHost.removeAllViews();
+        final GlassPanelView panel = new GlassPanelView(panelHost.getContext(), factory, colors);
+        panelHost.addView(panel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+    }
+    private static class GlassPanelView extends View {
+        private final BlurredBackgroundDrawable drawable;
+        GlassPanelView(Context context, BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colors) {
+            super(context);
+            drawable = factory.create(this).setColorProvider(colors)
+                    .setRadius(AndroidUtilities.dp(28)).setPadding(AndroidUtilities.dp(2));
+        }
+        @Override
+        protected void onDraw(Canvas canvas) {
+            drawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            drawable.draw(canvas);
         }
     }
 
