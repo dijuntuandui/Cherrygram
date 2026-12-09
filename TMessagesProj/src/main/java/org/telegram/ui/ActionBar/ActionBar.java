@@ -418,6 +418,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private int aiqiyiGlassAttempts;
+    // [Aiqiyi] 重试节流时间戳，避免首帧连续绘制把 8 次机会烧光
+    private long aiqiyiGlassLastTryAt;
     private boolean aiqiyiHasRealSource;
     private boolean aiqiyiPageBlurFailed;
     // [Aiqiyi] 录制重入计数：同帧嵌套引用直接放弃这一帧，防 onDraw -> 抓帧 -> onDraw 的脏 DisplayList。
@@ -572,7 +574,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         try {
                             canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                             final int save = canvas.save();
-                            canvas.translate(src.getLeft(), src.getTop());
+                            // [Aiqiyi] 关键：内容 View 的 top 约等于顶栏高度，原样 translate 会让
+                            // 顶栏那块矩形采到空白底色，模糊后一片纯色（＝有胶囊没玻璃）。
+                            // 顶对齐到画布 0，顶栏采样区才有真实纹理，滚动时纹理跟着变。
+                            canvas.translate(-src.getLeft(), -src.getTop());
                             canvas.drawRenderNode(rn);
                             canvas.restoreToCount(save);
                         } catch (Throwable th) {
@@ -620,6 +625,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
     // [Aiqiyi] 在页面根容器里找「不含 ActionBar」的内容子 View（通常是 RecyclerView / ViewPager / FrameLayout）。
     private View aiqiyiFindContentView(ViewGroup root) {
+        // [Aiqiyi] 首选滚动容器，没有时再退到首个可用子 View
+        View fallback = null;
         for (int a = 0, n = root.getChildCount(); a < n; a++) {
             final View child = root.getChildAt(a);
             if (child == this || child.getVisibility() != View.VISIBLE) {
@@ -641,9 +648,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (child.getWidth() <= 0 || child.getHeight() <= 0) {
                 continue;
             }
-            return child;
+            // [Aiqiyi] 优先滚动容器：它是页面真实的内容面，滚动时 DisplayList 跟着变，
+            // 顶栏玻璃才有「随内容动」的观感（也才好肉眼验证真模糊）。
+            if (child instanceof org.telegram.ui.Components.RecyclerListView
+                    || child instanceof android.widget.ScrollView
+                    || child instanceof android.widget.ListView) {
+                return child;
+            }
+            if (fallback == null) {
+                fallback = child;
+            }
         }
-        return null;
+        return fallback;
     }
     // [Aiqiyi] 嗅探页面里有没有不能进 RenderNode 的 View。
     private static boolean aiqiyiHasUnsafeView(View view, int depth, int[] budget) {
@@ -2004,8 +2020,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (aiqiyiHeader) {
             notifyAiqiyiHeaderReady();
             if ((glassDrawable == null || !aiqiyiHasRealSource) && aiqiyiGlassAttempts < 8) {
-                aiqiyiGlassAttempts++;
-                tryBuildAiqiyiGlass();
+                // [Aiqiyi] 同上：宽高就绪才算一次，300ms 内不重复
+                final long nowTry = SystemClock.uptimeMillis();
+                if (getWidth() > 0 && getHeight() > 0 && nowTry - aiqiyiGlassLastTryAt > 300L) {
+                    aiqiyiGlassLastTryAt = nowTry;
+                    aiqiyiGlassAttempts++;
+                    tryBuildAiqiyiGlass();
+                }
             }
         }
         int additionalTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
@@ -2836,6 +2857,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // [Aiqiyi] 页面稳定后不再触发 onLayout，只在 onLayout 重试会永久停在纯色兜底源上。
         // 这里在绘制阶段再补几次「页面有尺寸了就重建真源」的机会，最多 8 次。
         if (aiqiyiHeader && !aiqiyiHasRealSource && !aiqiyiPageBlurFailed && aiqiyiGlassAttempts < 8) {
+            // [Aiqiyi] 尺寸门槛 + 300ms 节流：首帧宽高为 0 时不算一次，否则 8 次机会瞬间烧光，
+            // 页面就永久停在纯色兜底源上。
+            final long nowTry = SystemClock.uptimeMillis();
+            final View fvTry = parentFragment != null ? parentFragment.getFragmentView() : null;
+            if (fvTry != null && fvTry.getWidth() > 0 && fvTry.getHeight() > 0 && nowTry - aiqiyiGlassLastTryAt > 300L) {
+            aiqiyiGlassLastTryAt = nowTry;
             aiqiyiGlassAttempts++;
             post(new Runnable() {
                 @Override
@@ -2846,6 +2873,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     }
                 }
             });
+            }
         }
         if (aiqiyiHeader) {
             // [Aiqiyi] 全透明：不画模糊、不画色调、也不留 ActionBar 底色。
