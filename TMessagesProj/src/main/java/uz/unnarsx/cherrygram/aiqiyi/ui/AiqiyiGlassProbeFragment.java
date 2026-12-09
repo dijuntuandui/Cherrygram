@@ -1,10 +1,13 @@
 package uz.unnarsx.cherrygram.aiqiyi.ui;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -18,6 +21,7 @@ import org.telegram.utils.glass.compat.BlurredBackgroundDrawableViewFactory;
 import org.telegram.utils.glass.compat.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.utils.glass.compat.source.GlassSourceEmpty;
+import org.telegram.utils.glass.compat.source.GlassSourceRenderNode;
 
 /**
  * [Aiqiyi] 胶囊顶栏探针。
@@ -30,6 +34,8 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
     private TextView hint;
     private TextView toggle;
     private boolean solid = true;
+    private GlassSourceRenderNode source;
+    private FrameLayout sampleRoot;
 
     @Override
     public View createView(Context context) {
@@ -45,8 +51,38 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
             }
         });
 
-        FrameLayout content = new FrameLayout(context);
+        final FrameLayout content = new FrameLayout(context) {
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                if (source != null && sampleRoot != null && !source.inRecording()) {
+                    final int w = getMeasuredWidth();
+                    final int h = getMeasuredHeight();
+                    if (w > 0 && h > 0) {
+                        final Canvas c = source.beginRecording(w, h);
+                        c.drawColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
+                        sampleRoot.draw(c);
+                        source.endRecording();
+                    }
+                }
+                super.dispatchDraw(canvas);
+            }
+        };
         content.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray, resourceProvider));
+
+        // 被抓帧的内容：24 条色带，滚动时从胶囊底下穿过
+        sampleRoot = new FrameLayout(context);
+        final ScrollView scroll = new ScrollView(context);
+        final LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final int[] blockColors = {0xFFE0564F, 0xFFE09A3C, 0xFF5CBF63, 0xFF3C9CE0, 0xFF8E5AC8, 0xFFE056B0};
+        for (int i = 0; i < 24; i++) {
+            final View block = new View(context);
+            block.setBackgroundColor(blockColors[i % blockColors.length]);
+            list.addView(block, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 84));
+        }
+        scroll.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        sampleRoot.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        content.addView(sampleRoot, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         bar = new SimpleActionBar(context, resourceProvider);
         bar.setOccupyStatusBar(false);
@@ -64,7 +100,6 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         });
         bar.createMenu().addItem(1, R.drawable.ic_ab_other);
         applyGlass();
-        content.addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -87,6 +122,7 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         column.addView(toggle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         content.addView(column, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 104, 0, 0));
+        content.addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
         updateHint();
         return content;
     }
@@ -100,8 +136,8 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
     private void updateHint() {
         if (hint != null) {
             hint.setText(solid
-                    ? "第一层：实色胶囊。\n看圆角、按钮留边、标题居中、菜单胶囊的开合。"
-                    : "第二层：玻璃 provider。\n当前没有抓帧源，只有半透色和描边，属于预期。");
+                    ? "第一层：实色胶囊 + 空抓帧源。\n看圆角、按钮留边、标题居中。"
+                    : "第二层：玻璃 + RenderNode 抓帧（模糊 9dp）。\n下面色带会从胶囊底下穿过，看是否真的透出模糊色。");
         }
         if (toggle != null) {
             toggle.setText(solid ? "→ 切到玻璃" : "→ 切回实色");
@@ -115,8 +151,16 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
         if (bar == null) {
             return;
         }
-        final BlurredBackgroundDrawableViewFactory factory =
-                new BlurredBackgroundDrawableViewFactory(GlassSourceEmpty.INSTANCE);
+        final BlurredBackgroundDrawableViewFactory factory;
+        if (solid || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            factory = new BlurredBackgroundDrawableViewFactory(GlassSourceEmpty.INSTANCE);
+        } else {
+            if (source == null) {
+                source = new GlassSourceRenderNode(null);
+                source.setBlur(AndroidUtilities.dp(9));
+            }
+            factory = new BlurredBackgroundDrawableViewFactory(source);
+        }
         final BlurredBackgroundColorProvider colors;
         if (solid) {
             colors = new BlurredBackgroundColorProvider() {
@@ -144,5 +188,10 @@ public class AiqiyiGlassProbeFragment extends BaseFragment {
             colors = BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider);
         }
         bar.setupGlass(factory, colors);
+        if (solid) {
+            bar.setMenuGlass(null, null);
+        } else {
+            bar.setMenuGlass(factory, null);
+        }
     }
 }
