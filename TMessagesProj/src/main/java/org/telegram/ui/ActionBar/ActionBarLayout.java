@@ -359,7 +359,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             int addHeight = isSupportEdgeToEdge ? insetsBottom : 0;
                             measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, addHeight);
                         } else {
-                            measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, actionBarHeight);
+                            // 沉浸：可见页不扣顶栏高度，测量高度补满容器，底下再用 paddingTop 让位，
+                            // 内容可视高度才与原来一致，底边也不会少一截
+                            final int aiqiyiHeightUsed = aiqiyiIsImmersiveTarget(child) ? 0 : actionBarHeight;
+                            measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, aiqiyiHeightUsed);
                         }
                     }
                 }
@@ -393,24 +396,58 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
             return null;
         }
+        // 沉浸目标＝当前可见页，且页面不自带顶栏（Cherrygram 自建 contentView 的页要跳过）
+        private View aiqiyiVisibleHost() {
+            final BaseFragment last = getLastFragment();
+            if (last != null) {
+                final View fv = last.fragmentView;
+                if (fv != null && fv.getParent() == this) {
+                    return fv;
+                }
+            }
+            return null;
+        }
+        private boolean aiqiyiIsImmersiveTarget(View v) {
+            return v != null && v == aiqiyiVisibleHost() && !aiqiyiHasOwnActionBar(v);
+        }
+        private final java.util.WeakHashMap<View, Boolean> aiqiyiOwnBarCache = new java.util.WeakHashMap<>();
+        private boolean aiqiyiHasOwnActionBar(View v) {
+            if (v == null) {
+                return false;
+            }
+            Boolean cached = aiqiyiOwnBarCache.get(v);
+            if (cached != null) {
+                return cached;
+            }
+            final boolean r = aiqiyiHasOwnActionBar(v, 0);
+            aiqiyiOwnBarCache.put(v, r);
+            return r;
+        }
+        private boolean aiqiyiHasOwnActionBar(View v, int depth) {
+            if (v == null || depth > 4) {
+                return false;
+            }
+            if ("org.telegram.ui.ActionBar.ActionBar".equals(v.getClass().getName())) {
+                return true;
+            }
+            if (v instanceof ViewGroup) {
+                final ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    if (aiqiyiHasOwnActionBar(g.getChildAt(i), depth + 1)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             final int count = getChildCount();
             final int paddingLeft = getPaddingLeft();
 
-            View aiqiyiHost = null;
-            int aiqiyiHostArea = 0;
-            for (int a = 0; a < count; a++) {
-                final View c = getChildAt(a);
-                if (c instanceof ActionBar) {
-                    continue;
-                }
-                final int area = c.getMeasuredWidth() * c.getMeasuredHeight();
-                if (area > aiqiyiHostArea) {
-                    aiqiyiHostArea = area;
-                    aiqiyiHost = c;
-                }
-            }
+            // 沉浸对象＝当前可见页。原先按面积最大挑选，栈里多层 fragmentView 面积相同，
+            // 用 > 比较永远命中最早入栈的那页，可见页始终吃不到改动。
+            final View aiqiyiHost = aiqiyiVisibleHost();
 
             int actionBarHeight = 0;
             for (int a = 0; a < count; a++) {
@@ -432,49 +469,36 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
                             layoutParams.topMargin + child.getMeasuredHeight()
                         );
-                    } else {
-                        final View scroll = (actionBarHeight > 0 && child == aiqiyiHost) ? aiqiyiFindScrollable(child) : null;
-                        if (scroll != null) {
-                            int[] base = aiqiyiBasePadding.get(scroll);
+                    } else if (child == aiqiyiHost && actionBarHeight > 0 && !aiqiyiHasOwnActionBar(child)) {
+                        // 沉浸：测量高度已补满容器 → 上移一个顶栏、底边不动，
+                        // 内容容器只让出 paddingTop，可视高度与原来一致
+                        final View scroll = aiqiyiFindScrollable(child);
+                        final View padTarget = scroll != null ? scroll : child;
+                        if (padTarget instanceof ViewGroup) {
+                            int[] base = aiqiyiBasePadding.get(padTarget);
                             if (base == null) {
-                                base = new int[]{scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), scroll.getPaddingBottom()};
-                                aiqiyiBasePadding.put(scroll, base);
+                                base = new int[]{padTarget.getPaddingLeft(), padTarget.getPaddingTop(), padTarget.getPaddingRight(), padTarget.getPaddingBottom()};
+                                aiqiyiBasePadding.put(padTarget, base);
                             }
-                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
-                            ((ViewGroup) scroll).setClipToPadding(false);
-                            // 内容整体上移一个顶栏钻到顶栏背后，高度同步补回一个顶栏，
-                            // 否则底边会跟着上移、页面下方少掉一截
-                            child.layout(
-                                paddingLeft + layoutParams.leftMargin,
-                                layoutParams.topMargin,
-                                paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
-                                layoutParams.topMargin + child.getMeasuredHeight() + actionBarHeight
-                            );
-                        } else {
-                            // 兜底：没有可识别的滚动容器时也做沉浸，但只让 paddingTop，
-                            // 高度补回一个顶栏。三者必须对称：上移 H、高度 +H、paddingTop +H，
-                            // 内容可视高度才等于原高；多给一份 paddingBottom 就会少一截。
-                            if (child instanceof ViewGroup) {
-                                final ViewGroup vg = (ViewGroup) child;
-                                int[] base = aiqiyiBasePadding.get(vg);
-                                if (base == null) {
-                                    base = new int[]{vg.getPaddingLeft(), vg.getPaddingTop(), vg.getPaddingRight(), vg.getPaddingBottom()};
-                                    aiqiyiBasePadding.put(vg, base);
-                                }
-                                vg.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
-                                vg.setClipToPadding(false);
-                            }
-                            child.layout(
-                                paddingLeft + layoutParams.leftMargin,
-                                layoutParams.topMargin,
-                                paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
-                                layoutParams.topMargin + child.getMeasuredHeight() + actionBarHeight
-                            );
+                            ((ViewGroup) padTarget).setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
+                            ((ViewGroup) padTarget).setClipToPadding(false);
                         }
+                        child.layout(
+                            paddingLeft + layoutParams.leftMargin,
+                            layoutParams.topMargin,
+                            paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
+                            layoutParams.topMargin + child.getMeasuredHeight()
+                        );
+                    } else {
+                        child.layout(
+                            paddingLeft + layoutParams.leftMargin,
+                            layoutParams.topMargin + actionBarHeight,
+                            paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
+                            layoutParams.topMargin + actionBarHeight + child.getMeasuredHeight()
+                        );
                     }
                 }
             }
-
             View rootView = getRootView();
             getWindowVisibleDisplayFrame(rect);
             int usableViewHeight = rootView.getHeight() - (rect.top != 0 ? AndroidUtilities.statusBarHeight : 0) - AndroidUtilities.getViewInset(rootView);
