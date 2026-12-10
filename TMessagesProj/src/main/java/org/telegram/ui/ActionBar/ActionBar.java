@@ -29,7 +29,10 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.RecordingCanvas;
+import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
+import android.graphics.Shader;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -324,6 +327,78 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // RenderNode 源在顶栏区域采到的是空白，胶囊永远是一块均色；这条是世界坐标抓帧，滑动跟手。
     private final Rect aiqiyiBlurRect = new Rect();
     private final Paint aiqiyiBlurScrim = new Paint();
+    // [Aiqiyi] 二级页没有 SizeNotifierFrameLayout —— ActionBarLayout 和 LayoutContainer 都是纯 FrameLayout，
+    // 官方 drawBlurRect 的抓帧链（drawList 覆写）在这些页面上根本不存在，录出来只有一层 scrim 底色，
+    // 这就是「胶囊永远一块均匀色、透不出任何内容」的根因。
+    // 改走「引用同级内容 View 的 DisplayList」：只 drawRenderNode 引用，不重画子树
+    //（重画子树正是 12-08 那次 RenderThread computeTransformImpl SIGSEGV 的成因）。
+    // 内容整体上移一个顶栏高度，让胶囊区域显示紧贴顶栏下沿的那一块，滑动即跟手。
+    private RenderNode aiqiyiMirrorNode;
+    private final RectF aiqiyiPillTmp = new RectF();
+    private void drawAiqiyiCapsuleBlurFromSibling(Canvas canvas, float l, float t, float r, float b) {
+        if (r - l < 1 || b - t < 1) {
+            return;
+        }
+        final ViewParent vp = getParent();
+        if (!(vp instanceof ViewGroup)) {
+            return;
+        }
+        final ViewGroup parent = (ViewGroup) vp;
+        View source = null;
+        float bestArea = 0;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            final View c = parent.getChildAt(i);
+            if (c == null || c == this || c.getVisibility() != View.VISIBLE || c.getWidth() <= 0 || c.getHeight() <= 0) {
+                continue;
+            }
+            final float area = (float) c.getWidth() * c.getHeight();
+            if (area > bestArea) {
+                bestArea = area;
+                source = c;
+            }
+        }
+        if (source == null) {
+            return;
+        }
+        final RenderNode rn = aiqiyiViewRenderNode(source);
+        if (rn == null || !rn.hasDisplayList()) {
+            return;
+        }
+        final int w = getMeasuredWidth();
+        final int h = getMeasuredHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (aiqiyiMirrorNode == null) {
+            aiqiyiMirrorNode = new RenderNode("aiqiyiMirror");
+        }
+        aiqiyiMirrorNode.setPosition(0, 0, w, h);
+        final RecordingCanvas rc = aiqiyiMirrorNode.beginRecording();
+        // 内容第一行（屏幕 y = source.getTop()）落到画布 y = t，即整体上移一个顶栏高度
+        rc.translate(source.getLeft(), t - source.getTop());
+        rc.drawRenderNode(rn);
+        aiqiyiMirrorNode.endRecording();
+        if (Build.VERSION.SDK_INT >= 31) {
+            aiqiyiMirrorNode.setRenderEffect(RenderEffect.createBlurEffect(dp(14), dp(14), Shader.TileMode.DECAL));
+        }
+        final int save = canvas.save();
+        try {
+            final float rad = Math.min(dp(23), Math.min(r - l, b - t) / 2f);
+            aiqiyiPillTmp.set(l, t, r, b);
+            aiqiyiClipPath.reset();
+            aiqiyiClipPath.addRoundRect(aiqiyiPillTmp, rad, rad, Path.Direction.CW);
+            canvas.clipPath(aiqiyiClipPath);
+            canvas.drawRenderNode(aiqiyiMirrorNode);
+            final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+            final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
+            aiqiyiBlurScrim.setColor(dark ? 0x4D141619 : 0x33FFFFFF);
+            canvas.drawRect(l, t, r, b, aiqiyiBlurScrim);
+        } catch (Throwable th) {
+            FileLog.e(th);
+        } finally {
+            canvas.restoreToCount(save);
+        }
+    }
     private void drawAiqiyiCapsuleBlurFromPage(Canvas canvas, float l, float t, float r, float b) {
         if (r - l < 1 || b - t < 1) {
             return;
@@ -346,6 +421,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (cv == null) {
+            // 二级页没有 SizeNotifierFrameLayout，官方抓帧链不存在 —— 改引同级内容 View。
+            drawAiqiyiCapsuleBlurFromSibling(canvas, l, t, r, b);
             return;
         }
         // ActionBar 现在挂在 contentView 里面，抓帧录制会重绘它并再次走到这里
