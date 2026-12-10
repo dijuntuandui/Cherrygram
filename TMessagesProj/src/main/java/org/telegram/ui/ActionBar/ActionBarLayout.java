@@ -370,10 +370,47 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
 
+        // [Aiqiyi] 沉浸式顶栏：把当前页内容整体上移一个顶栏高度，由内部滚动容器自己补出
+        // 等量的 paddingTop / paddingBottom 并关闭 clipToPadding ——
+        // 初始视觉与原来完全一致，但列表滑动时内容会穿到顶栏背后，
+        // 顶栏胶囊里才有真实内容经过（用户要的「图二」效果）。
+        // 找不到滚动容器的页面保持原样，不冒险。
+        private final java.util.WeakHashMap<View, int[]> aiqiyiBasePadding = new java.util.WeakHashMap<>();
+        private View aiqiyiFindScrollable(View v) {
+            if (v instanceof androidx.recyclerview.widget.RecyclerView
+                    || v instanceof android.widget.ListView
+                    || v instanceof android.widget.ScrollView) {
+                return v;
+            }
+            if (v instanceof ViewGroup) {
+                final ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    final View r = aiqiyiFindScrollable(g.getChildAt(i));
+                    if (r != null) {
+                        return r;
+                    }
+                }
+            }
+            return null;
+        }
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             final int count = getChildCount();
             final int paddingLeft = getPaddingLeft();
+
+            View aiqiyiHost = null;
+            int aiqiyiHostArea = 0;
+            for (int a = 0; a < count; a++) {
+                final View c = getChildAt(a);
+                if (c instanceof ActionBar) {
+                    continue;
+                }
+                final int area = c.getMeasuredWidth() * c.getMeasuredHeight();
+                if (area > aiqiyiHostArea) {
+                    aiqiyiHostArea = area;
+                    aiqiyiHost = c;
+                }
+            }
 
             int actionBarHeight = 0;
             for (int a = 0; a < count; a++) {
@@ -396,12 +433,30 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             layoutParams.topMargin + child.getMeasuredHeight()
                         );
                     } else {
-                        child.layout(
-                            paddingLeft + layoutParams.leftMargin,
-                            layoutParams.topMargin + actionBarHeight,
-                            paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
-                            layoutParams.topMargin + actionBarHeight + child.getMeasuredHeight()
-                        );
+                        final View scroll = (actionBarHeight > 0 && child == aiqiyiHost) ? aiqiyiFindScrollable(child) : null;
+                        if (scroll != null) {
+                            int[] base = aiqiyiBasePadding.get(scroll);
+                            if (base == null) {
+                                base = new int[]{scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), scroll.getPaddingBottom()};
+                                aiqiyiBasePadding.put(scroll, base);
+                            }
+                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3] + actionBarHeight);
+                            scroll.setClipToPadding(false);
+                            // 内容整体上移一个顶栏，钻到顶栏背后
+                            child.layout(
+                                paddingLeft + layoutParams.leftMargin,
+                                layoutParams.topMargin,
+                                paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
+                                layoutParams.topMargin + child.getMeasuredHeight()
+                            );
+                        } else {
+                            child.layout(
+                                paddingLeft + layoutParams.leftMargin,
+                                layoutParams.topMargin + actionBarHeight,
+                                paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
+                                layoutParams.topMargin + actionBarHeight + child.getMeasuredHeight()
+                            );
+                        }
                     }
                 }
             }
