@@ -331,9 +331,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         contentView.aiqiyiForceTopBlur = true;
         final int save = canvas.save();
         try {
-            aiqiyiClipRect.set(l, t, r, b);
+            // [Aiqiyi] 必须和玻璃 drawable 的实际绘制区严格对齐：
+            // BlurredBackgroundDrawable 内部是 bounds.inset(padding, padding) 再按 min(w,h)/2 夹半径，
+            // 用完整 bounds 裁会让模糊比玻璃大一圈，边缘露出一道半透明圆环。
+            final boolean capsuleShape = aiqiyiHeaderStyle == AIQIYI_HEADER_STYLE_CAPSULE;
+            final float shapePad = capsuleShape ? dp(6) : 0;
+            aiqiyiClipRect.set(l + shapePad, t + shapePad, r - shapePad, b - shapePad);
             aiqiyiClipPath.reset();
-            final float rad = (b - t) / 2f;
+            final float rad = Math.min(capsuleShape ? dp(23) : 0, Math.min(aiqiyiClipRect.width(), aiqiyiClipRect.height()) / 2f);
             aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
             canvas.clipPath(aiqiyiClipPath);
             aiqiyiBlurRect.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
