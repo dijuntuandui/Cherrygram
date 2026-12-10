@@ -518,9 +518,6 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
             nameTextView.onDestroy();
         }
 
-        // [Aiqiyi] 照设置页那套：ActionBar 不参与容器排版、悬浮在内容之上，
-        // 内容从它背后滚过去，胶囊玻璃才有东西可采（否则内容被压在顶栏下方，永远采到空墙）。
-        actionBar.setAddToContainer(false);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
 
@@ -665,13 +662,6 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
         scrollView = new SectionsScrollView(context, linearLayout, resourceProvider, false);
         scrollView.setFillViewport(true);
         sizeNotifierFrameLayout.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        // [Aiqiyi] ActionBar 已脱离容器，手动叠到 scrollView 之上（后加 = 在上层）
-        if (actionBar.getParent() == null) {
-            sizeNotifierFrameLayout.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        }
-        // 首屏内容从顶栏下沿开始，滚上去才钻进胶囊背后
-        scrollView.setPadding(0, AndroidUtilities.dp(56), 0, 0);
-        scrollView.setClipToPadding(false);
         actionBar.setAdaptiveBackground(scrollView);
 
         scrollView.addView(linearLayout1, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
