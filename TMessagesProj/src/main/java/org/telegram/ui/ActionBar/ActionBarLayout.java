@@ -440,7 +440,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                                 base = new int[]{scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), scroll.getPaddingBottom()};
                                 aiqiyiBasePadding.put(scroll, base);
                             }
-                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
+                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3] + actionBarHeight);
                             ((ViewGroup) scroll).setClipToPadding(false);
                             // 内容整体上移一个顶栏钻到顶栏背后，高度同步补回一个顶栏，
                             // 否则底边会跟着上移、页面下方少掉一截
