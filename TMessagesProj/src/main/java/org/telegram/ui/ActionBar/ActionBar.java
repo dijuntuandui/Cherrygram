@@ -324,15 +324,35 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private final Rect aiqiyiBlurRect = new Rect();
     private final Paint aiqiyiBlurScrim = new Paint();
     private void drawAiqiyiCapsuleBlurFromPage(Canvas canvas, float l, float t, float r, float b) {
-        if (contentView == null || !blurredBackground || r - l < 1 || b - t < 1) {
+        if (r - l < 1 || b - t < 1) {
+            return;
+        }
+        // [Aiqiyi] 二级页（ThemeActivity / PrivacySettingsActivity 等）从不调用
+        // setDrawBlurBackground()，所以 blurredBackground 恒为 false、contentView 恒为 null，
+        // 这个方法以前在这些页面上直接 return —— 这就是「改几版都不变」的根因。
+        // 但 ActionBar 本身就是 addView 在 ActionBarLayout 的 LayoutContainer（extends
+        // SizeNotifierFrameLayout）里的，父链上就有可用的抓帧源，直接取。
+        SizeNotifierFrameLayout cv = contentView;
+        if (cv == null) {
+            final ViewParent parent = getParent();
+            if (parent instanceof SizeNotifierFrameLayout) {
+                cv = (SizeNotifierFrameLayout) parent;
+                contentView = cv;
+                // 挂进失效名单，内容滚动时才会把 ActionBar 一起重绘（否则胶囊停在第一帧）
+                if (cv.blurBehindViews != null && !cv.blurBehindViews.contains(this)) {
+                    cv.blurBehindViews.add(this);
+                }
+            }
+        }
+        if (cv == null) {
             return;
         }
         // ActionBar 现在挂在 contentView 里面，抓帧录制会重绘它并再次走到这里
         if (SizeNotifierFrameLayout.drawingBlur) {
             return;
         }
-        final boolean prev = contentView.aiqiyiForceTopBlur;
-        contentView.aiqiyiForceTopBlur = true;
+        final boolean prev = cv.aiqiyiForceTopBlur;
+        cv.aiqiyiForceTopBlur = true;
         final int save = canvas.save();
         try {
             // [Aiqiyi] 必须和玻璃 drawable 的实际绘制区严格对齐：
@@ -358,12 +378,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // 顶栏背后是空的（标准页内容被容器压在顶栏下方），
             // 抓帧窗口整体下移一个顶栏高度，取到紧贴顶栏下沿的内容，滑动即跟手。
             final float sampleY = getY() + Math.max(0, getMeasuredHeight() - dp(6));
-            contentView.drawBlurRect(canvas, sampleY, aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
+            cv.drawBlurRect(canvas, sampleY, aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
         } catch (Throwable th) {
             FileLog.e(th);
         } finally {
             canvas.restoreToCount(save);
-            contentView.aiqiyiForceTopBlur = prev;
+            cv.aiqiyiForceTopBlur = prev;
         }
     }
 // [Aiqiyi] 二级页真实模糊源开关。当前**默认关闭**：
