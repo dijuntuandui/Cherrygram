@@ -319,7 +319,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // [Aiqiyi] 胶囊内那层模糊：Bitmap 抓帧会在 generateBlurredBitmaps 里重新完整绘制
     // behindView，而 behindView 的绘制链又会回到 ActionBar.dispatchDraw，形成递归 ->
     // 栈溢出 SIGSEGV（tombstone_14）。所以必须做递归防护，并且默认关闭。
-    public static boolean AIQIYI_PILL_BLUR = false;
+    public static boolean AIQIYI_PILL_BLUR = true;
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
@@ -487,9 +487,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         aiqiyiInCapsuleBlur = true;
         try {
             canvas.save();
-            aiqiyiClipRect.set(l, t, r, b);
+            // [Aiqiyi] 裁剪区必须与上游 glassDrawable 完全重合（23dp 圆角 + 6dp padding），
+            // 否则模糊会比胶囊大一圈，边缘露出半透明圆环。
+            final boolean capsuleShape = aiqiyiHeaderStyle == AIQIYI_HEADER_STYLE_CAPSULE;
+            final float shapePad = capsuleShape ? dp(6) : 0;
+            aiqiyiClipRect.set(l + shapePad, t + shapePad, r - shapePad, b - shapePad);
             aiqiyiClipPath.reset();
-            final float rad = (b - t) / 2f;
+            final float rad = Math.min(capsuleShape ? dp(23) : 0,
+                    Math.min(aiqiyiClipRect.width(), aiqiyiClipRect.height()) / 2f);
             aiqiyiClipPath.addRoundRect(aiqiyiClipRect, rad, rad, Path.Direction.CW);
             canvas.clipPath(aiqiyiClipPath);
             aiqiyiBlurBehind.draw(canvas);
@@ -614,7 +619,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // [Aiqiyi] 原 0xE6 近乎实心，模糊/折射全被盖住；降到 0x59 让液态玻璃露出来。
             final BlurredBackgroundProviderBuilder provider =
                     new BlurredBackgroundProviderBuilder(resourcesProvider)
-                            .setBackgroundColor((r, isDark) -> isDark ? 0x2E1E2023 : 0x2EF0EBE5)
+                            .setBackgroundColor((r, isDark) -> isDark ? 0x141E2023 : 0x14F0EBE5)
                             .setStrokeColorTop(0x1A000000, 0x24FFFFFF)
                             .setStrokeColorBottom(0x1A000000, 0x24FFFFFF)
                             .setShadowColor(0x1A000000, 0x33000000)
@@ -3143,7 +3148,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlurFromPage(canvas, 0, t, getBackPillWidth(), b);
+                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
                 }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
@@ -3162,7 +3167,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlurFromPage(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                 }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
