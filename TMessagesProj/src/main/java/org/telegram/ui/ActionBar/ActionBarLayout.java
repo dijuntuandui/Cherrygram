@@ -451,11 +451,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                                 layoutParams.topMargin + child.getMeasuredHeight() + actionBarHeight
                             );
                         } else {
+                            // 找不到原生滚动容器（官方自定义滚动页，如隐私设置）：维持原版位置，
+                            // 不做沉浸，否则整块内容被下推一个顶栏、底部少一截
                             child.layout(
                                 paddingLeft + layoutParams.leftMargin,
-                                layoutParams.topMargin + actionBarHeight,
+                                layoutParams.topMargin,
                                 paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
-                                layoutParams.topMargin + actionBarHeight + child.getMeasuredHeight()
+                                layoutParams.topMargin + child.getMeasuredHeight()
                             );
                         }
                     }
