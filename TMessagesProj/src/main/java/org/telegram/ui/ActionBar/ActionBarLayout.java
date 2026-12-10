@@ -440,7 +440,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                                 base = new int[]{scroll.getPaddingLeft(), scroll.getPaddingTop(), scroll.getPaddingRight(), scroll.getPaddingBottom()};
                                 aiqiyiBasePadding.put(scroll, base);
                             }
-                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3] + actionBarHeight);
+                            scroll.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
                             ((ViewGroup) scroll).setClipToPadding(false);
                             // 内容整体上移一个顶栏钻到顶栏背后，高度同步补回一个顶栏，
                             // 否则底边会跟着上移、页面下方少掉一截
@@ -451,13 +451,24 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                                 layoutParams.topMargin + child.getMeasuredHeight() + actionBarHeight
                             );
                         } else {
-                            // 找不到原生滚动容器（官方自定义滚动页，如隐私设置）：维持原版位置，
-                            // 不做沉浸，否则整块内容被下推一个顶栏、底部少一截
+                            // 兜底：没有可识别的滚动容器时也做沉浸，但只让 paddingTop，
+                            // 高度补回一个顶栏。三者必须对称：上移 H、高度 +H、paddingTop +H，
+                            // 内容可视高度才等于原高；多给一份 paddingBottom 就会少一截。
+                            if (child instanceof ViewGroup) {
+                                final ViewGroup vg = (ViewGroup) child;
+                                int[] base = aiqiyiBasePadding.get(vg);
+                                if (base == null) {
+                                    base = new int[]{vg.getPaddingLeft(), vg.getPaddingTop(), vg.getPaddingRight(), vg.getPaddingBottom()};
+                                    aiqiyiBasePadding.put(vg, base);
+                                }
+                                vg.setPadding(base[0], base[1] + actionBarHeight, base[2], base[3]);
+                                vg.setClipToPadding(false);
+                            }
                             child.layout(
                                 paddingLeft + layoutParams.leftMargin,
                                 layoutParams.topMargin,
                                 paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
-                                layoutParams.topMargin + child.getMeasuredHeight()
+                                layoutParams.topMargin + child.getMeasuredHeight() + actionBarHeight
                             );
                         }
                     }
