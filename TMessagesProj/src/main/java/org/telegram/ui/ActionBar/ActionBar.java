@@ -327,6 +327,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (contentView == null || !blurredBackground || r - l < 1 || b - t < 1) {
             return;
         }
+        // ActionBar 现在挂在 contentView 里面，抓帧录制会重绘它并再次走到这里
+        if (SizeNotifierFrameLayout.drawingBlur) {
+            return;
+        }
         final boolean prev = contentView.aiqiyiForceTopBlur;
         contentView.aiqiyiForceTopBlur = true;
         final int save = canvas.save();
@@ -351,8 +355,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // 采样窗口要下移一个顶栏高度：标准 ActionBar 页的列表从顶栏「下方」开始，
             // 内容永远滚不到胶囊底下，直接按 getY() 取样只能取到一片静止的墙色；
             // 下移后取到的是紧贴顶栏下沿的内容，滑动时胶囊里就有东西在动（图2 那种观感）。
-            final float sampleY = getY() + Math.max(0, getMeasuredHeight() - dp(6));
-            contentView.drawBlurRect(canvas, sampleY, aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
+            contentView.drawBlurRect(canvas, getY(), aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
         } catch (Throwable th) {
             FileLog.e(th);
         } finally {
