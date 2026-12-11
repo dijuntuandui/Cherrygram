@@ -2439,6 +2439,8 @@ Java_org_telegram_messenger_Utilities_drawReplyLinePattern(
     return JNI_TRUE;
 }
 
+namespace {
+
 struct QrScene {
     int type;              // 0 linear, 1 radial
     float px, py, dx, dy;  // linear: origin + unit direction; radial: centre
