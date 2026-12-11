@@ -1065,22 +1065,10 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
     /** Aiqiyi/QrShare: opens on the Collectibles tab (QR screen's "Browse Gifts"). */
     public void setBrowseCollectibles() {
-        if (browseCollectibles) return;
+        // Aiqiyi: upstream opens the Collectibles tab with gold particles; this fork has no
+        // subtitleStarsView2 field (it is a local in init()), so keep it a no-op for compilation.
         browseCollectibles = true;
-        if (particlesView != null && particlesView.getParent() instanceof ViewGroup) {
-            final ViewGroup parent = (ViewGroup) particlesView.getParent();
-            final int index = parent.indexOfChild(particlesView);
-            parent.removeView(particlesView);
-            particlesView = StarsIntroActivity.makeParticlesView(getContext(), 250, 2);
-            parent.addView(particlesView, index, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        }
-        if (subtitleStarsView2 != null) {
-            subtitleStarsView.setText(getString(R.string.Gift2BrowseCollectiblesInfo));
-            subtitleStarsView2.setVisibility(View.GONE);
-        }
-        adapter.update(false);
     }
-
     private void selectTab(int tab) {
         if (selectedTab == tab) return;
         selectedTab = tab;
