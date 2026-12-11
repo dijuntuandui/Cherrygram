@@ -37,6 +37,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.text.MeasuredText;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -980,6 +981,26 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     // 一旦这套捕获在本页出过任何异常，直接熔断，本页不再尝试，避免每帧反复踩同一个坑
     private boolean aiqiyiGlassFailed;
+    // 帧率适配：记录上一次录制的时刻与内容签名，静止时不重复录、滚动时限流
+    private RecyclerListView aiqiyiGlassRlv;
+    private long aiqiyiGlassLastRecordAt;
+    private int aiqiyiGlassLastSig = Integer.MIN_VALUE;
+
+    // 列表滚动/复用的低成本指纹：child 数量 + 首尾 child 的 top。
+    // 静止时不变，滚动时每帧都会变，比遍历所有 child 便宜得多。
+    private static int aiqiyiGlassSignature(RecyclerListView rlv) {
+        final int n = rlv.getChildCount();
+        int sig = n * 31 + rlv.getScrollY();
+        final View first = n > 0 ? rlv.getChildAt(0) : null;
+        final View last = n > 0 ? rlv.getChildAt(n - 1) : null;
+        if (first != null) {
+            sig = sig * 31 + (int) first.getTop();
+        }
+        if (last != null) {
+            sig = sig * 31 + (int) last.getTop();
+        }
+        return sig;
+    }
 
     // 离屏录制不能碰的视图：SurfaceView / TextureView / WebView 走独立合成或线程，
     // 画进 RecordingCanvas 会在原生层炸（Java 层抓不住），这类页面一律不启用。
@@ -1031,6 +1052,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             aiqiyiGlassNode = new BlurredBackgroundSourceRenderNode(null);
             // RecyclerListView.drawChild 是 public，能直接作为捕获回调（与设置页 listView::drawChild 同款）
             aiqiyiGlassCapture = new ViewGroupPartRenderer(rlv, this, rlv::drawChild);
+            aiqiyiGlassRlv = rlv;
         } catch (Throwable th) {
             FileLog.e(th);
             aiqiyiGlassNode = null;
@@ -1050,6 +1072,24 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
         if (w <= 0 || h <= 0) {
             return;
         }
+        // ===== 帧率适配 =====
+        // 低端机不参与这套捕获，直接退回纯色，优先保帧率而不是玻璃
+        final int perf = SharedConfig.getDevicePerformanceClass();
+        if (perf == SharedConfig.PERFORMANCE_CLASS_LOW) {
+            return;
+        }
+        // 内容没变（静止）时隔久一点再录，只用来兜住头像/图片异步加载；
+        // 内容在变（滚动中）时限流到 ~45fps，别跟屏幕刷新率硬顶。
+        final long now = SystemClock.uptimeMillis();
+        final int sig = aiqiyiGlassRlv != null ? aiqiyiGlassSignature(aiqiyiGlassRlv) : 0;
+        final long minInterval = sig != aiqiyiGlassLastSig
+                ? 22L
+                : (perf == SharedConfig.PERFORMANCE_CLASS_AVERAGE ? 300L : 200L);
+        if (now - aiqiyiGlassLastRecordAt < minInterval) {
+            return;
+        }
+        aiqiyiGlassLastRecordAt = now;
+        aiqiyiGlassLastSig = sig;
         try {
             // 只录顶栏那一条带：位置用世界坐标（容器左上为原点）
             final int barBottom = ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight;
