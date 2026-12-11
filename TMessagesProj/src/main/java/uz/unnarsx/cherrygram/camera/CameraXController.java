@@ -179,15 +179,13 @@ public class CameraXController {
     }
 
     public boolean isCameraReady() {
+        return isInitiated();
+    }
     /* Aiqiyi: methods required by QrShare/QrScanOverlay (stub impl, CameraX path is stubbed in this fork) */
     public void setTorchEnabled(boolean enabled) {
     }
     public void setUltraWideStartAllowed(boolean allowed) {
     }
-
-        return isInitiated();
-    }
-
     public float getMinZoomRatio() {
         return minZoomRatio;
     }
