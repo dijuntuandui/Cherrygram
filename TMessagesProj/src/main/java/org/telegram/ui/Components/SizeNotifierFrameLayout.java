@@ -978,8 +978,34 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
     private ViewGroupPartRenderer aiqiyiGlassCapture;
     private final ArrayList<RectF> aiqiyiGlassPositions = new ArrayList<>();
 
+    // 一旦这套捕获在本页出过任何异常，直接熔断，本页不再尝试，避免每帧反复踩同一个坑
+    private boolean aiqiyiGlassFailed;
+
+    // 离屏录制不能碰的视图：SurfaceView / TextureView / WebView 走独立合成或线程，
+    // 画进 RecordingCanvas 会在原生层炸（Java 层抓不住），这类页面一律不启用。
+    private static boolean aiqiyiHasSurfaceLike(View v, int depth, int[] budget) {
+        if (v == null || depth > 24 || budget[0] <= 0) {
+            return false;
+        }
+        budget[0]--;
+        if (v instanceof android.view.SurfaceView
+                || v instanceof android.view.TextureView
+                || v instanceof android.webkit.WebView) {
+            return true;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            final android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                if (aiqiyiHasSurfaceLike(g.getChildAt(i), depth + 1, budget)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private boolean aiqiyiEnsureGlassSource() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (aiqiyiGlassFailed || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return false;
         }
         if (aiqiyiGlassNode != null) {
@@ -993,6 +1019,11 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             }
         }
         if (rlv == null) {
+            return false;
+        }
+        // 列表里只要藏着一个 SurfaceView/TextureView/WebView，本页直接放弃捕获
+        if (aiqiyiHasSurfaceLike(rlv, 0, new int[]{2000})) {
+            aiqiyiGlassFailed = true;
             return false;
         }
         try {
@@ -1027,13 +1058,18 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             aiqiyiGlassSuppressor.setupRenderNodes(aiqiyiGlassPositions, 1);
             aiqiyiGlassSuppressor.invalidateResultRenderNodes(aiqiyiGlassCapture, w, h);
             final Canvas c = aiqiyiGlassNode.beginRecording(w, h);
-            c.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            if (SharedConfig.chatBlurEnabled()) {
-                aiqiyiGlassSuppressor.draw(c, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
+            try {
+                c.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                if (SharedConfig.chatBlurEnabled()) {
+                    aiqiyiGlassSuppressor.draw(c, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
+                }
+            } finally {
+                // 异常也要收尾，否则 node 卡在 recording 状态，之后每帧都会跳过录制
+                aiqiyiGlassNode.endRecording();
             }
-            aiqiyiGlassNode.endRecording();
         } catch (Throwable th) {
             FileLog.e(th);
+            aiqiyiGlassFailed = true;
         }
     }
 
@@ -1065,6 +1101,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                 canvas.drawRect(rectTmp, blurScrimPaint);
             } catch (Throwable th) {
                 FileLog.e(th);
+                aiqiyiGlassFailed = true;
             } finally {
                 blurScrimPaint.setAlpha(oldAlpha);
             }
