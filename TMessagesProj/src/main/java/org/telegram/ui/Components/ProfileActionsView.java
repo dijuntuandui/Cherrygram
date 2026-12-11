@@ -18,6 +18,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.RenderNode;
 import android.os.Bundle;
 import android.text.Layout;
 import android.view.HapticFeedbackConstants;
@@ -42,8 +43,10 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
+import org.telegram.ui.ProfileActivity;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -152,7 +155,7 @@ public class ProfileActionsView extends View {
 
     private void drawGlass(Canvas canvas, RectF rect, float radius, float alpha) {
         if (glassUsed == glass.size()) {
-            glass.add(glassFactory.create(this, ProfileButtonsGlass.NO_COLORS).setRadius(radius));
+            glass.add(glassFactory.create(this, NO_COLORS).setRadius(radius));
         }
         final BlurredBackgroundDrawable drawable = glass.get(glassUsed++);
         drawable.setBounds((int) rect.left, (int) rect.top, (int) Math.ceil(rect.right), (int) Math.ceil(rect.bottom));
@@ -1341,6 +1344,24 @@ public class ProfileActionsView extends View {
     public static final int KEY_QR_BUTTON = 1391;
 
     private final boolean cgRound = isRoundStyle();
+
+    /** [Aiqiyi] 本地 NO_COLORS：全 0 Provider，等价上游 ProfileButtonsGlass.NO_COLORS（TG13 依赖类本地不可用）。 */
+    private static final BlurredBackgroundColorProvider NO_COLORS = new BlurredBackgroundColorProvider() {
+        @Override public int getShadowColor() { return 0; }
+        @Override public int getBackgroundColor() { return 0; }
+        @Override public int getStrokeColorTop() { return 0; }
+        @Override public int getStrokeColorBottom() { return 0; }
+    };
+
+    /** [Aiqiyi] 旧 API 兼容垫片：ProfileGalleryBlurView 仍调用旧签名，保持编译通过。 */
+    public void drawingBlur(boolean drawing) {
+        invalidate();
+    }
+
+    /** [Aiqiyi] 旧 RenderNode 模糊路径已废弃（新 UI 走 glassFactory 或实色回落），此处空实现。 */
+    public void drawingBlur(RenderNode renderNode, ProfileActivity.AvatarImageView avatarView, float scale, float dy) {
+        invalidate();
+    }
 
     public static boolean isRoundStyle() {
         return CherrygramAppearanceConfig.INSTANCE.getRoundProfileActions();
