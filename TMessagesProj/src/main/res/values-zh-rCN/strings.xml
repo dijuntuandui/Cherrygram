@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="QrBrowseGifts">浏览礼物</string>
+    <string name="QrChatNoCollectibles">这里还没有可收藏礼物。</string>
+    <string name="QrCreatingLink">正在创建链接…</string>
+    <string name="QrEmojiPresets">预设</string>
+    <string name="QrLoadingGifts">正在加载礼物…</string>
+    <string name="QrNoCollectibles">你还没有可收藏礼物。</string>
+    <string name="QrNoGiftsInfo">使用任意已拥有的可收藏礼物\n来装饰你的二维码。</string>
+    <string name="QrNoGiftsTitle">还没有礼物</string>
+    <string name="QrNoPaidExpiresIn">%1$s 后过期</string>
+    <string name="QrNoPaidFree">免费</string>
+    <string name="QrNoPaidMenuDisableTimer">关闭计时</string>
+    <string name="QrNoPaidMenuDisableTimerInfo">保持免费，无时间限制</string>
+    <string name="QrNoPaidMenuEnableTimer">开启计时</string>
+    <string name="QrNoPaidMenuEnableTimerInfo">1 分钟后过期</string>
+    <string name="QrNoPaidMenuReset">重置二维码</string>
+    <string name="QrNoPaidMenuRestoreFee">恢复消息费用</string>
+    <string name="QrNoPaidNoTimeLimit">无时间限制</string>
+    <string name="QrNoPaidRemoveStarsFee">移除 ★%1$s 费用</string>
+    <string name="QrNoPaidToastExpired">二维码已过期，费用已恢复</string>
+    <string name="QrNoPaidToastExpires">此二维码将在 1 分钟后过期</string>
+    <string name="QrNoPaidToastFeeRestored">消息费用已恢复</string>
+    <string name="QrNoPaidToastNewCode">已生成新二维码</string>
+    <string name="QrNoPaidToastNoTimeLimit">二维码保持免费，无时间限制</string>
+    <string name="QrPremiumEmojiToast">订阅 Premium 以使用全部表情。</string>
+    <string name="QrPremiumGiftsToast">订阅 Premium 以在二维码中\n使用礼物。</string>
+    <string name="QrPremiumSubscribe">订阅</string>
+    <string name="QrProfileColors">资料页配色</string>
+    <string name="QrSavedToGallery">二维码已保存到相册</string>
+    <string name="QrScanQr">扫描二维码</string>
+</resources>

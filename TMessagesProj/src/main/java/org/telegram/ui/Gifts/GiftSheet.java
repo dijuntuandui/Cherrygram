@@ -151,6 +151,8 @@ import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 import uz.unnarsx.cherrygram.core.helpers.DeletedGiftsManager;
 
 public class GiftSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
+    private boolean browseCollectibles;
+
 
     private final int currentAccount;
     private UniversalAdapter adapter;
@@ -1058,6 +1060,25 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         } else if (userSettings != null && !userSettings.disallow_unique_stargifts && gifts.isEmpty()) {
             items.add(UItem.asSpace(dp(300)));
         }
+    }
+
+
+    /** Aiqiyi/QrShare: opens on the Collectibles tab (QR screen's "Browse Gifts"). */
+    public void setBrowseCollectibles() {
+        if (browseCollectibles) return;
+        browseCollectibles = true;
+        if (particlesView != null && particlesView.getParent() instanceof ViewGroup) {
+            final ViewGroup parent = (ViewGroup) particlesView.getParent();
+            final int index = parent.indexOfChild(particlesView);
+            parent.removeView(particlesView);
+            particlesView = StarsIntroActivity.makeParticlesView(getContext(), 250, 2);
+            parent.addView(particlesView, index, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+        if (subtitleStarsView2 != null) {
+            subtitleStarsView.setText(getString(R.string.Gift2BrowseCollectiblesInfo));
+            subtitleStarsView2.setVisibility(View.GONE);
+        }
+        adapter.update(false);
     }
 
     private void selectTab(int tab) {

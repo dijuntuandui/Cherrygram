@@ -179,6 +179,12 @@ public class CameraXController {
     }
 
     public boolean isCameraReady() {
+    /* Aiqiyi: methods required by QrShare/QrScanOverlay (stub impl, CameraX path is stubbed in this fork) */
+    public void setTorchEnabled(boolean enabled) {
+    }
+    public void setUltraWideStartAllowed(boolean allowed) {
+    }
+
         return isInitiated();
     }
 

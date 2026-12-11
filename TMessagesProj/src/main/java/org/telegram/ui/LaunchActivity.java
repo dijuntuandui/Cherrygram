@@ -276,6 +276,11 @@ import uz.unnarsx.cherrygram.core.icons.CGUIResources;
 import uz.unnarsx.cherrygram.core.firebase.crashlytics.Crashlytics;
 
 public class LaunchActivity extends BasePermissionsActivity implements INavigationLayout.INavigationLayoutDelegate, NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, IPipActivity {
+    private final OrientationController aqyOrientationController = new OrientationController(this);
+    public OrientationController getOrientationController() {
+        return aqyOrientationController;
+    }
+
     public final static String EXTRA_FORCE_NOT_INTERNAL_APPS = "force_not_internal_apps";
     public final static String EXTRA_FORCE_REQUEST = "force_request";
     public final static Pattern PREFIX_T_ME_PATTERN = Pattern.compile("^(?:http(?:s|)://|)([A-z0-9-]+?)\\.t\\.me");

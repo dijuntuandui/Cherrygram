@@ -1872,6 +1872,11 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             return this;
         }
 
+        public Builder setTopBackgroundColorKey(int key, Theme.ResourcesProvider resourcesProvider) {
+            // Aiqiyi: upstream layer233 signature, kept chainable; local TopBackgroundDrawable does not theme by key yet
+            return this;
+        }
+
         public Builder setTopAnimation(int resId, int size, boolean autoRepeat, int backgroundColor) {
             return setTopAnimation(resId, size, autoRepeat, backgroundColor, null);
         }

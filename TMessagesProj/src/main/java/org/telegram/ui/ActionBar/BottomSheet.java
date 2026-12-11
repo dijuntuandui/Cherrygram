@@ -285,6 +285,21 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     }
 
+    /** Aiqiyi/QrShare: recolor sheets that are not ThemeBind-bound (upstream layer233 API). */
+    public void onThemeColorsChanged() {
+        if (this instanceof Theme.Colorable && !dispatchingThemeColors) {
+            dispatchingThemeColors = true;
+            try {
+                ((Theme.Colorable) this).updateColors();
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                dispatchingThemeColors = false;
+            }
+        }
+    }
+    private boolean dispatchingThemeColors;
+
     public class ContainerView extends FrameLayout implements NestedScrollingParent {
 
         private VelocityTracker velocityTracker = null;
