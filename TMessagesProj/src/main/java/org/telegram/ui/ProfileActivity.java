@@ -9724,7 +9724,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         invalidateIsInLandscapeMode();
         if (isInLandscapeMode && actionsView != null) {
-            actionsView.drawingBlur(false);
+            actionsView.setGlassFactory(null);
         }
         if (isInLandscapeMode && musicView != null) {
             musicView.drawingBlur(false);

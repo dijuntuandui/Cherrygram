@@ -208,6 +208,7 @@ object CherrygramAppearanceConfig {
     var profileBusinessPreview by sharedPreferences.boolean("CP_ProfileBusinessPreview", true)
     var profileBackgroundColor by sharedPreferences.boolean("CP_ProfileBackgroundColor", SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
     var profileBackgroundEmoji by sharedPreferences.boolean("CP_ProfileBackgroundEmoji", SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)
+    var roundProfileActions by sharedPreferences.boolean("AP_RoundProfileActions", true)
     /** Messages and profiles finish */
 
     /** Drawer items start */
