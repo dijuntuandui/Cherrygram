@@ -26,6 +26,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Region;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
@@ -47,6 +48,9 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.Components.blur3.DownscaleScrollableNoiseSuppressor;
+import org.telegram.ui.Components.blur3.ViewGroupPartRenderer;
+import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceRenderNode;
 import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
@@ -831,6 +835,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        aiqiyiRecordGlass();
         blurNodeInvalidatedThisFrame[0] = false;
         blurNodeInvalidatedThisFrame[1] = false;
         if (blurIsRunning) {
@@ -963,6 +968,75 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     // [Aiqiyi] 胶囊玻璃专用：顶栏透明状态下也允许取一次顶部抓帧模糊
     public boolean aiqiyiForceTopBlur;
+    // ===== [Aiqiyi] 顶栏玻璃：照 SettingsActivity 的做法自建 blur3 捕获源 =====
+    // SettingsActivity 能出玻璃，是因为它在 contentView.dispatchDraw 里把列表内容录进
+    // BlurredBackgroundSourceRenderNode（降采样 + 去噪），drawBlurRect 再从源里按 y 取一条带。
+    // 普通页没有这条链，官方 drawBlurRect 的 drawListWithCallbacks 录出来只有 scrim，胶囊永远是均色。
+    // 这里把同一套下沉到容器层，所有继承 SizeNotifierFrameLayout 的页面自动获得。
+    private DownscaleScrollableNoiseSuppressor aiqiyiGlassSuppressor;
+    private BlurredBackgroundSourceRenderNode aiqiyiGlassNode;
+    private ViewGroupPartRenderer aiqiyiGlassCapture;
+    private final ArrayList<RectF> aiqiyiGlassPositions = new ArrayList<>();
+
+    private boolean aiqiyiEnsureGlassSource() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return false;
+        }
+        if (aiqiyiGlassNode != null) {
+            return true;
+        }
+        RecyclerListView rlv = null;
+        for (int i = 0; i < getChildCount() && rlv == null; i++) {
+            final View c = getChildAt(i);
+            if (c instanceof RecyclerListView) {
+                rlv = (RecyclerListView) c;
+            }
+        }
+        if (rlv == null) {
+            return false;
+        }
+        try {
+            aiqiyiGlassSuppressor = new DownscaleScrollableNoiseSuppressor();
+            aiqiyiGlassNode = new BlurredBackgroundSourceRenderNode(null);
+            // RecyclerListView.drawChild 是 public，能直接作为捕获回调（与设置页 listView::drawChild 同款）
+            aiqiyiGlassCapture = new ViewGroupPartRenderer(rlv, this, rlv::drawChild);
+        } catch (Throwable th) {
+            FileLog.e(th);
+            aiqiyiGlassNode = null;
+            aiqiyiGlassCapture = null;
+            return false;
+        }
+        return true;
+    }
+
+    private void aiqiyiRecordGlass() {
+        // 只有 ActionBar 要玻璃时才录，其余时刻零开销
+        if (!aiqiyiForceTopBlur || !aiqiyiEnsureGlassSource() || aiqiyiGlassNode.inRecording()) {
+            return;
+        }
+        final int w = getMeasuredWidth();
+        final int h = getMeasuredHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        try {
+            // 只录顶栏那一条带：位置用世界坐标（容器左上为原点）
+            final int barBottom = ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight;
+            aiqiyiGlassPositions.clear();
+            aiqiyiGlassPositions.add(new RectF(0, 0, w, barBottom));
+            aiqiyiGlassSuppressor.setupRenderNodes(aiqiyiGlassPositions, 1);
+            aiqiyiGlassSuppressor.invalidateResultRenderNodes(aiqiyiGlassCapture, w, h);
+            final Canvas c = aiqiyiGlassNode.beginRecording(w, h);
+            c.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            if (SharedConfig.chatBlurEnabled()) {
+                aiqiyiGlassSuppressor.draw(c, DownscaleScrollableNoiseSuppressor.DRAW_GLASS);
+            }
+            aiqiyiGlassNode.endRecording();
+        } catch (Throwable th) {
+            FileLog.e(th);
+        }
+    }
+
     public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
         int blurAlpha = Color.alpha(Theme.getColor(DRAW_USING_RENDERNODE() && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH ? Theme.key_chat_BlurAlpha : Theme.key_chat_BlurAlphaSlow, getResourceProvider()));
         drawBlurRect(canvas, y, rectTmp, blurScrimPaint, top, blurAlpha);
@@ -977,6 +1051,23 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
         // [Aiqiyi] 顶栏透明：顶部那层 blur/scrim 一律不画，让页面内容直接透出来。
         // aiqiyiForceTopBlur 例外：胶囊玻璃需要真实抓帧，由 ActionBar 临时置位。
         if (!aiqiyiForceTopBlur && top && uz.unnarsx.cherrygram.core.ui.AiqiyiTopState.TOP_TRANSPARENT) {
+            return;
+        }
+        // [Aiqiyi] 顶栏玻璃走自建捕获源：先取模糊带，再叠一层薄纱（与设置页顺序一致）
+        if (aiqiyiForceTopBlur && top && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && aiqiyiGlassNode != null) {
+            final int oldAlpha = blurScrimPaint.getAlpha();
+            try {
+                canvas.save();
+                canvas.translate(0, -y);
+                aiqiyiGlassNode.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
+                canvas.restore();
+                blurScrimPaint.setAlpha(Math.min(oldAlpha, 0x40));
+                canvas.drawRect(rectTmp, blurScrimPaint);
+            } catch (Throwable th) {
+                FileLog.e(th);
+            } finally {
+                blurScrimPaint.setAlpha(oldAlpha);
+            }
             return;
         }
         if (!SharedConfig.chatBlurEnabled()) {

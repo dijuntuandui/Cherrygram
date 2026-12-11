@@ -319,7 +319,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // [Aiqiyi] 胶囊内那层模糊：Bitmap 抓帧会在 generateBlurredBitmaps 里重新完整绘制
     // behindView，而 behindView 的绘制链又会回到 ActionBar.dispatchDraw，形成递归 ->
     // 栈溢出 SIGSEGV（tombstone_14）。所以必须做递归防护，并且默认关闭。
-    public static boolean AIQIYI_PILL_BLUR = true;
+    public static boolean AIQIYI_PILL_BLUR = false;
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
@@ -455,7 +455,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // 下移后取到的是紧贴顶栏下沿的内容，滑动时胶囊里就有东西在动（图2 那种观感）。
             // 顶栏背后是空的（标准页内容被容器压在顶栏下方），
             // 抓帧窗口整体下移一个顶栏高度，取到紧贴顶栏下沿的内容，滑动即跟手。
-            final float sampleY = getY() + Math.max(0, getMeasuredHeight() - dp(6));
+            final float sampleY = getY();
             cv.drawBlurRect(canvas, sampleY, aiqiyiBlurRect, aiqiyiBlurScrim, true, 96);
         } catch (Throwable th) {
             FileLog.e(th);
@@ -3148,7 +3148,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
                 glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
+                    drawAiqiyiCapsuleBlurFromPage(canvas, 0, t, getBackPillWidth(), b);
                 }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
@@ -3167,7 +3167,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                 glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
                 if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                    drawAiqiyiCapsuleBlurFromPage(canvas, aiqiyiMenuLeft, t, getWidth(), b);
                 }
                 if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
                     drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
