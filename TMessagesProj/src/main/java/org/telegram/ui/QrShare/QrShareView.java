@@ -1486,6 +1486,21 @@ public class QrShareView extends View {
                 giftSavedIds.put(sg.gift.id, sg.saved_id);
             }
         }
+        // [Aiqiyi] merge local gifts: every LocalGiftData becomes a TL_starGiftUnique with full attributes,
+        // so the tiles, the backdrop colours and the floating pattern all work with zero extra plumbing
+        if (giftsOwner > 0) {
+            try {
+                for (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData ld : uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.getDataForUser(giftsOwner)) {
+                    if (ld == null) continue;
+                    TL_stars.TL_starGiftUnique lu = uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.INSTANCE.buildUniqueGift(ld);
+                    if (lu == null) continue;
+                    gifts.add(lu);
+                    if (lu.id != 0) giftSavedIds.put(lu.id, -lu.id);
+                }
+            } catch (Throwable e) {
+                org.telegram.messenger.FileLog.e(e);
+            }
+        }
         if (selected != null) {
             // the gift of the theme keeps its place in the list, so the pattern still points at it
             int at = -1;
