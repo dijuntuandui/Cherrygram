@@ -43,16 +43,6 @@ public final class AiqiyiCollectibleSheet {
         if (fragment == null || user == null || TextUtils.isEmpty(phone)) {
             return;
         }
-        // [Aiqiyi] 作用域闸：只有「本人」或「本机存过该 uid 典藏记录」的人才是典藏。
-        // 别人的真实 +888 号码若走这里，会拿到 load() 的默认值（2026-04-02 / 1837.5 / 1782.69），
-        // 表现为「所有 +888 真实号码都显示成同一份假典藏」，直接拦掉。
-        try {
-            final boolean aqySelf = user.id == org.telegram.messenger.UserConfig.getInstance(account).getClientUserId();
-            if (!aqySelf && !AiqiyiCollectibleInfo.hasCustom(account, user.id, phone)) {
-                return;
-            }
-        } catch (Throwable ignore) {
-        }
         final AiqiyiCollectibleInfo cfg =
                 AiqiyiCollectibleInfo.load(account, user.id, phone);
 
