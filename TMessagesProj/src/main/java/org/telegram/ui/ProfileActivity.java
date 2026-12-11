@@ -2817,7 +2817,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 Bundle args = new Bundle();
                 args.putLong("chat_id", chatId);
                 args.putLong("user_id", userId);
-                presentFragment(new QrActivity(args));
+                presentFragment(new org.telegram.ui.QrShare.QrShareActivity(args));
             });
         } else {
             BackDrawable backDrawable = new BackDrawable(false);
@@ -4292,7 +4292,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         Bundle args1 = new Bundle();
                         args1.putLong("chat_id", chatId);
                         args1.putLong("user_id", userId);
-                        presentFragment(new QrActivity(args1));
+                        presentFragment(new org.telegram.ui.QrShare.QrShareActivity(args1));
                         break;
                     case ProfileActionsView.KEY_GIFT:
                         onGiftPermiumClicked();
@@ -4370,7 +4370,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             Bundle args = new Bundle();
                             args.putLong("chat_id", chatId);
                             args.putLong("user_id", userId);
-                            presentFragment(new QrActivity(args));
+                            presentFragment(new org.telegram.ui.QrShare.QrShareActivity(args));
                         });
                         itemOptions.add(R.drawable.msg_copy, getString(R.string.ProfileCopyUsername), () -> {
                             AndroidUtilities.addToClipboard("@" + UserObject.getPublicUsername(user));
@@ -16862,7 +16862,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             Bundle args = new Bundle();
             args.putLong("chat_id", chatId);
             args.putLong("user_id", userId);
-            presentFragment(new QrActivity(args));
+            presentFragment(new org.telegram.ui.QrShare.QrShareActivity(args));
         } else if (parent.getTag() != null && ((int) parent.getTag()) == birthdayRow) {
             /*if (userId == getUserConfig().getClientUserId()) {
                 presentFragment(new PremiumPreviewFragment("my_profile_gift"));
