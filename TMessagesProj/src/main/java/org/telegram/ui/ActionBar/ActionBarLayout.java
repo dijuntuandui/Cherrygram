@@ -361,7 +361,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         } else {
                             // 沉浸：可见页不扣顶栏高度，测量高度补满容器，底下再用 paddingTop 让位，
                             // 内容可视高度才与原来一致，底边也不会少一截
-                            final int aiqiyiHeightUsed = aiqiyiIsImmersiveTarget(child) ? 0 : actionBarHeight;
+                            final int aiqiyiHeightUsed = /* [AQYDIAG] 沉浸测量关断 */ actionBarHeight;
                             measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, aiqiyiHeightUsed);
                         }
                     }
@@ -469,7 +469,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
                             layoutParams.topMargin + child.getMeasuredHeight()
                         );
-                    } else if (child == aiqiyiHost && actionBarHeight > 0 && !aiqiyiHasOwnActionBar(child)) {
+                    } else if (false /* [AQYDIAG] 沉浸布局关断 */ && child == aiqiyiHost && actionBarHeight > 0 && !aiqiyiHasOwnActionBar(child)) {
                         // 沉浸：测量高度已补满容器 → 上移一个顶栏、底边不动，
                         // 内容容器只让出 paddingTop，可视高度与原来一致
                         final View scroll = aiqiyiFindScrollable(child);

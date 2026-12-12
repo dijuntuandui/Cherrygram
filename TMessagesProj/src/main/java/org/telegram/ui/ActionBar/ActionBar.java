@@ -579,6 +579,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
+        /* [AQYDIAG] 诊断开关：玻璃顶栏+抓帧链路整体关断，验证编辑页图标缺失是否由本线引发 */
+        if (true) {
+            return;
+        }
         if (parentFragment instanceof org.telegram.ui.ChatActivity
                 || parentFragment instanceof org.telegram.ui.ChannelAdminLogActivity) {
             return;
