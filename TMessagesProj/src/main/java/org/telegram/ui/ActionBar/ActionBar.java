@@ -579,8 +579,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean aiqiyiHeaderNotified;
 
     private void ensureAiqiyiHeader() {
-        /* [AQYDIAG] 诊断开关：玻璃顶栏+抓帧链路整体关断，验证编辑页图标缺失是否由本线引发 */
-        if (true) {
+        // [Aiqiyi] 自带顶栏的页面不上玻璃：布局线（ActionBarLayout.aiqiyiHasOwnActionBar）
+        // 已对这类页面豁免沉浸上移，玻璃抓帧线必须用同一判据豁免，否则录制坐标系
+        // （假设内容铺满全高、列表紧贴顶栏下方）与实际布局坐标系错位一个顶栏高度，
+        // 症状=编辑信息/代理信息等页图标整排隐身、玻璃卡片错位盖住内容。
+        if (parentFragment != null && parentFragment.fragmentView != null
+                && aiqiyiSubtreeHasActionBar(parentFragment.fragmentView, 0)) {
             return;
         }
         if (parentFragment instanceof org.telegram.ui.ChatActivity
@@ -596,7 +600,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         applyAiqiyiHeaderShape();
     }
 
-    // [Aiqiyi] 建顶栏玻璃。页面还没挂 parentFragment 时取不到模糊源，会在 onLayout 里重试。
+        // [Aiqiyi] 与 ActionBarLayout.aiqiyiHasOwnActionBar 同款判据：fragmentView 子树里
+    // 挂着真 ActionBar 的页面（createActionBar 自管顶栏），玻璃与抓帧一律不参与。
+    private static boolean aiqiyiSubtreeHasActionBar(View v, int depth) {
+        if (v == null || depth > 4) {
+            return false;
+        }
+        if ("org.telegram.ui.ActionBar.ActionBar".equals(v.getClass().getName())) {
+            return true;
+        }
+        if (v instanceof ViewGroup) {
+            final ViewGroup g = (ViewGroup) v;
+            for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                if (aiqiyiSubtreeHasActionBar(g.getChildAt(i), depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+// [Aiqiyi] 建顶栏玻璃。页面还没挂 parentFragment 时取不到模糊源，会在 onLayout 里重试。
     private void tryBuildAiqiyiGlass() {
         // [Aiqiyi] 已建好且拿到真实页面源就不再重建；只有纯色兜底源时允许后续 layout 再试。
         if (glassMode && (aiqiyiHasRealSource || aiqiyiGlassAttempts >= 8)) {
