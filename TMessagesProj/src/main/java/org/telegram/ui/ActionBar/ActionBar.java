@@ -344,18 +344,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         final ViewGroup parent = (ViewGroup) vp;
+        // [Aiqiyi FIX-774] 选源不再按面积最大——照片背景页面积最大的是背景图容器，会把背景
+        // 内容错位镜像进胶囊（「胶囊里透出一张脸」）。改为优先可滚动容器（列表才是页面语义内容），
+        // 找不到再退第一个可见兄弟。
         View source = null;
-        float bestArea = 0;
+        View fallback = null;
         for (int i = 0; i < parent.getChildCount(); i++) {
             final View c = parent.getChildAt(i);
             if (c == null || c == this || c.getVisibility() != View.VISIBLE || c.getWidth() <= 0 || c.getHeight() <= 0) {
                 continue;
             }
-            final float area = (float) c.getWidth() * c.getHeight();
-            if (area > bestArea) {
-                bestArea = area;
+            if (fallback == null) {
+                fallback = c;
+            }
+            if (source == null && (c instanceof androidx.recyclerview.widget.RecyclerView
+                    || c instanceof android.widget.ListView
+                    || c instanceof android.widget.ScrollView)) {
                 source = c;
             }
+        }
+        if (source == null) {
+            source = fallback;
         }
         if (source == null) {
             return;
@@ -581,6 +590,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private void ensureAiqiyiHeader() {
         if (parentFragment instanceof org.telegram.ui.ChatActivity
                 || parentFragment instanceof org.telegram.ui.ChannelAdminLogActivity) {
+            return;
+        }
+        // [Aiqiyi FIX-774] 编辑类二级页豁免玻璃顶栏：与 ActionBarLayout 沉浸豁免共用同一判据，
+        // 保证「布局没沉浸」与「玻璃不参与」永远成对出现，坐标系不再错位一个顶栏高度。
+        if (org.telegram.ui.ActionBar.ActionBarLayout.aiqiyiIsExemptFragment(parentFragment)) {
             return;
         }
         if (aiqiyiHeader) {

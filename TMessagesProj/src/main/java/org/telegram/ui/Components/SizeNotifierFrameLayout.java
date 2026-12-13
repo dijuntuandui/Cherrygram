@@ -1032,6 +1032,12 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
         if (aiqiyiGlassNode != null) {
             return true;
         }
+        // [Aiqiyi FIX-774] 坐标系守卫：抓帧带按「本视图从容器顶 y=0 铺满全高」的沉浸布局假设取带。
+        // 布局线豁免（未沉浸）的页面 fragmentView 被压在顶栏下方 top!=0，此时录制带会抓错内容并把
+        // scrim 盖到不该盖的行上。这类页面直接放弃抓帧回落纯色——与布局豁免判据成对生效。
+        if (getTop() != 0) {
+            return false;
+        }
         RecyclerListView rlv = null;
         for (int i = 0; i < getChildCount() && rlv == null; i++) {
             final View c = getChildAt(i);

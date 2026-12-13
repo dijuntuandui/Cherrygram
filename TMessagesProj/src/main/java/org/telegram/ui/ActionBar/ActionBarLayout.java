@@ -408,6 +408,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             return null;
         }
         private boolean aiqiyiIsImmersiveTarget(View v) {
+            // [Aiqiyi FIX-774] 豁免页（编辑类二级页）一律不沉浸，布局坐标保持原版
+            final BaseFragment last = getLastFragment();
+            if (last != null && aiqiyiIsExemptFragment(last)) {
+                return false;
+            }
             return v != null && v == aiqiyiVisibleHost() && !aiqiyiHasOwnActionBar(v);
         }
         private final java.util.WeakHashMap<View, Boolean> aiqiyiOwnBarCache = new java.util.WeakHashMap<>();
@@ -800,6 +805,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private boolean isRightLayout;
 
     public List<BaseFragment> fragmentsStack;
+
+    // [Aiqiyi FIX-774] 页面级豁免名单：编辑类二级页（代理信息/编辑信息等）的 fragmentView 是
+    // 普通 FrameLayout/SectionsScrollView，顶栏由本类外挂，fragmentView 子树扫描永远扫不到
+    // ActionBar——#771 的子树闸门在这类页面恒为 false，沉浸偏移被错误放开后与玻璃抓帧
+    // 坐标系错位一个顶栏高度（scrim 铺错行/图标隐身/玻璃卡片错位）。
+    // 豁免页口径：不做沉浸上移、不参与玻璃抓帧，坐标永远原样，宁可没玻璃也不出错位。
+    public static boolean aiqiyiIsExemptFragment(BaseFragment f) {
+        return f instanceof org.telegram.ui.ProxySettingsActivity
+                || f instanceof org.telegram.ui.ChatEditTypeActivity;
+    }
     public List<BackButtonMenu.PulledDialog> pulledDialogs;
     private Rect rect = new Rect();
     private boolean delayedAnimationResumed;
