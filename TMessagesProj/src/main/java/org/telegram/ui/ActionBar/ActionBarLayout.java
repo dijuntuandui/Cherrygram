@@ -415,6 +415,28 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
             return v != null && v == aiqiyiVisibleHost() && !aiqiyiHasOwnActionBar(v);
         }
+        // [Aiqiyi FIX-775] 布局侧豁免：onMeasure 与 onLayout 必须用同一判据。
+        // 之前只豁免了测量，onLayout 仍按沉浸页摆放（加 paddingTop + 贴顶摆），
+        // 结果豁免页被「扣一次顶栏 + 再让一次顶栏」，内容整体多出一个顶栏高的空白。
+        private boolean aiqiyiIsExemptLayoutChild(View v) {
+            final BaseFragment last = getLastFragment();
+            if (last != null && aiqiyiIsExemptFragment(last)) {
+                // 同一次测量/布局里若之前已加过 padding，这里还原，避免豁免生效瞬间残留
+                final View scroll = aiqiyiFindScrollable(v);
+                final View padTarget = scroll != null ? scroll : v;
+                if (padTarget instanceof ViewGroup) {
+                    final int[] base = aiqiyiBasePadding.get(padTarget);
+                    if (base != null) {
+                        final ViewGroup vg = (ViewGroup) padTarget;
+                        if (vg.getPaddingTop() != base[1]) {
+                            vg.setPadding(base[0], base[1], base[2], base[3]);
+                        }
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
         private final java.util.WeakHashMap<View, Boolean> aiqiyiOwnBarCache = new java.util.WeakHashMap<>();
         private boolean aiqiyiHasOwnActionBar(View v) {
             if (v == null) {
@@ -474,7 +496,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                             paddingLeft + layoutParams.leftMargin + child.getMeasuredWidth(),
                             layoutParams.topMargin + child.getMeasuredHeight()
                         );
-                    } else if (child == aiqiyiHost && actionBarHeight > 0 && !aiqiyiHasOwnActionBar(child)) {
+                    } else if (child == aiqiyiHost && actionBarHeight > 0 && !aiqiyiIsExemptLayoutChild(child) && !aiqiyiHasOwnActionBar(child)) {
                         // 沉浸：测量高度已补满容器 → 上移一个顶栏、底边不动，
                         // 内容容器只让出 paddingTop，可视高度与原来一致
                         final View scroll = aiqiyiFindScrollable(child);
