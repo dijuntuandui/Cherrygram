@@ -344,27 +344,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         final ViewGroup parent = (ViewGroup) vp;
-        // [Aiqiyi FIX-774] 选源不再按面积最大——照片背景页面积最大的是背景图容器，会把背景
-        // 内容错位镜像进胶囊（「胶囊里透出一张脸」）。改为优先可滚动容器（列表才是页面语义内容），
-        // 找不到再退第一个可见兄弟。
+        // [Aiqiyi] 选源维持面积最大：全屏壁纸层挂在根容器层（ActionBarLayout），不是本容器
+        // 的子节点，不会进到这个候选集里；页面内面积最大的可见兄弟就是内容主体。
         View source = null;
-        View fallback = null;
+        float bestArea = 0;
         for (int i = 0; i < parent.getChildCount(); i++) {
             final View c = parent.getChildAt(i);
             if (c == null || c == this || c.getVisibility() != View.VISIBLE || c.getWidth() <= 0 || c.getHeight() <= 0) {
                 continue;
             }
-            if (fallback == null) {
-                fallback = c;
-            }
-            if (source == null && (c instanceof androidx.recyclerview.widget.RecyclerView
-                    || c instanceof android.widget.ListView
-                    || c instanceof android.widget.ScrollView)) {
+            final float area = (float) c.getWidth() * c.getHeight();
+            if (area > bestArea) {
+                bestArea = area;
                 source = c;
             }
-        }
-        if (source == null) {
-            source = fallback;
         }
         if (source == null) {
             return;
