@@ -2695,8 +2695,21 @@ public class MessagesController extends BaseController implements NotificationCe
                 putChat(chat, true);
             }
         }
+        // [Aiqiyi local] 本地表情符号状态（名字旁）：存本地，重启/拉取 user 时盖回
+        boolean aiqiyiLocalEmojiStatus = false;
+        if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatus && !(new_emoji_status instanceof TLRPC.TL_emojiStatusCollectible)) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
+            aiqiyiLocalEmojiStatus = true;
+        } else if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatusEmpty) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
+            aiqiyiLocalEmojiStatus = true;
+        }
         getMessagesController().updateEmojiStatusUntilUpdate(dialogId, new_emoji_status);
         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
+        if (aiqiyiLocalEmojiStatus && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.shouldBlockServer()) {
+            // 本地伪会员：服务端必拒，直接不发
+            return;
+        }
         getConnectionsManager().sendRequest(r, null);
     }
 
@@ -7006,6 +7019,8 @@ public class MessagesController extends BaseController implements NotificationCe
             if (!fromCache) {
                 users.put(user.id, user);
                 if (user.id == getUserConfig().getClientUserId()) {
+                    // [Aiqiyi local] 本地表情符号状态（名字旁）盖回去
+                    uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.applyTo(user);
                     // [Aiqiyi local] 本地高级版：服务端返回的 user 会把 currentUser 整个换掉，
                     // 本地改过的资料颜色/背景 emoji 在这里盖回去，否则重启就丢。
                     try {

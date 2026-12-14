@@ -876,6 +876,26 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             if (view instanceof PremiumFeatureCell) {
                 PremiumFeatureCell cell = (PremiumFeatureCell) view;
 
+                // [Aiqiyi local] 设置表情符号状态：本地实现，不走会员闸，直接打开选择器
+                if (cell.data.type == PREMIUM_FEATURE_EMOJI_STATUS) {
+                    showSelectStatusDialog(cell, UserObject.getEmojiStatusDocumentId(getUserConfig().getCurrentUser()), (documentId, until) -> {
+                        final TLRPC.EmojiStatus emojiStatus;
+                        if (documentId == null) {
+                            emojiStatus = new TLRPC.TL_emojiStatusEmpty();
+                        } else {
+                            final TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+                            status.document_id = documentId;
+                            if (until != null) {
+                                status.flags |= 1;
+                                status.until = until;
+                            }
+                            emojiStatus = status;
+                        }
+                        getMessagesController().updateEmojiStatus(emojiStatus);
+                        cell.setEmoji(documentId == null ? 0 : documentId, true);
+                    });
+                    return;
+                }
                 if (type == FEATURES_BUSINESS && getUserConfig().isPremium()) {
                     if (cell.data.type == PREMIUM_FEATURE_BUSINESS_LOCATION) {
                         presentFragment(new LocationActivity());

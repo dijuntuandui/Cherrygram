@@ -374,6 +374,8 @@ public class UserConfig extends BaseController {
             if (currentUser != null) {
                 checkPremiumSelf(null, currentUser);
                 clientUserId = currentUser.id;
+                // [Aiqiyi local] 本地表情符号状态（名字旁）启动盖回
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.applyTo(currentUser);
                 // [Aiqiyi local] 启动加载完 currentUser 后，把本地存的资料颜色/背景 emoji 盖回去，
                 // 否则首屏还是服务端旧值。
                 try {

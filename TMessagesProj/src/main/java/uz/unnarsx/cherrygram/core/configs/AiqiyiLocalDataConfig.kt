@@ -187,6 +187,37 @@ object AiqiyiLocalDataConfig {
     /** 名字背景 emoji，0 表示未设置 */
     var localNameColorEmojiId by sharedPreferences.long("AQY_LocalNameColor_EmojiId", 0L)
 
+    // ============ 本地表情符号状态（名字旁） ============
+    // 官方需要真会员才能设，服务端会拒。这里本地保存一份，
+    // 启动/拉取到 user 时盖回 currentUser.emoji_status，重启不丢。
+
+    /** 是否有本地表情状态覆盖 */
+    var localEmojiStatusOverride by sharedPreferences.boolean("AQY_LocalEmojiStatus_Override", false)
+
+    /** 表情状态文档 id，0 表示无 */
+    var localEmojiStatusId by sharedPreferences.long("AQY_LocalEmojiStatus_Id", 0L)
+
+    /** 状态到期时间（unix 秒），0 = 永久 */
+    var localEmojiStatusUntil by sharedPreferences.int("AQY_LocalEmojiStatus_Until", 0)
+
+    /** 写入本地表情状态；id=0 表示清除 */
+    fun setLocalEmojiStatus(id: Long, until: Int) {
+        if (id == 0L) {
+            clearLocalEmojiStatus()
+            return
+        }
+        localEmojiStatusId = id
+        localEmojiStatusUntil = until
+        localEmojiStatusOverride = true
+    }
+
+    /** 清掉本地表情状态 */
+    fun clearLocalEmojiStatus() {
+        localEmojiStatusOverride = false
+        localEmojiStatusId = 0L
+        localEmojiStatusUntil = 0
+    }
+
     /** 清掉本地资料颜色覆盖 */
     fun clearLocalProfileColorOverride() {
         localProfileColorOverride = false
