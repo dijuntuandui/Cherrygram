@@ -767,7 +767,12 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
                 }
                 actionBar.setTranslationY(actionBarY);
                 top -= AndroidUtilities.lerp(0, headerTotalHeight - headerHeight - headerPaddingTop - headerPaddingBottom + dp(13), t);
-                actionBar.getBackground().setBounds(0, AndroidUtilities.lerp(actionBar.getHeight(), 0, t), actionBar.getWidth(), actionBar.getHeight());
+                // [FIX-778] 空保护：曾因 ActionBar 背景被置空（爱琦艺透明顶栏）在这里 NPE，
+                // 二维码页扫码识别 / 创建二维码两处崩溃即此。上游此处默认非空，但自定义顶栏会破坏这个前提。
+                Drawable actionBarBg = actionBar.getBackground();
+                if (actionBarBg != null) {
+                    actionBarBg.setBounds(0, AndroidUtilities.lerp(actionBar.getHeight(), 0, t), actionBar.getWidth(), actionBar.getHeight());
+                }
 
                 if (t > 0.5f) {
                     if (actionBarIgnoreTouchEvents) {

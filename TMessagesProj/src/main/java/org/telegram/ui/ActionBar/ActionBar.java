@@ -41,6 +41,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.VectorDrawable;
 import android.text.SpannableString;
@@ -1795,10 +1796,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     // [Aiqiyi] 骡麦顶栏模式不铺任何背景：页面/主题/自适应颜色什么时候想设都拦截。
+    // [FIX-778] 曾经直接用 super.setBackground(null)，但 BottomSheetWithRecyclerListView.preDrawInternal
+    // 无条件执行 actionBar.getBackground().setBounds(...)，置 null 会让所有底部弹层首个帧直接 NPE
+    // （二维码页扫码识别 / 创建二维码两处崩溃即此）。改为挂一张共享的透明 ColorDrawable：
+    // 视觉上仍然什么都不画，但 getBackground() 永远非 null。
+    private Drawable aiqiyiTransparentBg;
+
+    private Drawable getAiqiyiTransparentBackground() {
+        if (aiqiyiTransparentBg == null) {
+            aiqiyiTransparentBg = new ColorDrawable(Color.TRANSPARENT);
+        }
+        return aiqiyiTransparentBg;
+    }
+
     @Override
     public void setBackground(Drawable background) {
         if (aiqiyiHeader) {
-            super.setBackground(null);
+            super.setBackground(getAiqiyiTransparentBackground());
             return;
         }
         super.setBackground(background);
@@ -3034,10 +3048,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         if (aiqiyiHeader) {
             // [Aiqiyi] 全透明：不画模糊、不画色调、也不留 ActionBar 底色。
-            // 之前那块灰黑长方形就是模糊层 + 底色叠出来的，用户要的是直接透出背后内容。
-            if (getBackground() != null) {
-                setBackground(null);
-            }
+            // [FIX-778] 这里不再重复 setBackground(null)：setBackground 已被重写为挂透明 Drawable，
+            // 每帧再设一次纯属浪费，且正是当初把背景置 null 触发底部弹层 NPE 的源头之一。
         }
         final int p = dp(6);
         final int s = dp(46);
