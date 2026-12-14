@@ -835,6 +835,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     // 豁免页口径：不做沉浸上移、不参与玻璃抓帧，坐标永远原样，宁可没玻璃也不出错位。
     public static boolean aiqiyiIsExemptFragment(BaseFragment f) {
         return f instanceof org.telegram.ui.ProxySettingsActivity
+                // [Aiqiyi FIX-776] 上一版误写成 ChatEditTypeActivity（群/频道类型小页），
+                // 真正打开的「编辑」页是 ChatEditActivity（fragmentView 是自建 SizeNotifierFrameLayout，
+                // ActionBar 由 ActionBarLayout 外挂，子树扫描恒 false）。
+                || f instanceof org.telegram.ui.ChatEditActivity
+                // [Aiqiyi FIX-776] 资料页「编辑信息」→ UserInfoActivity（账号资料编辑页，同样外挂 ActionBar）
+                || f instanceof org.telegram.ui.UserInfoActivity
                 || f instanceof org.telegram.ui.ChatEditTypeActivity;
     }
     public List<BackButtonMenu.PulledDialog> pulledDialogs;
