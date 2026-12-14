@@ -146,6 +146,9 @@ public class HuanghunVideoLibraryActivity extends BaseFragment {
                 } catch (Throwable ignore) {
                 }
             });
+            // [Aiqiyi FIX-780b] listView 后加且铺满全屏，会盖在 actions 上面吃掉点击
+            // （padding 区也能接触摸），布局后把 actions 提到最前。
+            root.post(actions::bringToFront);
             topOffset = 58;
         }
 
