@@ -125,6 +125,20 @@ public final class DynamicVideoWallpaperHelper {
                原实现无条件置 true，但 getVideoPath() 见 true 会直接 return null，
                连本会话自己的视频也一起失效，形成「关过一次就永远没有动态壁纸」的死锁。
                既然下面已经把 GLOBAL_VIDEO 删干净，就不存在需要「重置」的残留。 */
+            // [Aiqiyi FIX-781] 设备级多轮库（存 -1 键）在关开关前回收给当前账号，
+            // 否则关完读账号键会读到空库。
+            MultiDynamicVideoWallpaperHelper.migrateGlobalToAccount(context, account);
+            // 单视频同理：账号默认槽为空时，把设备级单视频落回账号 0 槽。
+            try {
+                final String accDefaultKey = key(account, 0L);
+                final String accPath = safeString(preferences, accDefaultKey, null);
+                if ((accPath == null || !new File(accPath).isFile() || new File(accPath).length() <= 0)
+                        && oldGlobalPath != null && new File(oldGlobalPath).isFile() && new File(oldGlobalPath).length() > 0) {
+                    preferences.edit().putString(accDefaultKey, oldGlobalPath)
+                            .remove(disabledKey(account, 0L)).commit();
+                }
+            } catch (Throwable ignore) {
+            }
             preferences.edit().putBoolean(GLOBAL_ENABLED, false)
                     .putBoolean(GLOBAL_RESET_REQUIRED, false)
                     .remove(GLOBAL_VIDEO).commit();

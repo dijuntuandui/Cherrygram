@@ -106,6 +106,13 @@ public final class MultiDynamicVideoWallpaperHelper {
            可播放性由 isAnyEnabled / isEnabled 判断，那两处保留 reset 拦截即可。 */
         int storageAccount = storageAccount(c, account);
         ArrayList<String> paths = readPaths(c, storageAccount);
+        if (paths.isEmpty() && storageAccount != GLOBAL_ACCOUNT) {
+            // [Aiqiyi FIX-781] 自愈：旧版关掉全局共用后账号键为空，但 -1 键里的库还在。
+            if (!readPaths(c, GLOBAL_ACCOUNT).isEmpty()) {
+                migrateGlobalToAccount(c, account);
+                paths = readPaths(c, storageAccount);
+            }
+        }
         ArrayList<String> valid = new ArrayList<>(paths.size());
         for (String path : paths) {
             File file = new File(path);
@@ -190,6 +197,26 @@ public final class MultiDynamicVideoWallpaperHelper {
      *   - 只 remove(KEY_VIDEOS) 则文件还在但目录没了 -> 列表显示为空，同样是「库消失」
      * 只有 KEY_ENABLED 才该被改，播放器看到 false 就不再走 playlist。
      */
+    /**
+     * [Aiqiyi FIX-781] 关闭全设备共用时，把设备级（-1）的播放列表/开关/循环模式
+     * 回落给当前账号（仅当该账号自己还没有列表时）。否则设备级数据留在 -1 键下，
+     * 关掉开关后读取改走账号键，库瞬间为空；重启无效，重新导入一条才把账号键写活。
+     */
+    public static void migrateGlobalToAccount(Context c, int account) {
+        if (account < 0) return;
+        ArrayList<String> global = readPaths(c, GLOBAL_ACCOUNT);
+        if (global.isEmpty()) return;
+        ArrayList<String> own = readPaths(c, account);
+        if (!own.isEmpty()) return;
+        writePaths(c, account, global);
+        SharedPreferences p = prefs(c);
+        int mode = safeInt(p, key(KEY_MODE, GLOBAL_ACCOUNT), MODE_ORDER);
+        p.edit().putInt(key(KEY_MODE, account), mode).commit();
+        if (safeBoolean(p, key(KEY_ENABLED, GLOBAL_ACCOUNT), false)) {
+            p.edit().putBoolean(key(KEY_ENABLED, account), true).commit();
+        }
+    }
+
     public static void clearGlobalState(Context c) {
         prefs(c).edit()
                 .putBoolean(key(KEY_ENABLED, GLOBAL_ACCOUNT), false)
