@@ -1324,6 +1324,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         menu = new ActionBarMenu(getContext(), this);
         addView(menu, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.RIGHT));
+        // [Aiqiyi FIX-779] 玻璃/胶囊生效后才建 menu 的页面（attach 后才 createMenu）也要补上左移
+        if (glassMode || aiqiyiHeader) {
+            final boolean capsule = aiqiyiHeaderStyle == AIQIYI_HEADER_STYLE_CAPSULE;
+            menu.setTranslationX(capsule ? -dp(10) : 0);
+            menu.setGlassMode(true);
+        }
         return menu;
     }
 
@@ -1966,6 +1972,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setExtraHeight(int value) {
         extraHeight = value;
+        invalidate();
         if (actionMode != null) {
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) actionMode.getLayoutParams();
             layoutParams.bottomMargin = extraHeight;
@@ -3065,7 +3072,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         final boolean hasBackButton = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
 
-        final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
+        // [Aiqiyi FIX-779] 扣掉 extraHeight：带底部附加区的页（搜索条/弹层等）
+        // getHeight() 比实际顶栏高出一个 extraHeight，不扣会让胶囊整体下沉那个高度。
+        final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
         if (glassDrawable != null && !glassOnlyBack && !aiqiyiHeader) {
