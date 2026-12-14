@@ -172,6 +172,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int textSizeRow;
 
     // [Aiqiyi] 动态视频壁纸相关 row
+    private int dynamicWallpaperSwitchRow;
     private int globalDynamicWallpaperRow;
     private int dynamicVideoWallpaperRow;
     private int deleteDynamicVideoWallpaperRow;
@@ -609,6 +610,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         textSizeRow = -1;
         backgroundRow = -1;
+        dynamicWallpaperSwitchRow = -1;
         globalDynamicWallpaperRow = -1;
         dynamicVideoWallpaperRow = -1;
         deleteDynamicVideoWallpaperRow = -1;
@@ -697,6 +699,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             // 表现就是「设置单条 -> 动态壁纸库整个消失」。
             // 两个变量保留字段但恒为 -1，position == -1 永不命中，
             // 绑定/点击/类型判断三处自动失效，无需重排行号。
+            dynamicWallpaperSwitchRow = rowCount++;
             globalDynamicWallpaperRow = rowCount++;
             dynamicVideoWallpaperRow = -1;
             deleteDynamicVideoWallpaperRow = -1;
@@ -1166,6 +1169,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 }
             } else if (position == backgroundRow) {
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
+            } else if (position == dynamicWallpaperSwitchRow) {
+                // [Aiqiyi FIX-782] 动态壁纸总开关：关闭只停播放，库和文件保留
+                boolean on = DynamicVideoWallpaperHelper.isPlaybackEnabled(context, currentAccount);
+                DynamicVideoWallpaperHelper.setPlaybackEnabled(context, currentAccount, !on);
+                listAdapter.notifyItemChanged(position);
+                refreshAiqiyiRootWallpaper();
             } else if (position == globalDynamicWallpaperRow) {
                 // [Aiqiyi] 全设备共用开关
                 boolean en = DynamicVideoWallpaperHelper.isGlobalSharingEnabled(context);
@@ -2939,6 +2948,13 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         cell.setSubtitle(null);
                         cell.setColors(Theme.key_windowBackgroundWhiteBlueText4, Theme.key_windowBackgroundWhiteBlueText4);
                         cell.setTextAndIcon(getString(R.string.ChangeChatBackground), R.drawable.msg_background, changeUserColor >= 0);
+                    } else if (position == dynamicWallpaperSwitchRow) {
+                        // [Aiqiyi FIX-782] 动态壁纸开关
+                        cell.setSubtitle(null);
+                        cell.setColors(Theme.key_dialogIcon, Theme.key_windowBackgroundWhiteBlackText);
+                        cell.setTextAndValueAndIcon(getString(R.string.AQY_DynamicWallpaperSwitch),
+                                DynamicVideoWallpaperHelper.isPlaybackEnabled(mContext, currentAccount) ? getString(R.string.AQY_On) : getString(R.string.AQY_Off),
+                                R.drawable.msg_media, true);
                     } else if (position == globalDynamicWallpaperRow) {
                         // [Aiqiyi] 全设备共用
                         cell.setSubtitle(null);
@@ -3058,7 +3074,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_BUBBLE_RADIUS;
             } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow ||
                         position == liteModeRow || position == stickersRow ||
-                        position == globalDynamicWallpaperRow || position == multiDynamicVideoWallpaperRow ||
+                        position == dynamicWallpaperSwitchRow || position == globalDynamicWallpaperRow || position == multiDynamicVideoWallpaperRow ||
                         position == multiDynamicModeRow || position == multiDynamicViewRow) {
                 return TYPE_TEXT_PREFERENCE;
             } else if (position == swipeGestureRow) {

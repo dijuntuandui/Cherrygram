@@ -102,6 +102,33 @@ public final class DynamicVideoWallpaperHelper {
         return account + "_" + dialogId;
     }
 
+    /**
+     * [Aiqiyi FIX-782] 动态壁纸总开关（只停播放，不动库与文件）。
+     * 未单独配置时默认开启，兼容旧行为。
+     */
+    public static boolean isPlaybackEnabled(Context context, int account) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        return safeBoolean(prefs, playbackEnabledKey(context, account), true);
+    }
+
+    private static String playbackEnabledKey(Context context, int account) {
+        if (isGlobalSharingEnabled(context)) {
+            return "playback_enabled_global";
+        }
+        return "playback_enabled_" + account;
+    }
+
+    public static void setPlaybackEnabled(Context context, int account, boolean enabled) {
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        SharedPreferences prefs = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(playbackEnabledKey(app, account), enabled).commit();
+        if (isGlobalSharingEnabled(app)) {
+            notifyAllAccountsWallpaperChanged();
+        } else {
+            notifyWallpaperChanged(account, 0L);
+        }
+    }
+
     /** 是否将动态壁纸应用到本设备上的所有账号，默认关闭。 */
     public static boolean isGlobalSharingEnabled(Context context) {
         return safeBoolean(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE), GLOBAL_ENABLED, false);
@@ -624,6 +651,9 @@ public final class DynamicVideoWallpaperHelper {
     }
 
     public static String getVideoPath(Context context, int account, long dialogId) {
+        if (!isPlaybackEnabled(context, account)) {
+            return null;
+        }
         SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         // [Aiqiyi] 旧实现见 GLOBAL_RESET_REQUIRED 就无条件 return null，把本会话自己的视频也一起
         // 判死，导致关过一次「全设备共用」后动态壁纸永久失效。这里改为只影响全局路径分支。
@@ -740,6 +770,9 @@ public final class DynamicVideoWallpaperHelper {
      * 这样视频不会只局限在消息列表，顶部导航、翻译栏与底部输入区也能看到同一段背景。
      */
     public static Player attach(ViewGroup parent, View contentAnchor, Context context, int account, long dialogId) {
+        if (!isPlaybackEnabled(context, account)) {
+            return null;
+        }
         if (MultiDynamicVideoWallpaperHelper.isAnyEnabled(context, account)) {
             return attachMulti(parent, contentAnchor, context, account, dialogId);
         }
