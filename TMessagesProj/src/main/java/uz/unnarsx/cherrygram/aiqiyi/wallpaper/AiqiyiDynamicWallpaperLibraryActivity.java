@@ -136,6 +136,19 @@ public class AiqiyiDynamicWallpaperLibraryActivity extends BaseFragment {
             actions.addView(deleteButton, LayoutHelper.createLinear(0, 40, 1f, 8, 0, 0, 0));
 
             root.addView(actions, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 58, Gravity.TOP));
+            // [Aiqiyi FIX-780] 沉浸顶栏下，只在滚动容器上加 paddingTop，顶部 actions 行会被
+            // ActionBar 盖住且吃不到点击；这里按 ActionBar 实际高度把它挪到顶栏下方。
+            actionBar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                try {
+                    final int[] abLoc = new int[2];
+                    final int[] rootLoc = new int[2];
+                    v.getLocationOnScreen(abLoc);
+                    root.getLocationOnScreen(rootLoc);
+                    final float ty = (abLoc[1] + v.getHeight()) - rootLoc[1];
+                    actions.setTranslationY(Math.max(0f, ty));
+                } catch (Throwable ignore) {
+                }
+            });
             topOffset = 58;
         }
 
