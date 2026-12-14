@@ -3362,6 +3362,34 @@ public class StarsController {
 
         public void addGifts(int id, ArrayList<TL_stars.SavedStarGift> gifts, boolean insert) {
             if (gifts.isEmpty()) return;
+            // [Aiqiyi] 本地礼物（saved_id<0 且无 msg_id）服务端不认识：
+            // 不进入服务端请求，改为写本地归属（LocalGiftData.collectionId），刷新页面即可。
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiLocal = new ArrayList<>();
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiRemote = new ArrayList<>();
+            for (TL_stars.SavedStarGift g : gifts) {
+                if (g == null) continue;
+                if (g.saved_id < 0 && g.msg_id == 0) {
+                    aiqiyiLocal.add(g);
+                } else {
+                    aiqiyiRemote.add(g);
+                }
+            }
+            if (!aiqiyiLocal.isEmpty()) {
+                for (TL_stars.SavedStarGift g : aiqiyiLocal) {
+                    try {
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE
+                                .setCollectionId(dialogId, g.saved_id, id);
+                    } catch (Throwable ignore) {}
+                }
+            }
+            if (aiqiyiRemote.isEmpty()) {
+                // 全是本地礼物，服务端无事可做：刷新一下页面即可
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        NotificationCenter.starUserGiftsLoaded, dialogId, getListById(id));
+                updateIcon(id);
+                return;
+            }
+            gifts = aiqiyiRemote;
             final GiftsList list = getListById(id);
             if (list != null && insert) {
                 list.gifts.addAll(0, gifts);
@@ -3405,8 +3433,34 @@ public class StarsController {
             removeGifts(id, gifts);
         }
 
-        public void removeGifts(int id, final ArrayList<TL_stars.SavedStarGift> gifts) {
+        public void removeGifts(int id, ArrayList<TL_stars.SavedStarGift> gifts) {
             if (gifts.isEmpty()) return;
+            // [Aiqiyi] 本地礼物同 addGifts：只清本地归属，不发服务端请求
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiLocal = new ArrayList<>();
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiRemote = new ArrayList<>();
+            for (TL_stars.SavedStarGift g : gifts) {
+                if (g == null) continue;
+                if (g.saved_id < 0 && g.msg_id == 0) {
+                    aiqiyiLocal.add(g);
+                } else {
+                    aiqiyiRemote.add(g);
+                }
+            }
+            if (!aiqiyiLocal.isEmpty()) {
+                for (TL_stars.SavedStarGift g : aiqiyiLocal) {
+                    try {
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE
+                                .setCollectionId(dialogId, g.saved_id, 0);
+                    } catch (Throwable ignore) {}
+                }
+            }
+            if (aiqiyiRemote.isEmpty()) {
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        NotificationCenter.starUserGiftsLoaded, dialogId, getListById(id));
+                updateIcon(id);
+                return;
+            }
+            gifts = aiqiyiRemote;
             final GiftsList list = getListById(id);
             if (list != null && !list.gifts.isEmpty()) {
                 for (int i = 0; i < list.gifts.size(); ++i) {
@@ -3969,6 +4023,21 @@ public class StarsController {
         }
 
         public boolean contains(final TL_stars.SavedStarGift gift) {
+            // [Aiqiyi] 本地礼物不在服务端列表里，归属关系看 LocalGiftData.collectionId
+            if (gift != null && gift.saved_id < 0 && gift.msg_id == 0) {
+                try {
+                    final ArrayList<uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData> aiqiyiCached =
+                            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE.peekForUser(dialogId);
+                    if (aiqiyiCached != null) {
+                        for (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d : aiqiyiCached) {
+                            if (d != null && d.getCollectibleId() == gift.saved_id) {
+                                return d.getCollectionId() == collectionId;
+                            }
+                        }
+                    }
+                } catch (Throwable ignore) {}
+                return false;
+            }
             for (final TL_stars.SavedStarGift g : gifts) {
                 if (StarsController.eq(g, gift)) {
                     return true;

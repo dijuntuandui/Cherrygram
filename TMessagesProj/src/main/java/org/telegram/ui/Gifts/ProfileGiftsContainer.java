@@ -437,8 +437,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     return;
                 }
                 // 数据变了，转换缓存作废
-                aiqiyiBuildCache.remove(pageOwner);
-                aiqiyiBuildCache.remove(changed);
+                aiqiyiBuildCache.clear();
                 if (listView != null && listView.adapter != null) {
                     listView.adapter.update(true);
                 }
@@ -653,7 +652,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     sb.append("n,");
                     continue;
                 }
-                sb.append(d.getCollectibleId()).append(':').append(d.getDocumentId()).append(',');
+                sb.append(d.getCollectibleId()).append(':').append(d.getDocumentId()).append(':').append(d.getCollectionId()).append(',');
             }
             return sb.toString();
         }
@@ -709,8 +708,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
             try {
                 if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()) { aiqiyiDbg("skip: enabled=false"); return null; }
                 if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowInList()) { aiqiyiDbg("skip: showInList=false"); return null; }
-                if (targetList == null || isCollection) { aiqiyiDbg("skip: null-or-collection isCol=" + isCollection); return null; }
-                if (parent == null || targetList != parent.list) { aiqiyiDbg("skip: list mismatch"); return null; }
+                if (targetList == null) { aiqiyiDbg("skip: null"); return null; }
+                // Aiqiyi: 收藏集页也展示本地礼物——按 LocalGiftData.collectionId 过滤
+                if (parent == null || (!isCollection && targetList != parent.list)) { aiqiyiDbg("skip: list mismatch"); return null; }
                 // Aiqiyi C6: 不再限定只读自己。资料页主人是谁就读谁的本地礼物，
                 // 这样送给别人的礼物才会出现在对方主页上。
                 final long ownerId = parent.dialogId;
@@ -726,12 +726,34 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     return null;
                 }
                 if (data.isEmpty()) { aiqiyiDbg("skip: no local gifts, ownerId=" + ownerId); return null; }
+                // Aiqiyi: 收藏集页只看属于这个收藏集的本地礼物
+                if (isCollection) {
+                    final int aiqiyiCid = targetList.collectionId;
+                    final ArrayList<LocalGiftData> aiqiyiFiltered = new ArrayList<>();
+                    for (int i = 0; i < data.size(); i++) {
+                        final LocalGiftData d = data.get(i);
+                        if (d != null && d.getCollectionId() == aiqiyiCid) aiqiyiFiltered.add(d);
+                    }
+                    if (aiqiyiFiltered.isEmpty()) { aiqiyiDbg("skip: no local gifts in collection " + aiqiyiCid); return null; }
+                    return aiqiyiConvertLocal(ownerId, isCollection ? targetList.collectionId : 0, aiqiyiFiltered);
+                }
+                return aiqiyiConvertLocal(ownerId, 0, data);
+            } catch (Throwable t) {
+                org.telegram.messenger.FileLog.e("Aiqiyi aiqiyiBuildLocalGifts failed", t);
+                return null;
+            }
+        }
+
+        /** Aiqiyi: 本地礼物转 SavedStarGift，带版本号缓存（缓存键含收藏集 id） */
+        private ArrayList<TL_stars.SavedStarGift> aiqiyiConvertLocal(long ownerId, int aiqiyiCid, ArrayList<LocalGiftData> data) {
+            try {
                 aiqiyiDbg("INJECT count=" + data.size() + " first=" + (data.get(0) == null ? "null" : data.get(0).getTitle()) + " catalogId=" + (data.get(0) == null ? -1 : data.get(0).getCatalogGiftId()));
                 // Aiqiyi 性能(C18): 转换结果按数据版本号缓存。
                 // toSavedGiftList 每条都要 resolveStickerDocument，而 fillItems 会被反复调用，
                 // 不缓存的话等于每次重绘都重新做一遍文档解析。
                 final String aiqiyiSig = aiqiyiGiftSignature(data);
-                final Object[] aiqiyiCached = aiqiyiBuildCache.get(ownerId);
+                final long aiqiyiCacheKey = ownerId * 1000003L + aiqiyiCid;
+                final Object[] aiqiyiCached = aiqiyiBuildCache.get(aiqiyiCacheKey);
                 if (aiqiyiCached != null && aiqiyiSig.equals(aiqiyiCached[0])) {
                     @SuppressWarnings("unchecked")
                     final ArrayList<TL_stars.SavedStarGift> hit = (ArrayList<TL_stars.SavedStarGift>) aiqiyiCached[1];
@@ -741,7 +763,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                 // Aiqiyi C7: isMine 按当前资料页主人判定，别人主页要拿 originalRecipientId 当 from_id
                 final boolean aiqiyiIsMine = ownerId == UserConfig.getInstance(currentAccount).getClientUserId();
                 final ArrayList<TL_stars.SavedStarGift> aiqiyiConverted = LocalGiftConverter.toSavedGiftList(data, aiqiyiIsMine);
-                aiqiyiBuildCache.put(ownerId, new Object[] { aiqiyiSig, aiqiyiConverted });
+                aiqiyiBuildCache.put(aiqiyiCacheKey, new Object[] { aiqiyiSig, aiqiyiConverted });
                 return aiqiyiConverted;
             } catch (Throwable t) {
                 org.telegram.messenger.FileLog.e("Aiqiyi aiqiyiBuildLocalGifts failed", t);
@@ -767,7 +789,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                 try {
                     final long aiqiyiOwnerId = parent == null ? 0L : parent.dialogId;
                     aiqiyiHasLocal = aiqiyiOwnerId != 0
-                            && !isCollection && list == parent.list
+                            && (isCollection || list == parent.list)
                             && AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()
                             && AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowInList()
                             && aiqiyiHasLocalGiftsNoIo(aiqiyiOwnerId);

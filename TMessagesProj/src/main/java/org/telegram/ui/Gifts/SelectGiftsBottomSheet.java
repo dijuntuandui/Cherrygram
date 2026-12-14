@@ -57,6 +57,8 @@ public class SelectGiftsBottomSheet extends BottomSheetWithRecyclerListView impl
     private final int collectionId;
     private final StarsController.GiftsList list;
     private final HashSet<Long> selectedGiftIds = new HashSet<>();
+    /** Aiqiyi: 本面板注入的本地礼物（每次 fillItems 重建） */
+    private final ArrayList<TL_stars.SavedStarGift> aiqiyiLocalGifts = new ArrayList<>();
 
     private final ExtendedGridLayoutManager layoutManager;
 
@@ -213,6 +215,15 @@ public class SelectGiftsBottomSheet extends BottomSheetWithRecyclerListView impl
                         break;
                     }
                 }
+                if (gift == null) {
+                    // Aiqiyi: 本地礼物不在 list.gifts 里，从注入缓存里反查
+                    for (TL_stars.SavedStarGift g : aiqiyiLocalGifts) {
+                        if (g.saved_id == msg_id) {
+                            gift = g;
+                            break;
+                        }
+                    }
+                }
 
                 if (gift != null) {
                     selectedGifts.add(gift);
@@ -358,7 +369,7 @@ public class SelectGiftsBottomSheet extends BottomSheetWithRecyclerListView impl
         } else {
             int spanCountLeft = 3;
             for (TL_stars.SavedStarGift g : list.gifts) {
-                if (g.collection_id.contains(collectionId))
+                if (g.collection_id != null && g.collection_id.contains(collectionId))
                     continue;
                 items.add(
                         GiftSheet.GiftCell.Factory.asStarGift(0, g, true, true, false)
@@ -369,6 +380,47 @@ public class SelectGiftsBottomSheet extends BottomSheetWithRecyclerListView impl
                 if (spanCountLeft == 0) {
                     spanCountLeft = 3;
                 }
+            }
+            // ===== Aiqiyi: 本地礼物也能选进收藏集 =====
+            aiqiyiLocalGifts.clear();
+            try {
+                final long aiqiyiSelfId = UserConfig.getInstance(currentAccount).getClientUserId();
+                if (dialogId == aiqiyiSelfId
+                        && uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()) {
+                    final ArrayList<uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData> aiqiyiData =
+                            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE.peekForUser(aiqiyiSelfId);
+                    if (aiqiyiData == null) {
+                        // 内存缓存还没热，后台读一次，读完重绘
+                        Utilities.globalQueue.postRunnable(() -> {
+                            try {
+                                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE.getDataForUser(aiqiyiSelfId);
+                            } catch (Throwable ignore) {}
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (adapter != null) adapter.update(true);
+                            });
+                        });
+                    } else {
+                        for (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d : aiqiyiData) {
+                            if (d == null) continue;
+                            if (d.getCollectionId() == collectionId) continue; // 已在本收藏集里
+                            final TL_stars.SavedStarGift lg =
+                                    uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.toSavedGift(d, true);
+                            if (lg == null) continue;
+                            aiqiyiLocalGifts.add(lg);
+                            items.add(
+                                    GiftSheet.GiftCell.Factory.asStarGift(0, lg, true, true, false)
+                                            .setChecked(selectedGiftIds.contains(lg.saved_id))
+                                            .setSpanCount(1)
+                            );
+                            spanCountLeft--;
+                            if (spanCountLeft == 0) {
+                                spanCountLeft = 3;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                org.telegram.messenger.FileLog.e("Aiqiyi SelectGifts local inject failed", t);
             }
             if (list.loading || !list.endReached) {
                 for (int i = 0; i < (spanCountLeft <= 0 ? 3 : spanCountLeft); ++i) {

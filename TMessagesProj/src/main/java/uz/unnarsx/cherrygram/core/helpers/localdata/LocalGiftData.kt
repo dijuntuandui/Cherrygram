@@ -157,7 +157,16 @@ data class LocalGiftData(
      * 只影响本机显示，不上传服务器，不影响别人看到的样子。
      */
     @SerializedName("customNum")
-    var customNum: Int = 0
+    var customNum: Int = 0,
+
+    /**
+     * 爱琦艺：所属收藏集 id（0 = 未加入任何收藏集）。
+     *
+     * 收藏集是服务端对象，本地礼物在服务端不存在，
+     * 只能在本机记「它属于哪个收藏集」，展示时按这个字段过滤。
+     */
+    @SerializedName("collectionId")
+    var collectionId: Int = 0
 
 ) {
     companion object {

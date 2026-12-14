@@ -408,6 +408,31 @@ object LocalGiftStore {
     }
 
     /**
+     * 爱琦艺：设置本地礼物所属收藏集（0 = 移出收藏集）。
+     *
+     * 收藏集本身是服务端对象，但本地礼物服务端不存在，
+     * 只能在本机记一条归属关系，展示收藏集页时按此过滤。
+     *
+     * @return 是否找到并修改成功
+     */
+    @JvmStatic
+    fun setCollectionId(userId: Long, collectibleId: Long, collectionId: Int): Boolean {
+        return try {
+            val list = getDataForUser(userId)
+            val target = list.firstOrNull { it.collectibleId == collectibleId } ?: return false
+            val v = if (collectionId < 0) 0 else collectionId
+            if (target.collectionId == v) return true
+            target.collectionId = v
+            saveData(userId, list)
+            notifyChanged(userId)
+            true
+        } catch (e: Exception) {
+            FileLog.e("LocalGiftStore setCollectionId failed", e)
+            false
+        }
+    }
+
+    /**
      * 爱琦艺：佩戴某个本地礼物（互斥）。
      *
      * 官方语义是「一个人只能佩戴一个礼物」，但 pinned 字段本身是
