@@ -988,6 +988,9 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
     private void checkCherrygramBadges(SimpleTextView nameTextView, TLRPC.User user) {
         if (user == null) return;
+        // [Aiqiyi] 移除捐赠者樱桃标：列表侧一律不挂
+        nameTextView.setRightDrawable2(null);
+        if (true) return;
 
         long emojiDocumentId;
         boolean isCGPremium = false; // cgPremium

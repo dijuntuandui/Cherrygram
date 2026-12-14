@@ -152,7 +152,12 @@ public class UserObject {
         if (user == null) {
             return null;
         }
-        return getEmojiStatusDocumentId(user.emoji_status);
+        final Long aiqiyiId = getEmojiStatusDocumentId(user.emoji_status);
+        // [Aiqiyi] 移除捐赠者樱桃标：服务端挂着的樱桃 emoji状态也一律不认
+        if (aiqiyiId != null && (aiqiyiId == 5449476181864779205L || aiqiyiId == 5451850156318181341L)) {
+            return null;
+        }
+        return aiqiyiId;
     }
 
     public static Long getEmojiStatusDocumentId(TLRPC.EmojiStatus emojiStatus) {

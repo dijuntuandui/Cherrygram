@@ -321,37 +321,11 @@ public class ProfileActivityHelper extends BaseController {
             TLRPC.User user
     ) {
         if (user == null) return;
-
-        long emojiDocumentId;
-        boolean isCGPremium = false; // cgPremium
-        boolean isDonated = DonatesManager.INSTANCE.didUserDonate(user.id);
-        boolean forceBra = user.id == Constants.Cherrygram_Owner;
-        boolean showParticles = isCGPremium || forceBra || DonatesManager.INSTANCE.didUserDonateForMarketplace(user.id);
-
-        if (isCGPremium && isDonated) {
-            emojiDocumentId = Constants.CHERRY_EMOJI_ID_VERIFIED_BRA;
-        } else if (isCGPremium || isDonated || forceBra) {
-            emojiDocumentId = isCGPremium || forceBra ? Constants.CHERRY_EMOJI_ID_VERIFIED_BRA : Constants.CHERRY_EMOJI_ID_VERIFIED;
-        } else {
-            emojiDocumentId = 0;
+        // [Aiqiyi] 移除捐赠者樱桃标与「支持了…的开发」气泡
+        if (nameTextView != null && a >= 0 && a < nameTextView.length && nameTextView[a] != null) {
+            nameTextView[a].setRightDrawable2(null);
         }
-
-        if (emojiDocumentId != 0) {
-            nameTextView[a].setRightDrawable2(profileActivity.getEmojiStatusDrawable(emojiDocumentId, false, showParticles, 22, a));
-            nameTextView[a].setRightDrawableInside(true);
-            // [Aiqiyi] 保留主页捐赠气泡文案，但不带跳转入口
-            showDonatorHint(
-                    profileActivity,
-                    nameTextView,
-                    peerColor,
-                    avatarContainer2,
-                    extraHeight,
-                    currentExpandAnimatorValue,
-                    currentExpanAnimatorFracture,
-                    expandAnimatorValues,
-                    user
-            );
-        }
+        return;
     }
 
     private void showDonatorHint(
@@ -365,7 +339,8 @@ public class ProfileActivityHelper extends BaseController {
             float[] expandAnimatorValues,
             TLRPC.User user
     ) {
-        // [Aiqiyi] 保留主页捐赠气泡文案显示（原逻辑），但不带跳转入口
+        // [Aiqiyi] 移除「支持了…的开发」气泡（原逻辑保留在下方，永不执行）
+        if (true) return;
         if (user == null) return;
         if (avatarContainer2 == null) return;
         if (donatorHint != null) donatorHint.hide();

@@ -40869,19 +40869,7 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             if (document != null && (document.id == Constants.CHERRY_EMOJI_ID_VERIFIED || document.id == Constants.CHERRY_EMOJI_ID_VERIFIED_BRA)) {
-                SpannableStringBuilder stringBuilder = new SpannableStringBuilder(
-                        AndroidUtilities.replaceTags(
-                                LocaleController.formatString(R.string.DP_Donate_Bulletin, UserObject.getUserName(user))
-                        )
-                );
-
-                BulletinFactory.of(ChatActivity.this).createDonatesBulletin(
-                        document,
-                        stringBuilder,
-                        null, // [Aiqiyi] 不显示「了解更多」按钮
-                        Bulletin.DURATION_PROLONG,
-                        () -> CherrygramPreferencesNavigator.INSTANCE.createDonate(ChatActivity.this)
-                ).show();
+                // [Aiqiyi] 捐赠者樱桃标已移除，点击不再弹「支持了…的开发」
                 return;
             }
             if (!TextUtils.isEmpty(giftSlug)) {

@@ -1268,6 +1268,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         /** Cherrygram start */
         private void checkCherrygramBadge(TLRPC.User user) {
             if (user == null) return;
+            // [Aiqiyi] 移除捐赠者樱桃标：设置页侧一律不挂
+            textView.setRightDrawable2(null);
+            if (true) return;
 
             long emojiDocumentId;
             boolean isCGPremium = false; // cgPremium

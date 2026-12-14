@@ -19955,9 +19955,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentUser != null) {
             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(currentUser);
 
-            boolean isCGPremium = false; // cgPremium
-            boolean isDonated = DonatesManager.INSTANCE.didUserDonate(currentUser.id);
-            boolean forceBra = currentUser.id == Constants.Cherrygram_Owner;
+            // [Aiqiyi] 移除捐赠者樱桃标：不再按捐赠/官方号身份伪造 emoji状态
+            final boolean isCGPremium = false; // cgPremium
+            final boolean isDonated = false;
+            final boolean forceBra = false;
+            if (emojiStatusId != null && (emojiStatusId == 5449476181864779205L || emojiStatusId == 5451850156318181341L)) {
+                emojiStatusId = null;
+            }
 
             if (emojiStatusId == null && isCGPremium && isDonated) {
                 emojiStatusId = Constants.CHERRY_EMOJI_ID_VERIFIED_BRA;
