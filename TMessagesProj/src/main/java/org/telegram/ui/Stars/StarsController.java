@@ -3774,7 +3774,46 @@ public class StarsController {
             craftingGiftId = gift_id;
         }
 
+        /** Aiqiyi: 把本地（伪造/自购）典藏礼物合并进官方 GiftsList，让选择器的「典藏品」专栏也能看到 */
+        private void aiqiyiMergeLocalGifts() {
+            try {
+                long uid = dialogId == 0 ? UserConfig.getInstance(currentAccount).getClientUserId() : dialogId;
+                if (uid <= 0) return;
+                final java.util.ArrayList<uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData> data =
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.getDataForUser(uid);
+                if (data == null || data.isEmpty()) return;
+                int added = 0;
+                for (int i = data.size() - 1; i >= 0; i--) {
+                    try {
+                        final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d = data.get(i);
+                        if (d == null) continue;
+                        final long cid = d.getCollectibleId();
+                        boolean dup = false;
+                        for (int j = 0; j < gifts.size(); j++) {
+                            final TL_stars.SavedStarGift g = gifts.get(j);
+                            if (g == null) continue;
+                            if (g.gift instanceof TL_stars.TL_starGiftUnique && ((TL_stars.TL_starGiftUnique) g.gift).id == cid) { dup = true; break; }
+                            if (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.isLocalGiftId(cid) && g.saved_id == cid) { dup = true; break; }
+                        }
+                        if (dup) continue;
+                        final TL_stars.SavedStarGift sg = uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.toSavedGift(d, true);
+                        if (sg == null || !(sg.gift instanceof TL_stars.TL_starGiftUnique)) continue;
+                        int index = 0;
+                        while (index < gifts.size() && gifts.get(index).pinned_to_top) index++;
+                        gifts.add(index, sg);
+                        added++;
+                    } catch (Throwable ignore) {
+                    }
+                }
+                if (added > 0) {
+                    totalCount = Math.max(totalCount + added, gifts.size());
+                    endReached = endReached || gifts.size() >= totalCount;
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         public void load() {
+            aiqiyiMergeLocalGifts();
             if (loading || endReached) return;
 
             boolean first = lastOffset == null;
@@ -3830,6 +3869,7 @@ public class StarsController {
                 } else {
                     endReached = true;
                 }
+                aiqiyiMergeLocalGifts();
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.starUserGiftsLoaded, dialogId, GiftsList.this);
             }));
         }
