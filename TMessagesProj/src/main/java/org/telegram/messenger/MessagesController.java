@@ -2700,6 +2700,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatus && !(new_emoji_status instanceof TLRPC.TL_emojiStatusCollectible)) {
             uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
             aiqiyiLocalEmojiStatus = true;
+        } else if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
+            aiqiyiLocalEmojiStatus = true;
         } else if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatusEmpty) {
             uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
             aiqiyiLocalEmojiStatus = true;

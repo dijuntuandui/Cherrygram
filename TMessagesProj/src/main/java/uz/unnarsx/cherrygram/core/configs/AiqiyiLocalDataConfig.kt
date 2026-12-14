@@ -199,6 +199,14 @@ object AiqiyiLocalDataConfig {
 
     /** 状态到期时间（unix 秒），0 = 永久 */
     var localEmojiStatusUntil by sharedPreferences.int("AQY_LocalEmojiStatus_Until", 0)
+    /** 佩戴的典藏礼物 id（0 = 不是礼物状态） */
+    var localEmojiStatusCollectibleId by sharedPreferences.long("AQY_LocalEmojiStatus_CollectibleId", 0L)
+    var localEmojiStatusTitle by sharedPreferences.string("AQY_LocalEmojiStatus_Title", "")
+    var localEmojiStatusPatternId by sharedPreferences.long("AQY_LocalEmojiStatus_PatternId", 0L)
+    var localEmojiStatusCenterColor by sharedPreferences.int("AQY_LocalEmojiStatus_CenterColor", 0)
+    var localEmojiStatusEdgeColor by sharedPreferences.int("AQY_LocalEmojiStatus_EdgeColor", 0)
+    var localEmojiStatusTextColor by sharedPreferences.int("AQY_LocalEmojiStatus_TextColor", 0)
+    var localEmojiStatusPatternColor by sharedPreferences.int("AQY_LocalEmojiStatus_PatternColor", 0)
 
     /** 写入本地表情状态；id=0 表示清除 */
     fun setLocalEmojiStatus(id: Long, until: Int) {
@@ -208,6 +216,40 @@ object AiqiyiLocalDataConfig {
         }
         localEmojiStatusId = id
         localEmojiStatusUntil = until
+        localEmojiStatusCollectibleId = 0L
+        localEmojiStatusTitle = ""
+        localEmojiStatusPatternId = 0L
+        localEmojiStatusCenterColor = 0
+        localEmojiStatusEdgeColor = 0
+        localEmojiStatusTextColor = 0
+        localEmojiStatusPatternColor = 0
+        localEmojiStatusOverride = true
+    }
+    /** 写入本地「佩戴典藏礼物」状态；collectibleId=0 等同清掉 */
+    fun setLocalEmojiStatusCollectible(
+        collectibleId: Long,
+        title: String,
+        documentId: Long,
+        patternDocumentId: Long,
+        centerColor: Int,
+        edgeColor: Int,
+        textColor: Int,
+        patternColor: Int,
+        until: Int
+    ) {
+        if (collectibleId == 0L) {
+            clearLocalEmojiStatus()
+            return
+        }
+        localEmojiStatusCollectibleId = collectibleId
+        localEmojiStatusTitle = title ?: ""
+        localEmojiStatusId = documentId
+        localEmojiStatusPatternId = patternDocumentId
+        localEmojiStatusCenterColor = centerColor
+        localEmojiStatusEdgeColor = edgeColor
+        localEmojiStatusTextColor = textColor
+        localEmojiStatusPatternColor = patternColor
+        localEmojiStatusUntil = until
         localEmojiStatusOverride = true
     }
 
@@ -216,6 +258,13 @@ object AiqiyiLocalDataConfig {
         localEmojiStatusOverride = false
         localEmojiStatusId = 0L
         localEmojiStatusUntil = 0
+        localEmojiStatusCollectibleId = 0L
+        localEmojiStatusTitle = ""
+        localEmojiStatusPatternId = 0L
+        localEmojiStatusCenterColor = 0
+        localEmojiStatusEdgeColor = 0
+        localEmojiStatusTextColor = 0
+        localEmojiStatusPatternColor = 0
     }
 
     /** 清掉本地资料颜色覆盖 */

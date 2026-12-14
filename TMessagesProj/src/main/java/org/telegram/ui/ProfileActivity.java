@@ -7284,6 +7284,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (selectAnimatedEmojiDialog != null) {
             return;
         }
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.isEnabled()) {
+            // [Aiqiyi] 本地会员下，礼物页签点一下就直接佩戴，不再先弹 StarGiftSheet 引导两次
+            MessagesController.getGlobalMainSettings().edit().putInt("statusgiftpage", 3).apply();
+        }
         final SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[] popup = new SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[1];
         int xoff, yoff;
         getEmojiStatusLocation(AndroidUtilities.rectTmp2);

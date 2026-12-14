@@ -41,13 +41,31 @@ public final class AiqiyiLocalEmojiStatus {
                 cfg.clearLocalEmojiStatus();
                 return;
             }
-            final TLRPC.TL_emojiStatus st = new TLRPC.TL_emojiStatus();
-            st.document_id = id;
-            if (until != 0) {
-                st.flags |= 1;
-                st.until = until;
+            final long collectibleId = cfg.getLocalEmojiStatusCollectibleId();
+            if (collectibleId != 0L) {
+                final TLRPC.TL_emojiStatusCollectible cs = new TLRPC.TL_emojiStatusCollectible();
+                cs.collectible_id = collectibleId;
+                cs.title = cfg.getLocalEmojiStatusTitle();
+                cs.document_id = id;
+                cs.pattern_document_id = cfg.getLocalEmojiStatusPatternId();
+                cs.center_color = cfg.getLocalEmojiStatusCenterColor();
+                cs.edge_color = cfg.getLocalEmojiStatusEdgeColor();
+                cs.text_color = cfg.getLocalEmojiStatusTextColor();
+                cs.pattern_color = cfg.getLocalEmojiStatusPatternColor();
+                if (until != 0) {
+                    cs.flags |= 1;
+                    cs.until = until;
+                }
+                user.emoji_status = cs;
+            } else {
+                final TLRPC.TL_emojiStatus st = new TLRPC.TL_emojiStatus();
+                st.document_id = id;
+                if (until != 0) {
+                    st.flags |= 1;
+                    st.until = until;
+                }
+                user.emoji_status = st;
             }
-            user.emoji_status = st;
             user.flags |= (1 << 30); // FLAG_30: emoji_status 存在
         } catch (Throwable ignore) {
         }
@@ -78,6 +96,12 @@ public final class AiqiyiLocalEmojiStatus {
             final AiqiyiLocalDataConfig cfg = AiqiyiLocalDataConfig.INSTANCE;
             if (status instanceof TLRPC.TL_emojiStatusEmpty) {
                 cfg.clearLocalEmojiStatus();
+            } else if (status instanceof TLRPC.TL_emojiStatusCollectible) {
+                final TLRPC.TL_emojiStatusCollectible cs = (TLRPC.TL_emojiStatusCollectible) status;
+                final int until = (cs.flags & 1) != 0 ? cs.until : 0;
+                cfg.setLocalEmojiStatusCollectible(cs.collectible_id, cs.title, cs.document_id,
+                        cs.pattern_document_id, cs.center_color, cs.edge_color, cs.text_color,
+                        cs.pattern_color, until);
             } else if (status instanceof TLRPC.TL_emojiStatus) {
                 final TLRPC.TL_emojiStatus st = (TLRPC.TL_emojiStatus) status;
                 final int until = (st.flags & 1) != 0 ? st.until : 0;
