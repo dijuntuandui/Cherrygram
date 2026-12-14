@@ -4004,6 +4004,30 @@ public class SelectAnimatedEmojiDialog extends FrameLayout implements Notificati
                     uniqueGifts.add((TL_stars.TL_starGiftUnique) gift.gift);
                 }
             }
+            // [Aiqiyi] 本地典藏礼物并入选择器「典藏品」栏：只在选择器这一侧补，
+            // 不去动 StarsController.GiftsList（那个列表资料页也在用，合进去会克隆一份）。
+            try {
+                final long aqyDid = getDialogId() > 0 ? getDialogId() : UserConfig.getInstance(currentAccount).getClientUserId();
+                final java.util.ArrayList<uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData> aqyLocal =
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.getDataForUser(aqyDid);
+                if (aqyLocal != null) {
+                    for (int i = 0; i < aqyLocal.size(); i++) {
+                        try {
+                            final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d = aqyLocal.get(i);
+                            if (d == null) continue;
+                            final TL_stars.TL_starGiftUnique ug = uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.buildUniqueGift(d);
+                            if (ug == null) continue;
+                            boolean dup = false;
+                            for (int j = 0; j < uniqueGifts.size(); j++) {
+                                if (uniqueGifts.get(j) != null && uniqueGifts.get(j).id == ug.id) { dup = true; break; }
+                            }
+                            if (!dup) uniqueGifts.add(ug);
+                        } catch (Throwable ignore) {
+                        }
+                    }
+                }
+            } catch (Throwable ignore) {
+            }
             if (!uniqueGifts.isEmpty()) {
                 giftsSectionRow = totalCount++;
                 rowHashCodes.add(22L);
