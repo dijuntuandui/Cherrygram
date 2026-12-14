@@ -845,6 +845,8 @@
 
     <!-- Local message time -->
     <string name="AQY_LocalTime_Header">Local Time</string>
+    <string name="AQY_LocalEmojiStatus">Emoji status (local)</string>
+    <string name="AQY_LocalEmojiStatus_Desc">Show an emoji next to your name; stored locally only</string>
     <string name="AQY_LocalTime_Override">Enable time disguise</string>
     <string name="AQY_LocalTime_Override_Desc">Changes only the bubble time display; sorting is unaffected</string>
     <string name="AQY_LocalTime_Mode">Mode</string>

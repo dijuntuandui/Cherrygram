@@ -770,6 +770,8 @@
 
     <!-- 本地时间显示 -->
     <string name="AQY_LocalTime_Header">本地时间</string>
+    <string name="AQY_LocalEmojiStatus">表情符号状态（本地）</string>
+    <string name="AQY_LocalEmojiStatus_Desc">在名字旁显示一个表情符号，仅本机生效</string>
     <string name="AQY_LocalTime_Override">启用时间伪装</string>
     <string name="AQY_LocalTime_Override_Desc">仅改变气泡时间的显示，消息排序等逻辑不受影响</string>
     <string name="AQY_LocalTime_Mode">伪装模式</string>
