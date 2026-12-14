@@ -92,11 +92,10 @@ public class DeeplinkHelper {
             case DeepLinksRepo.CG_Debug -> {
                 fragment = CherrygramPreferencesNavigator.INSTANCE.createDebug(hostFragment);
             }
-            case DeepLinksRepo.CG_Support, "cg_support", "cg_donate", "cg_donates", "cg_badge" -> {
-                fragment = CherrygramPreferencesNavigator.INSTANCE.createDonate(hostFragment);
-            }
-            case DeepLinksRepo.CG_Support_Force, "cg_support_force", "cg_donate_force", "cg_donates_force", "cg_support_f", "cg_badge_force" -> {
-                fragment = CherrygramPreferencesNavigator.INSTANCE.createDonate(hostFragment, true);
+            // [Aiqiyi] 捐赠支持页已移除，相关深链不再跳转
+            case DeepLinksRepo.CG_Support, "cg_support", "cg_donate", "cg_donates", "cg_badge",
+                 DeepLinksRepo.CG_Support_Force, "cg_support_force", "cg_donate_force", "cg_donates_force", "cg_support_f", "cg_badge_force" -> {
+                return;
             }
             case DeepLinksRepo.CG_Stars -> {
                 if (CherrygramFirebaseConfig.INSTANCE.getAllowSafeStars()) {
@@ -273,12 +272,9 @@ public class DeeplinkHelper {
                     CherrygramPreferencesNavigator.INSTANCE.createDebug(fragment);
                     return;
                 }
-                case DeepLinksRepoDeprecated.CG_Support, "cg_donate", "cg_donates", "cg_badge" -> {
-                    CherrygramPreferencesNavigator.INSTANCE.createDonate(fragment);
-                    return;
-                }
-                case DeepLinksRepoDeprecated.CG_Support_Force, "cg_donate_force", "cg_donates_force", "cg_support_f", "cg_badge_force" -> {
-                    CherrygramPreferencesNavigator.INSTANCE.createDonate(fragment, true);
+                // [Aiqiyi] 捐赠支持页已移除，旧版深链同构丢弃
+                case DeepLinksRepoDeprecated.CG_Support, "cg_donate", "cg_donates", "cg_badge",
+                     DeepLinksRepoDeprecated.CG_Support_Force, "cg_donate_force", "cg_donates_force", "cg_support_f", "cg_badge_force" -> {
                     return;
                 }
                 case DeepLinksRepoDeprecated.CG_Stars -> {

@@ -58,12 +58,12 @@ object CherrygramPreferencesNavigator {
     fun createPrivacy(fragment: BaseFragment): BaseFragment =
         PrivacyPreferencesEntry().also(fragment::presentFragment)
 
+    // [Aiqiyi] 捐赠支持页已整体移除：不打开任何页面，原样返回宿主
     @JvmOverloads
-    fun createDonate(fragment: BaseFragment, force: Boolean = false): BaseFragment =
-        DonatesPreferencesEntry().forceShowDonates(force).also(fragment::presentFragment)
+    fun createDonate(fragment: BaseFragment, force: Boolean = false): BaseFragment = fragment
 
-    fun createAlternativeSupport(fragment: BaseFragment): BaseFragment =
-        AlternativeSupportScreen().also(fragment::presentFragment)
+    // [Aiqiyi] 「其他支持方式」页同步移除
+    fun createAlternativeSupport(fragment: BaseFragment): BaseFragment = fragment
 
     fun createStars(fragment: BaseFragment, customTitle: String?, userName: String?, type: Int) = fragment.presentFragment(StarsIntroActivityCG(customTitle, userName, type))
 

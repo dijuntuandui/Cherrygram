@@ -79,15 +79,9 @@ object CGBulletinCreator {
             .show()
     }
 
+    // [Aiqiyi] 捐赠支持体系已移除，解锁提示不再弹
     fun createRequireDonateBulletin(fragment: BaseFragment) {
-        BulletinFactory.of(fragment).createSimpleBulletin(
-            R.raw.cg_star_reaction,  // stars_topup // star_premium_2
-            getString(R.string.DP_Donate_Exclusive),
-            getString(R.string.DP_Donate_ExclusiveDesc),
-            getString(R.string.MoreInfo)
-        ) {
-            CherrygramPreferencesNavigator.createDonate(fragment, !fragment.connectionsManager.isTestBackend)
-        }.show()
+        // no-op
     }
 
     fun createSwitchAccountBulletin(account: Int) {
