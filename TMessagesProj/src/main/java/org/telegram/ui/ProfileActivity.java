@@ -619,6 +619,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int aqy_local_peer_name = 48;
     private final static int aqy_local_peer_bio = 49;
     private final static int aqy_local_peer_avatar = 50;
+    /** Aiqiyi: 自己资料页——本地表情符号状态入口 */
+    private final static int aqy_emoji_status = 51;
     /** 本地头像选择器 requestCode */
     private final static int aqy_request_local_avatar = 0x4A51;
 
@@ -3216,6 +3218,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == copy_link_profile) {
                     TLRPC.User user = getMessagesController().getUser(userId);
                     AndroidUtilities.addToClipboard(getMessagesController().linkPrefix + "/" + UserObject.getPublicUsername(user));
+                } else if (id == aqy_emoji_status) {
+                    showStatusSelect();
                 } else if (id == set_username) {
                     presentFragment(new ChangeUsernameActivity());
                 } else if (id == logout) {
@@ -12611,7 +12615,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (a == 1 && (rightIconIsStatus || rightIconIsPremium)) {
                     nameTextView[a].setRightDrawableOutside(true);
                 }
-                if (user.self && getMessagesController().isPremiumUser(user)) {
+                if (user.self && (getMessagesController().isPremiumUser(user)
+                        || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.isEnabled())) {
                     nameTextView[a].setRightDrawableOnClick(v -> {
                         showStatusSelect();
                     });
@@ -13246,6 +13251,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 updateEditColorIcon();
                 if (myProfile) {
+                    otherItem.addSubItem(aqy_emoji_status, R.drawable.menu_username_change, "\u8868\u60c5\u7b26\u53f7\u72b6\u6001\uff08\u672c\u5730\uff09");
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
