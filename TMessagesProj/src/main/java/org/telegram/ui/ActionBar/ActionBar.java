@@ -595,6 +595,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         aiqiyiHeader = true;
+        // [Aiqiyi FIX-783] 多选模式（ActionBarMenu actionMode）之前会被主题色铺一块灰色长方形，
+        // 建头时若 actionMode 已存在，立刻压成透明。
+        if (actionMode != null) {
+            actionMode.setBackgroundColor(Color.TRANSPARENT);
+        }
         setBackground(null);
         tryBuildAiqiyiGlass();
         applyAiqiyiHeaderShape();
@@ -1378,6 +1383,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         actionMode = new ActionBarMenu(getContext(), this) {
             @Override
             public void setBackgroundColor(int color) {
+                if (ActionBar.this.aiqiyiHeader) {
+                    actionModeColor = 0;
+                    super.setBackgroundColor(Color.TRANSPARENT);
+                    return;
+                }
                 actionModeColor = color;
                 if (!blurredBackground) {
                     super.setBackgroundColor(actionModeColor);
@@ -1386,7 +1396,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                if (blurredBackground && drawBlur && actionModeColor != 0) {
+                if (blurredBackground && drawBlur && actionModeColor != 0 && !ActionBar.this.aiqiyiHeader) {
                     rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     blurScrimPaint.setColor(actionModeColor);
                     contentView.drawBlurRect(canvas, 0, rectTmp, blurScrimPaint, true);
@@ -1792,6 +1802,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public void setActionModeColor(int color) {
+        // [Aiqiyi FIX-783] 骡麦玻璃顶栏下，多选态 actionMode 不许铺主题灰底，否则顶栏又变灰长方形
+        if (aiqiyiHeader) {
+            if (actionMode != null) {
+                actionMode.setBackgroundColor(Color.TRANSPARENT);
+            }
+            return;
+        }
         if (actionMode != null) {
             actionMode.setBackgroundColor(color);
         }
