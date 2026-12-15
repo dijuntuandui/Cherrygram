@@ -12252,7 +12252,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
 //            musicView.clipHeight = -1;
-            float bottom = extraHeight + newTop + dp(74);
+            float bottom = extraHeight + newTop + ProfileActionsView.getRowHeight();
             float height = Math.min(getActionsExtraHeight(), bottom - newTop);
             musicView.updatePosition(bottom - height, height - ProfileActionsView.getRowHeight());
         }
