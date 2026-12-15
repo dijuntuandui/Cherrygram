@@ -151,9 +151,10 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
     @SuppressLint("NotifyDataSetChanged")
     private void updateIconsVisibility() {
         availableIcons.clear();
-        // [Aiqiyi] 只保留单一图标 CHERRY；其余图标（含 Premium 图标）不显示
+        // [Aiqiyi FIX-784] 放开配色变体：前端统一用爱琦艺透明前景（icon_foreground_cherry），
+        // 只收非 Premium 且前景就是爱琦艺自绘图的图标；老樱桃白色/bra 变体仍隐藏。
         for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
-            if (icon == LauncherIconController.LauncherIcon.CHERRY) {
+            if (!icon.premium && icon.foreground == R.drawable.icon_foreground_cherry) {
                 availableIcons.add(icon);
             }
         }
