@@ -295,6 +295,8 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
 
     public static class AdaptiveIconImageView extends ImageView {
         private Drawable foreground;
+        // [Aiqiyi FIX-786] 整图静态图标不再套自适应背景的 42dp 外扩，避免预览圆圈里被放大裁满
+        private boolean staticBitmap;
         private Path path = new Path();
         private int outerPadding = AndroidUtilities.dp(5);
         private int backgroundOuterPadding = AndroidUtilities.dp(42);
@@ -305,7 +307,8 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
 
         public void setForeground(int res) {
             // [Aiqiyi FIX-785] 0 表示该图标是整张静态位图，不叠前景
-            foreground = res == 0 ? null : ContextCompat.getDrawable(getContext(), res);
+            staticBitmap = res == 0;
+            foreground = staticBitmap ? null : ContextCompat.getDrawable(getContext(), res);
             invalidate();
         }
 
@@ -331,7 +334,9 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         public void draw(Canvas canvas) {
             canvas.save();
             canvas.clipPath(path);
-            canvas.scale(1f + backgroundOuterPadding / (float) getWidth(), 1f + backgroundOuterPadding / (float) getHeight(), getWidth() / 2f, getHeight() / 2f);
+            if (!staticBitmap) {
+                canvas.scale(1f + backgroundOuterPadding / (float) getWidth(), 1f + backgroundOuterPadding / (float) getHeight(), getWidth() / 2f, getHeight() / 2f);
+            }
             super.draw(canvas);
             canvas.restore();
 
