@@ -1062,6 +1062,8 @@
     <string name="AQY_Proto_Passkey2_Desc">Alternate channel</string>
     <string name="AQY_Proto_NotReady">This method is not wired up yet</string>
     <string name="AQY_Proto_NotReady_Desc">Entry point is ready, import logic still in progress</string>
+    <string name="AQY_Icon_Winter">冬日</string>
+    <string name="AQY_Icon_Starry">星空</string>
     <string name="AQY_DynamicWallpaperSwitch">Dynamic Wallpaper</string>
     <string name="AQY_DynamicWallpaperGlobal">New Dynamic Wallpaper on All Devices</string>
     <string name="AQY_On">On</string>

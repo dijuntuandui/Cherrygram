@@ -35,6 +35,8 @@ public class LauncherIconController {
 
     public enum LauncherIcon {
         CHERRY("CG_Icon_Cherry", R.drawable.icon_background_default, R.drawable.icon_foreground_cherry, R.string.Default),
+        WINTER("CG_Icon_Aiqiyi_Winter", R.mipmap.icon_launcher_aiqiyi_winter, 0, R.string.AQY_Icon_Winter),
+        STARRY("CG_Icon_Aiqiyi_Starry", R.mipmap.icon_launcher_aiqiyi_starry, 0, R.string.AQY_Icon_Starry),
         DARK_CHERRY("CG_Icon_Dark", R.drawable.icon_background_dark, R.drawable.icon_foreground_cherry, R.string.AP_ChangeIcon_Dark),
         DARK_CHERRY_BRA("CG_Icon_Dark_Bra", R.drawable.icon_background_dark, R.drawable.icon_foreground_cherry_bra, R.string.AP_ChangeIcon_Bra),
         WHITE_CHERRY("CG_Icon_White_Cherry", R.drawable.icon_background_white, R.drawable.icon_foreground_cherry_white, R.string.AP_ChangeIcon_White),

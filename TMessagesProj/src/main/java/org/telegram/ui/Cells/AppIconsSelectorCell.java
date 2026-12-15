@@ -151,10 +151,11 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
     @SuppressLint("NotifyDataSetChanged")
     private void updateIconsVisibility() {
         availableIcons.clear();
-        // [Aiqiyi FIX-784] 放开配色变体：前端统一用爱琦艺透明前景（icon_foreground_cherry），
-        // 只收非 Premium 且前景就是爱琦艺自绘图的图标；老樱桃白色/bra 变体仍隐藏。
+        // [Aiqiyi FIX-785] 回退 Cherrygram 配色变体，只留默认 + 冬日 + 星空。
         for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
-            if (!icon.premium && icon.foreground == R.drawable.icon_foreground_cherry) {
+            if (icon == LauncherIconController.LauncherIcon.CHERRY
+                    || icon == LauncherIconController.LauncherIcon.WINTER
+                    || icon == LauncherIconController.LauncherIcon.STARRY) {
                 availableIcons.add(icon);
             }
         }
@@ -303,7 +304,8 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         }
 
         public void setForeground(int res) {
-            foreground = ContextCompat.getDrawable(getContext(), res);
+            // [Aiqiyi FIX-785] 0 表示该图标是整张静态位图，不叠前景
+            foreground = res == 0 ? null : ContextCompat.getDrawable(getContext(), res);
             invalidate();
         }
 

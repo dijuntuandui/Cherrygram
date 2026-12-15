@@ -994,6 +994,8 @@
     <string name="AQY_Proto_Passkey2_Desc">备用通道</string>
     <string name="AQY_Proto_NotReady">该方式尚未接入</string>
     <string name="AQY_Proto_NotReady_Desc">入口已就位，导入逻辑还在做</string>
+    <string name="AQY_Icon_Winter">冬日</string>
+    <string name="AQY_Icon_Starry">星空</string>
     <string name="AQY_DynamicWallpaperSwitch">动态壁纸</string>
     <string name="AQY_DynamicWallpaperGlobal">全设备共用</string>
     <string name="AQY_On">开启</string>
