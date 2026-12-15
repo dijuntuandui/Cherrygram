@@ -4286,7 +4286,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             });
 
-            actionsView = new ProfileActionsView(context, dp(74));
+            final int actionsRowHeight = ProfileActionsView.getRowHeight();
+            actionsView = new ProfileActionsView(context, actionsRowHeight);
             setActionsMode();
             updateNotifications(false);
 
@@ -6612,7 +6613,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int getActionsExtraHeight(boolean withMusic) {
         if (userId != 0 && imageUpdater != null && !myProfile)
             return 0;
-        return dp(74 + (withMusic && hasMusic ? 25 : 0));
+        return ProfileActionsView.getRowHeight() + dp(withMusic && hasMusic ? 25 : 0);
     }
 
     private int getHeaderExtraHeight() {
@@ -12214,11 +12215,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
             actionsView.clipHeight = avatarContainer.getY() + vh;
             actionsView.setAlpha(avatarAnimationProgress);
-            actionsView.updatePosition(listView.getMeasuredWidth(), dp(74));
+            actionsView.updatePosition(listView.getMeasuredWidth(), ProfileActionsView.getRowHeight());
         } else {
             actionsView.clipHeight = -1;
             float bottom = extraHeight + newTop - dp(hasMusic ? 25 : 0);
-            float height = Math.min(dp(74), bottom - newTop);
+            float height = Math.min(ProfileActionsView.getRowHeight(), bottom - newTop);
             actionsView.updatePosition(bottom - height, height);
         }
 
@@ -12244,7 +12245,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //            float vh = avatarContainer.getHeight() * avatarContainer.getScaleY();
 //            musicView.clipHeight = avatarContainer.getY() + vh;
             musicView.setAlpha(avatarAnimationProgress);
-            musicView.updatePosition(listView.getMeasuredWidth() + dp(74), getActionsExtraHeight() - dp(74));
+            musicView.updatePosition(listView.getMeasuredWidth() + ProfileActionsView.getRowHeight(), getActionsExtraHeight() - ProfileActionsView.getRowHeight());
         } else {
             if (openAnimationInProgress) {
                 musicView.setAlpha(avatarAnimationProgress);
@@ -12253,7 +12254,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 //            musicView.clipHeight = -1;
             float bottom = extraHeight + newTop + dp(74);
             float height = Math.min(getActionsExtraHeight(), bottom - newTop);
-            musicView.updatePosition(bottom - height, height - dp(74));
+            musicView.updatePosition(bottom - height, height - ProfileActionsView.getRowHeight());
         }
     }
 
