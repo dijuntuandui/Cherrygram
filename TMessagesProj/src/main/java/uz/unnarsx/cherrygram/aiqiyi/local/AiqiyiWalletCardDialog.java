@@ -216,9 +216,9 @@ public class AiqiyiWalletCardDialog extends Dialog {
 
     private void showHowItWorks() {
         AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setTitle(R.string.AQY_LocalWalletCard_HowTitle);
-        builder.setMessage(R.string.AQY_LocalWalletCard_HowInfo);
-        builder.setPositiveButton(R.string.OK, null);
+        builder.setTitle(LocaleController.getString(R.string.AQY_LocalWalletCard_HowTitle));
+        builder.setMessage(LocaleController.getString(R.string.AQY_LocalWalletCard_HowInfo));
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
         builder.show();
     }
 
