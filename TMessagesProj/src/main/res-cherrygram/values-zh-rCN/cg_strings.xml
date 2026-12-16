@@ -813,6 +813,17 @@
     <string name="AQY_LocalWalletCard_Copied">地址已复制</string>
     <string name="AQY_LocalWalletCard_HowTitle">这是如何运作？</string>
     <string name="AQY_LocalWalletCard_HowInfo">这是一张仅在本机显示的本地自定义 TON 钱包卡。\n\n• 持卡人与上方文案取当前资料页用户的名称。\n• 余额读取本地 Gram 设置。\n• 钱包地址来自本地设置。\n• 不会向服务器发送任何数据，也不会发起真实转账、充值或链上交易。</string>
+    <string name="AQY_WalletLearn_Title">运作原理</string>
+    <string name="AQY_WalletLearn_Subtitle">只有您能掌控您的资金——\n其他人无法存取。</string>
+    <string name="AQY_WalletLearn_Instant_Title">即时转账</string>
+    <string name="AQY_WalletLearn_Instant_Info">在任何聊天中发送 TON，就像分享照片一样简单。</string>
+    <string name="AQY_WalletLearn_Fees_Title">无手续费</string>
+    <string name="AQY_WalletLearn_Fees_Info">每天前 5 笔转账免费，其余转账费用也几乎可以忽略不计。</string>
+    <string name="AQY_WalletLearn_Verified_Title">经区块链验证</string>
+    <string name="AQY_WalletLearn_Verified_Info">所有交易都会被记录下来，并可在公开账本上进行验证。</string>
+    <string name="AQY_WalletLearn_GotIt">了解</string>
+    <string name="AQY_WalletLearn_Terms">使用此服务，即表示您同意条款。</string>
+    <string name="AQY_WalletLearn_TermsLink">条款</string>
     <string name="AQY_LocalPremium_Header">本地高级版</string>
     <string name="AQY_LocalPremium">本地高级版已开通</string>
     <string name="AQY_LocalPremium_Desc">本机显示为已开通高级版（不影响服务器状态）</string>

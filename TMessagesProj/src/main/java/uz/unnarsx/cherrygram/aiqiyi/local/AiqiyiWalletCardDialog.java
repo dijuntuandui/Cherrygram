@@ -107,7 +107,11 @@ public class AiqiyiWalletCardDialog extends Dialog {
         buttonBg.setCornerRadius(dp(22));
         how.setBackground(buttonBg);
         how.setElevation(dp(3));
-        how.setOnClickListener(v -> showHowItWorks());
+        how.setOnClickListener(v -> {
+            final Context sheetContext = getContext();
+            dismiss();
+            AndroidUtilities.runOnUIThread(() -> AiqiyiWalletHowItWorksSheet.show(sheetContext));
+        });
         LinearLayout.LayoutParams howLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         howLp.topMargin = dp(20);
@@ -139,11 +143,4 @@ public class AiqiyiWalletCardDialog extends Dialog {
         }
     }
 
-    private void showHowItWorks() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
-        builder.setTitle(LocaleController.getString(R.string.AQY_LocalWalletCard_HowTitle));
-        builder.setMessage(LocaleController.getString(R.string.AQY_LocalWalletCard_HowInfo));
-        builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
-        builder.show();
-    }
 }

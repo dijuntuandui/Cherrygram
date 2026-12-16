@@ -885,6 +885,17 @@
     <string name="AQY_LocalWalletCard_Copied">Address copied</string>
     <string name="AQY_LocalWalletCard_HowTitle">How does it work?</string>
     <string name="AQY_LocalWalletCard_HowInfo">This is a local custom TON wallet card shown on this device only.\n\n• The holder name and the line above the card follow the current profile name.\n• The balance reads the local Gram setting.\n• The wallet address comes from local settings.\n• Nothing is sent to the server, and no real transfer, top-up or blockchain transaction is made.</string>
+    <string name="AQY_WalletLearn_Title">How It Works</string>
+    <string name="AQY_WalletLearn_Subtitle">Only you control your funds —\nno one else has access.</string>
+    <string name="AQY_WalletLearn_Instant_Title">Send Money Instantly</string>
+    <string name="AQY_WalletLearn_Instant_Info">Send TON in any chat, just like sharing a photo.</string>
+    <string name="AQY_WalletLearn_Fees_Title">No Fees</string>
+    <string name="AQY_WalletLearn_Fees_Info">First 5 transfers each day are free, the rest cost almost nothing.</string>
+    <string name="AQY_WalletLearn_Verified_Title">Blockchain Verified</string>
+    <string name="AQY_WalletLearn_Verified_Info">All transactions are recorded and verifiable on a public ledger.</string>
+    <string name="AQY_WalletLearn_GotIt">Got it</string>
+    <string name="AQY_WalletLearn_Terms">By using this service, you agree to Terms.</string>
+    <string name="AQY_WalletLearn_TermsLink">Terms</string>
     <string name="AQY_LocalPremium_Header">Local Premium</string>
     <string name="AQY_LocalPremium">Local Premium active</string>
     <string name="AQY_LocalPremium_Desc">Show as Premium on this device only</string>
