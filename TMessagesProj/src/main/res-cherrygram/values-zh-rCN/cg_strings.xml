@@ -809,6 +809,8 @@
     <string name="AQY_LocalWalletCard_Menu">本地钱包卡</string>
     <string name="AQY_LocalWalletCard_CustomCardNumber">自定义卡号</string>
     <string name="AQY_LocalWalletCard_AddressSaved">卡号已保存</string>
+    <string name="AQY_LocalWalletCard_BalanceHint">余额 (TON)，例如 0.099</string>
+    <string name="AQY_LocalWalletCard_BalanceInvalid">余额格式不正确</string>
     <string name="AQY_WalletBalance_PillLabel">余额:</string>
     <string name="AQY_LocalWalletCard_Note">钱包卡完全本地展示。持卡人与上方文案跟随当前资料页用户名，余额读取本地 Gram，地址为本地自定义内容；不发起转账、充值或任何区块链请求。</string>
     <string name="AQY_LocalWalletCard_NoteFormat">%1$s在 TON区块链上拥有 %2$s TON。</string>

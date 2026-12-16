@@ -11891,6 +11891,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle(LocaleController.getString(R.string.AQY_LocalWalletCard_CustomCardNumber));
 
+        final LinearLayout container = new LinearLayout(getParentActivity());
+        container.setOrientation(LinearLayout.VERTICAL);
+
         final org.telegram.ui.Components.EditTextBoldCursor editText =
                 new org.telegram.ui.Components.EditTextBoldCursor(getParentActivity());
         editText.setText(uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardAddress());
@@ -11898,13 +11901,46 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         editText.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         editText.setSingleLine(true);
+        container.addView(editText, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        builder.setView(editText);
+        final org.telegram.ui.Components.EditTextBoldCursor balanceEdit =
+                new org.telegram.ui.Components.EditTextBoldCursor(getParentActivity());
+        balanceEdit.setText(uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardBalance());
+        balanceEdit.setHint(LocaleController.getString(R.string.AQY_LocalWalletCard_BalanceHint));
+        balanceEdit.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        balanceEdit.setSingleLine(true);
+        LinearLayout.LayoutParams balanceLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        balanceLp.topMargin = dp(8);
+        container.addView(balanceEdit, balanceLp);
+
+        builder.setView(container);
         builder.setPositiveButton(LocaleController.getString(R.string.OK), (dialog, which) -> {
-            String value = editText.getText().toString().trim().replaceAll("\\s+", "");
-            uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardAddress(value);
+            String addressValue = editText.getText().toString().trim().replaceAll("\\s+", "");
+            String balanceValue = balanceEdit.getText().toString().trim().replace(",", "");
+            boolean validBalance = true;
+            if (!balanceValue.isEmpty()) {
+                try {
+                    java.math.BigDecimal parsed = new java.math.BigDecimal(balanceValue);
+                    if (parsed.signum() < 0) validBalance = false;
+                } catch (Throwable ignore) {
+                    validBalance = false;
+                }
+            }
+            uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardAddress(addressValue);
+            if (validBalance) {
+                uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardBalance(balanceValue);
+            }
+            if (musicView != null) {
+                musicView.setWalletBalance(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText(), hasBalancePill);
+                musicView.invalidate();
+            }
             android.widget.Toast.makeText(getParentActivity(),
-                    LocaleController.getString(R.string.AQY_LocalWalletCard_AddressSaved),
+                    LocaleController.getString(validBalance
+                            ? R.string.AQY_LocalWalletCard_AddressSaved
+                            : R.string.AQY_LocalWalletCard_BalanceInvalid),
                     android.widget.Toast.LENGTH_SHORT).show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);

@@ -65,13 +65,31 @@ public final class AiqiyiWalletCardHelper {
     }
 
     public static String getBalanceText() {
-        return BALANCE_FORMAT.format(new BigDecimal(getBalance()));
+        return BALANCE_FORMAT.format(getDisplayBalance());
+    }
+
+    private static BigDecimal getDisplayBalance() {
+        String configured = AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardBalance();
+        if (configured != null) {
+            configured = configured.trim().replace(",", "");
+            if (!TextUtils.isEmpty(configured)) {
+                try {
+                    BigDecimal value = new BigDecimal(configured);
+                    if (value.signum() >= 0) return value;
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+        return new BigDecimal(getBalance());
     }
 
     public static String getUsdText(int account) {
         try {
             double rate = MessagesController.getInstance(account).config.tonUsdRate.get();
-            long cents = Math.round(getBalance() * rate * 100.0);
+            long cents = getDisplayBalance()
+                    .multiply(BigDecimal.valueOf(rate * 100.0))
+                    .setScale(0, java.math.RoundingMode.HALF_UP)
+                    .longValue();
             return BillingController.getInstance().formatCurrency(cents, "USD", 2);
         } catch (Throwable ignore) {
             return "";

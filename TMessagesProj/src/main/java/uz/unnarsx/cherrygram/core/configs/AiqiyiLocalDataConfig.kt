@@ -53,6 +53,9 @@ object AiqiyiLocalDataConfig {
     /** 本地自定义钱包地址（留空则使用内置占位地址） */
     var localWalletCardAddress by sharedPreferences.string("AQY_LocalWalletCard_Address", "")
 
+    /** 本地自定义钱包余额（留空则跟随本地 Gram 余额） */
+    var localWalletCardBalance by sharedPreferences.string("AQY_LocalWalletCard_Balance", "")
+
     // ============ 本地高级版 ============
 
     /** 本地高级版（伪装 Premium 状态，仅本机生效） */
