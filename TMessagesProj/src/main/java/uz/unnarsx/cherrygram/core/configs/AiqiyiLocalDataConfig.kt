@@ -45,6 +45,14 @@ object AiqiyiLocalDataConfig {
     /** 是否启用本地 Gram 余额覆盖 */
     var localGramOverride by sharedPreferences.boolean("AQY_LocalGram_Override", true)
 
+    // ============ 本地资料页 TON 钱包卡 ============
+
+    /** 是否在用户资料页启用本地自定义 TON 钱包卡 */
+    var localWalletCardEnabled by sharedPreferences.boolean("AQY_LocalWalletCard_Enabled", true)
+
+    /** 本地自定义钱包地址（留空则使用内置占位地址） */
+    var localWalletCardAddress by sharedPreferences.string("AQY_LocalWalletCard_Address", "")
+
     // ============ 本地高级版 ============
 
     /** 本地高级版（伪装 Premium 状态，仅本机生效） */

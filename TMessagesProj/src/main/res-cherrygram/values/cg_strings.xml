@@ -872,7 +872,19 @@
     <string name="AQY_LocalGram_Override_Desc">Show a local value instead of the real balance</string>
     <string name="AQY_LocalGram_Balance">Define my Gram</string>
     <string name="AQY_LocalGram_Note">Gram is display-only and never triggers a real payment.</string>
-
+    <string name="AQY_LocalWalletCard_Header">Local Wallet Card</string>
+    <string name="AQY_LocalWalletCard_Enabled">Show local TON wallet card</string>
+    <string name="AQY_LocalWalletCard_Enabled_Desc">Open the local card from your own profile on this device only; other profiles keep official data</string>
+    <string name="AQY_LocalWalletCard_AllProfiles">Show on all profiles</string>
+    <string name="AQY_LocalWalletCard_AllProfiles_Desc">When off, the card entry appears on your own profile only</string>
+    <string name="AQY_LocalWalletCard_Address">Wallet address</string>
+    <string name="AQY_LocalWalletCard_Menu">Local wallet card</string>
+    <string name="AQY_LocalWalletCard_Note">This card is local-only. The name follows the current profile, the balance follows local Gram, and the address is a display value. No transfer, top-up or blockchain request is made.</string>
+    <string name="AQY_LocalWalletCard_NoteFormat">%1$s has %2$s TON on the TON blockchain.</string>
+    <string name="AQY_LocalWalletCard_DefaultName">User</string>
+    <string name="AQY_LocalWalletCard_Copied">Address copied</string>
+    <string name="AQY_LocalWalletCard_HowTitle">How does it work?</string>
+    <string name="AQY_LocalWalletCard_HowInfo">This is a local custom TON wallet card shown on this device only.\n\n• The holder name and the line above the card follow the current profile name.\n• The balance reads the local Gram setting.\n• The wallet address comes from local settings.\n• Nothing is sent to the server, and no real transfer, top-up or blockchain transaction is made.</string>
     <string name="AQY_LocalPremium_Header">Local Premium</string>
     <string name="AQY_LocalPremium">Local Premium active</string>
     <string name="AQY_LocalPremium_Desc">Show as Premium on this device only</string>

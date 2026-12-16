@@ -1,0 +1,112 @@
+/**
+ * 爱琦艺客户端 - 本地资料页 TON 钱包卡数据层
+ *
+ * 只读取本机配置与本地 Gram 余额，不请求服务器钱包接口，也不产生真实交易。
+ */
+package uz.unnarsx.cherrygram.aiqiyi.local;
+
+import android.text.TextUtils;
+
+import org.telegram.messenger.BillingController;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
+
+import com.aiqiyi.local.AiqiyiLocalGramHelper;
+import uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig;
+
+public final class AiqiyiWalletCardHelper {
+
+    private static final String DEFAULT_ADDRESS = "UQ" + new String(new char[46]).replace('\0', 'A');
+    private static final DecimalFormat BALANCE_FORMAT =
+            new DecimalFormat("#,##0.#########", new DecimalFormatSymbols(Locale.US));
+
+    private AiqiyiWalletCardHelper() {
+    }
+
+    public static boolean isEnabled() {
+        return AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
+                && AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardEnabled();
+    }
+
+    public static boolean isSelf(int account, TLRPC.User user) {
+        if (user == null) return false;
+        return user.id == UserConfig.getInstance(account).getClientUserId();
+    }
+
+    /**
+     * 本地钱包卡只用于本人资料页。
+     * 他人资料页保持官方数据原样：有官方钱包卡就按官方显示，没有就不显示，绝不注入本地卡片。
+     */
+    public static boolean shouldShowFor(int account, TLRPC.User user) {
+        if (!isEnabled() || user == null) return false;
+        return isSelf(account, user);
+    }
+
+    public static String getDisplayName(TLRPC.User user) {
+        if (user == null) return "";
+        String name = UserObject.getUserName(user);
+        if (TextUtils.isEmpty(name)) {
+            name = UserObject.getFirstName(user);
+        }
+        return name == null ? "" : name;
+    }
+
+    public static long getBalance() {
+        return AiqiyiLocalGramHelper.getBalance();
+    }
+
+    public static String getBalanceText() {
+        return BALANCE_FORMAT.format(new BigDecimal(getBalance()));
+    }
+
+    public static String getUsdText(int account) {
+        try {
+            double rate = MessagesController.getInstance(account).config.tonUsdRate.get();
+            long cents = Math.round(getBalance() * rate * 100.0);
+            return BillingController.getInstance().formatCurrency(cents, "USD", 2);
+        } catch (Throwable ignore) {
+            return "";
+        }
+    }
+
+    public static String getAddress() {
+        String configured = AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardAddress();
+        if (configured != null) {
+            configured = configured.trim().replaceAll("\\s+", "");
+        }
+        if (TextUtils.isEmpty(configured)) {
+            return DEFAULT_ADDRESS;
+        }
+        return configured;
+    }
+
+    public static String formatAddress(String address) {
+        if (address == null) return "";
+        final String upper = address.toUpperCase(Locale.ROOT);
+        final StringBuilder out = new StringBuilder(upper.length() + upper.length() / 4);
+        for (int i = 0; i < upper.length(); i++) {
+            if (i > 0 && i % 4 == 0) out.append(' ');
+            out.append(upper.charAt(i));
+        }
+        return out.toString();
+    }
+
+    public static CharSequence getOwnershipText(TLRPC.User user) {
+        String name = getDisplayName(user);
+        if (TextUtils.isEmpty(name)) {
+            name = LocaleController.getString(R.string.AQY_LocalWalletCard_DefaultName);
+        }
+        return String.format(Locale.getDefault(),
+                LocaleController.getString(R.string.AQY_LocalWalletCard_NoteFormat),
+                name, getBalanceText());
+    }
+}

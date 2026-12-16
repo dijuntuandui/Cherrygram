@@ -800,7 +800,19 @@
     <string name="AQY_LocalGram_Override_Desc">开启后余额显示为本机设定值，关闭则读真实余额</string>
     <string name="AQY_LocalGram_Balance">定义我的 Gram</string>
     <string name="AQY_LocalGram_Note">Gram 仅本机显示与扣除，不会发起真实支付。</string>
-
+    <string name="AQY_LocalWalletCard_Header">本地钱包卡</string>
+    <string name="AQY_LocalWalletCard_Enabled">显示本地 TON 钱包卡</string>
+    <string name="AQY_LocalWalletCard_Enabled_Desc">仅在本人资料页打开本地自定义钱包卡；他人资料页保持官方数据，不注入本地卡片</string>
+    <string name="AQY_LocalWalletCard_AllProfiles">所有资料页显示</string>
+    <string name="AQY_LocalWalletCard_AllProfiles_Desc">关闭后只在本人资料页显示卡片入口</string>
+    <string name="AQY_LocalWalletCard_Address">钱包地址</string>
+    <string name="AQY_LocalWalletCard_Menu">本地钱包卡</string>
+    <string name="AQY_LocalWalletCard_Note">钱包卡完全本地展示。持卡人与上方文案跟随当前资料页用户名，余额读取本地 Gram，地址为本地自定义内容；不发起转账、充值或任何区块链请求。</string>
+    <string name="AQY_LocalWalletCard_NoteFormat">%1$s在 TON区块链上拥有 %2$s TON。</string>
+    <string name="AQY_LocalWalletCard_DefaultName">用户</string>
+    <string name="AQY_LocalWalletCard_Copied">地址已复制</string>
+    <string name="AQY_LocalWalletCard_HowTitle">这是如何运作？</string>
+    <string name="AQY_LocalWalletCard_HowInfo">这是一张仅在本机显示的本地自定义 TON 钱包卡。\n\n• 持卡人与上方文案取当前资料页用户的名称。\n• 余额读取本地 Gram 设置。\n• 钱包地址来自本地设置。\n• 不会向服务器发送任何数据，也不会发起真实转账、充值或链上交易。</string>
     <string name="AQY_LocalPremium_Header">本地高级版</string>
     <string name="AQY_LocalPremium">本地高级版已开通</string>
     <string name="AQY_LocalPremium_Desc">本机显示为已开通高级版（不影响服务器状态）</string>

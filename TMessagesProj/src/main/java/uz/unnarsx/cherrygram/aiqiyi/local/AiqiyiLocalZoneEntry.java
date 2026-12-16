@@ -60,6 +60,9 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     private final int localGiftListRow = 336;
     // Aiqiyi: 临时导出礼物目录（用于挑选模板，挑完即删）
     private final int DUMP_ROW = 337;
+    // Aiqiyi: 本地资料页 TON 钱包卡
+    private final int localWalletCardEnabledRow = 340;
+    private final int localWalletCardAddressRow = 341;
 
     @Override
     protected CharSequence getTitle() {
@@ -107,6 +110,20 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                 .slug("aqy_local_gram_balance")
         );
         items.add(UItem.asShadow(getString(R.string.AQY_LocalGram_Note)));
+
+        // ===== 本地资料页 TON 钱包卡 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_LocalWalletCard_Header)));
+        items.add(SettingsHelper.asSwitchCG(localWalletCardEnabledRow, getString(R.string.AQY_LocalWalletCard_Enabled),
+                        getString(R.string.AQY_LocalWalletCard_Enabled_Desc))
+                .setChecked(AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardEnabled())
+                .slug("aqy_local_wallet_card_enabled")
+        );
+        items.add(SettingsHelper.asTextDetail(localWalletCardAddressRow, 0,
+                        getString(R.string.AQY_LocalWalletCard_Address),
+                        AiqiyiWalletCardHelper.formatAddress(AiqiyiWalletCardHelper.getAddress()))
+                .slug("aqy_local_wallet_card_address")
+        );
+        items.add(UItem.asShadow(getString(R.string.AQY_LocalWalletCard_Note)));
 
         // ===== 本地高级版 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalPremium_Header)));
@@ -211,6 +228,11 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             showBalanceInput(account, true);
         } else if (item.id == localGramBalanceRow) {
             showBalanceInput(account, false);
+        } else if (item.id == localWalletCardEnabledRow) {
+            AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardEnabled(!AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardEnabled());
+            listView.adapter.update(true);
+        } else if (item.id == localWalletCardAddressRow) {
+            showWalletAddressInput();
         } else if (item.id == clearLocalGiftsRow) {
             // Aiqiyi: 清空当前账号的真实本地礼物列表
             final long clearUserId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
@@ -268,6 +290,26 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             } else {
                 AiqiyiLocalGramHelper.setBalance(account, value);
             }
+            listView.adapter.update(true);
+        });
+        builder.setNegativeButton(getString(R.string.Cancel), null);
+        builder.show();
+    }
+
+    private void showWalletAddressInput() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(getString(R.string.AQY_LocalWalletCard_Address));
+
+        final EditTextBoldCursor editText = new EditTextBoldCursor(getParentActivity());
+        editText.setText(AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardAddress());
+        editText.setHint("UQ...");
+        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        editText.setSingleLine(true);
+
+        builder.setView(editText);
+        builder.setPositiveButton(getString(R.string.OK), (dialog, which) -> {
+            String value = editText.getText().toString().trim().replaceAll("\\s+", "");
+            AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardAddress(value);
             listView.adapter.update(true);
         });
         builder.setNegativeButton(getString(R.string.Cancel), null);

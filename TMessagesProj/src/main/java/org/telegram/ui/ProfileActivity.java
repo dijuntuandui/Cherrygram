@@ -621,6 +621,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int aqy_local_peer_avatar = 50;
     /** Aiqiyi: 自己资料页——本地表情符号状态入口 */
     private final static int aqy_emoji_status = 51;
+    private final static int aqy_local_wallet_card = 52;
     /** 本地头像选择器 requestCode */
     private final static int aqy_request_local_avatar = 0x4A51;
 
@@ -2927,6 +2928,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     return;
                 }
+                if (id == aqy_local_wallet_card) {
+                    final TLRPC.User walletUser = userId != 0 ? getMessagesController().getUser(userId) : null;
+                    if (walletUser != null) {
+                        showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
+                                getParentActivity(), currentAccount, walletUser));
+                    }
+                    return;
+                }
                 if (id == ProfileActivityHelper.OPTION_RESTART) {
                     AppRestartHelper.restartApp(getContext());
                 } else if (id == ProfileActivityHelper.OPTION_BOOST_CHANNEL) {
@@ -5073,7 +5082,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (position == starsRow) {
                 presentFragment(new StarsIntroActivity());
             } else if (position == tonRow) {
-                presentFragment(new TONIntroActivity());
+                final TLRPC.User tonUser = userId != 0 ? getMessagesController().getUser(userId) : null;
+                if (tonUser != null && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, tonUser)) {
+                    showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
+                            getParentActivity(), currentAccount, tonUser));
+                } else {
+                    presentFragment(new TONIntroActivity());
+                }
             } else if (position == businessRow) {
                 presentFragment(new PremiumPreviewFragment(PremiumPreviewFragment.FEATURES_BUSINESS, "settings"));
             } else if (position == premiumGiftingRow) {
@@ -13257,6 +13272,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateEditColorIcon();
                 if (myProfile) {
                     otherItem.addSubItem(aqy_emoji_status, R.drawable.menu_username_change, "\u8868\u60c5\u7b26\u53f7\u72b6\u6001\uff08\u672c\u5730\uff09");
+                    if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, user)) {
+                        otherItem.addSubItem(aqy_local_wallet_card, R.drawable.settings_gram_24,
+                                LocaleController.getString(R.string.AQY_LocalWalletCard_Menu));
+                    }
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
@@ -13348,7 +13367,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(aqy_local_peer_avatar, R.drawable.msg_addphoto,
                             LocaleController.getString(aqyHasLocalAvatar ? R.string.AQY_Menu_PeerAvatarReset : R.string.AQY_Menu_PeerAvatar));
                 }
-
                 getProfileActivityHelper().injectCherryFeats(otherItem, user, currentEncryptedChat, isBot);
             }
         } else if (chatId != 0) {
