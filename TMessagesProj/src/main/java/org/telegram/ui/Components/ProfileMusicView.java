@@ -74,8 +74,7 @@ public class ProfileMusicView extends View {
         this.resourcesProvider = resourcesProvider;
 
         icon = context.getResources().getDrawable(R.drawable.files_music).mutate();
-        walletIcon = context.getResources().getDrawable(R.drawable.mini_gram_72).mutate();
-        walletIcon.setColorFilter(new PorterDuffColorFilter(0xFF45AEFF, PorterDuff.Mode.SRC_IN));
+        walletIcon = context.getResources().getDrawable(R.drawable.profile_balance_gram_color).mutate();
         walletLabel = new Text(getString(R.string.AQY_WalletBalance_PillLabel), 11);
 
         arrowPaint.setStyle(Paint.Style.STROKE);

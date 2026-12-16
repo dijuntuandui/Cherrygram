@@ -123,9 +123,9 @@ public class AiqiyiLocalWalletCardView extends FrameLayout {
     private CharSequence buildBalanceText(String balanceText, String currencyLabel) {
         SpannableStringBuilder text = new SpannableStringBuilder();
         SpannableString icon = new SpannableString("G");
-        ColoredImageSpan span = new ColoredImageSpan(R.drawable.mini_gram_72);
+        ColoredImageSpan span = new ColoredImageSpan(R.drawable.profile_balance_gram_color);
+        span.recolorDrawable = false;
         span.setSize(dp(20));
-        span.setOverrideColor(Color.WHITE);
         icon.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.append(icon).append(" ");
         text.append(balanceText == null ? "0" : balanceText);
