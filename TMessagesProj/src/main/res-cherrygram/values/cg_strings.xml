@@ -879,6 +879,9 @@
     <string name="AQY_LocalWalletCard_AllProfiles_Desc">When off, the card entry appears on your own profile only</string>
     <string name="AQY_LocalWalletCard_Address">Wallet address</string>
     <string name="AQY_LocalWalletCard_Menu">Local wallet card</string>
+    <string name="AQY_LocalWalletCard_CustomCardNumber">Custom card number</string>
+    <string name="AQY_LocalWalletCard_AddressSaved">Card number saved</string>
+    <string name="AQY_WalletBalance_PillLabel">Balance:</string>
     <string name="AQY_LocalWalletCard_Note">This card is local-only. The name follows the current profile, the balance follows local Gram, and the address is a display value. No transfer, top-up or blockchain request is made.</string>
     <string name="AQY_LocalWalletCard_NoteFormat">%1$s has %2$s TON on the TON blockchain.</string>
     <string name="AQY_LocalWalletCard_DefaultName">User</string>

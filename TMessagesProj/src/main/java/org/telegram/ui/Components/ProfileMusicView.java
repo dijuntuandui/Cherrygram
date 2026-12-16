@@ -52,6 +52,15 @@ public class ProfileMusicView extends View {
     private final Paint arrowPaint = new Paint();
     private final Path arrowPath = new Path();
     private final Drawable icon;
+    private final Drawable walletIcon;
+    private final Paint walletIconFilter = new Paint();
+    private final Text walletLabel;
+    private Text walletAmount;
+    private boolean walletBalanceVisible;
+    private boolean musicPillVisible = true;
+    private final RectF walletRect = new RectF();
+    private View.OnClickListener walletClickListener;
+    private int pressedPart;
 
     private final RectF rect = new RectF();
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -65,6 +74,9 @@ public class ProfileMusicView extends View {
         this.resourcesProvider = resourcesProvider;
 
         icon = context.getResources().getDrawable(R.drawable.files_music).mutate();
+        walletIcon = context.getResources().getDrawable(R.drawable.mini_gram_72).mutate();
+        walletIcon.setColorFilter(new PorterDuffColorFilter(0xFF45AEFF, PorterDuff.Mode.SRC_IN));
+        walletLabel = new Text(getString(R.string.AQY_WalletBalance_PillLabel), 11);
 
         arrowPaint.setStyle(Paint.Style.STROKE);
         arrowPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -198,6 +210,28 @@ public class ProfileMusicView extends View {
         setContentDescription(getString(R.string.AccDescrProfileMusic) + " " + author + " — " + title);
     }
 
+    public void setWalletBalance(CharSequence text, boolean visible) {
+        walletAmount = new Text(TextUtils.isEmpty(text) ? "0" : text, 11, AndroidUtilities.bold());
+        if (walletBalanceVisible != visible) {
+            walletBalanceVisible = visible;
+            invalidate();
+        }
+        if (visible) {
+            setContentDescription(getString(R.string.AQY_WalletBalance_PillLabel) + " " + text);
+        }
+    }
+
+    public void setMusicPillVisible(boolean visible) {
+        if (musicPillVisible != visible) {
+            musicPillVisible = visible;
+            invalidate();
+        }
+    }
+
+    public void setOnWalletClickListener(View.OnClickListener listener) {
+        walletClickListener = listener;
+    }
+
     private ProfileActivity.AvatarImageView avatarView;
     private boolean ignoreRect = false;
     private RenderNode renderNode;
@@ -235,20 +269,33 @@ public class ProfileMusicView extends View {
         final float alpha = Utilities.clamp01((currentHeight) / dp(21));
         if (alpha <= 0) return false;
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            bounce.setPressed(rect.contains(event.getX(), event.getY()));
+            pressedPart = hitPart(event.getX(), event.getY());
+            bounce.setPressed(pressedPart != 0);
         } else if (event.getAction() == MotionEvent.ACTION_MOVE && bounce.isPressed()) {
-            if (!rect.contains(event.getX(), event.getY())) {
+            if (hitPart(event.getX(), event.getY()) != pressedPart) {
                 bounce.setPressed(false);
             }
         } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+            pressedPart = 0;
             bounce.setPressed(false);
         } else if (event.getAction() == MotionEvent.ACTION_UP) {
             if (bounce.isPressed()) {
-                performClick();
+                if (pressedPart == 2 && walletClickListener != null) {
+                    walletClickListener.onClick(this);
+                } else {
+                    performClick();
+                }
             }
+            pressedPart = 0;
             bounce.setPressed(false);
         }
         return bounce.isPressed();
+    }
+
+    private int hitPart(float x, float y) {
+        if (walletBalanceVisible && !walletRect.isEmpty() && walletRect.contains(x, y)) return 2;
+        if (musicPillVisible && !rect.isEmpty() && rect.contains(x, y)) return 1;
+        return 0;
     }
 
     @Override
@@ -260,23 +307,81 @@ public class ProfileMusicView extends View {
         if (alpha <= 0) return;
 
         final int padding = dp(12);
-        final int maxWidth = getWidth() - padding * 2;
+        final int maxWidth = Math.max(0, getWidth() - padding * 2);
+        final float gap = dp(6);
 
-        this.author.ellipsize((maxWidth - dp(35)) / 2f);
-        this.title.ellipsize(maxWidth - this.author.getWidth() - dp(35));
+        float walletWidth = 0;
+        if (walletBalanceVisible && walletAmount != null) {
+            walletWidth = computeWalletWidth(maxWidth / 2f);
+        }
+        float musicMaxWidth = maxWidth;
+        if (walletBalanceVisible && musicPillVisible) {
+            musicMaxWidth = Math.max(0, maxWidth - walletWidth - gap);
+        }
 
-        final float width = dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
-        final float containerWidth = dp(16) + width;
+        float musicContainerWidth = 0;
+        if (musicPillVisible) {
+            final float textWidth = Math.max(0, musicMaxWidth - dp(16) - dp(16.6f) - dp(8));
+            this.author.ellipsize(textWidth / 2f);
+            this.title.ellipsize(Math.max(0, textWidth - this.author.getWidth()));
+            musicContainerWidth = dp(16) + dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
+        }
+
+        float totalWidth = musicContainerWidth;
+        if (musicPillVisible && walletBalanceVisible) totalWidth += gap;
+        if (walletBalanceVisible) totalWidth += walletWidth;
+
+        float left = (getWidth() - totalWidth) / 2f;
+        if (musicPillVisible) {
+            rect.set(left, dp(10), left + musicContainerWidth, dp(10) + dp(17) * alpha);
+            left += musicContainerWidth + gap;
+        } else {
+            rect.setEmpty();
+        }
+        if (walletBalanceVisible) {
+            walletRect.set(left, dp(10), left + walletWidth, dp(10) + dp(17) * alpha);
+        } else {
+            walletRect.setEmpty();
+        }
+        if (rect.isEmpty() && walletRect.isEmpty()) return;
 
         canvas.save();
         canvas.scale(scale, scale, getWidth() / 2f, getHeight() / 2f);
 
-        rect.set(
-            (getWidth() - containerWidth) / 2f,
-            dp(10),
-            (getWidth() + containerWidth) / 2f,
-            dp(10) + dp(17) * alpha
-        );
+        if (musicPillVisible && !rect.isEmpty()) drawPillBackground(canvas, rect, alpha);
+        if (walletBalanceVisible && !walletRect.isEmpty()) drawPillBackground(canvas, walletRect, alpha);
+
+        if (musicPillVisible && !rect.isEmpty()) {
+            clipPath.rewind();
+            clipPath.addRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clipPath);
+            if (!ignoreRect && renderNode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated()) {
+                canvas.save();
+                canvas.translate(0f, renderNodeTranslateY);
+                canvas.scale(renderNodeScale, renderNodeScale);
+                canvas.drawRenderNode(renderNode);
+                canvas.restore();
+            }
+            canvas.translate(rect.left + dp(8), 0);
+            drawMusicContent(canvas, alpha);
+            canvas.restore();
+        }
+
+        if (walletBalanceVisible && !walletRect.isEmpty()) {
+            clipPath.rewind();
+            clipPath.addRoundRect(walletRect, walletRect.height() / 2f, walletRect.height() / 2f, Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(clipPath);
+            canvas.translate(walletRect.left + dp(8), 0);
+            drawWalletContent(canvas, alpha);
+            canvas.restore();
+        }
+
+        canvas.restore();
+    }
+
+    private void drawPillBackground(Canvas canvas, RectF r, float alpha) {
         if (withShadows && SharedConfig.shadowsInSections) {
             backgroundPaint.setShadowLayer(dpf2(2), 0, dpf2(0.33f), multAlpha(0x0a000000, alpha));
             strokePaint.setShadowLayer(dpf2(0.33f), 0, 0, multAlpha(0x0c000000, alpha));
@@ -287,28 +392,14 @@ public class ProfileMusicView extends View {
         int wasAlpha = backgroundPaint.getAlpha();
         backgroundPaint.setAlpha((int) (wasAlpha * alpha));
         if (withShadows && SharedConfig.shadowsInSections) {
-            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, strokePaint);
+            canvas.drawRoundRect(r, r.height() / 2f, r.height() / 2f, strokePaint);
         }
-        canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, backgroundPaint);
+        canvas.drawRoundRect(r, r.height() / 2f, r.height() / 2f, backgroundPaint);
         backgroundPaint.setAlpha(wasAlpha);
+    }
 
-        clipPath.rewind();
-        clipPath.addRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Path.Direction.CW);
-
-        canvas.save();
-        canvas.clipPath(clipPath);
-        if (!ignoreRect && renderNode != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && canvas.isHardwareAccelerated()) {
-            canvas.save();
-            canvas.translate(0f, renderNodeTranslateY);
-            canvas.scale(renderNodeScale, renderNodeScale);
-            canvas.drawRenderNode(renderNode);
-            canvas.restore();
-        }
-
-        canvas.translate((getWidth() - width) / 2f, 0);
-
-//        final long now = System.currentTimeMillis();
-        final float cy = getHeight() / 2f, hh = dp(6), w = dp(2);
+    private void drawMusicContent(Canvas canvas, float alpha) {
+        final float cy = getHeight() / 2f;
 
         final int iconSz = dp(13);
         icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
@@ -323,9 +414,30 @@ public class ProfileMusicView extends View {
         arrowPaint.setStrokeWidth(dpf2(1.16f));
         canvas.translate(dpf2(4.8f), cy);
         canvas.drawPath(arrowPath, arrowPaint);
+    }
 
-        canvas.restore();
+    private float computeWalletWidth(float maxWidth) {
+        walletLabel.ellipsize(-1);
+        walletAmount.ellipsize(-1);
+        final float overhead = dp(16 + 4 + 13 + 2 + 8);
+        final float available = Math.max(0, maxWidth - overhead);
+        walletLabel.ellipsize(Math.max(0, available - walletAmount.getWidth()));
+        walletAmount.ellipsize(Math.max(0, available - walletLabel.getWidth()));
+        return dp(16) + walletLabel.getWidth() + dp(4 + 13 + 2 + 8) + walletAmount.getWidth();
+    }
 
-        canvas.restore();
+    private void drawWalletContent(Canvas canvas, float alpha) {
+        final float cy = getHeight() / 2f;
+        walletLabel.draw(canvas, 0, cy, textColor, 0.85f * alpha);
+        canvas.translate(walletLabel.getWidth() + dp(4), 0);
+        final int iconSize = dp(13);
+        walletIcon.setBounds(0, (int) cy - iconSize / 2, iconSize, (int) cy - iconSize / 2 + iconSize);
+        walletIcon.setAlpha((int) (255 * alpha));
+        walletIcon.draw(canvas);
+        canvas.translate(iconSize + dp(2), 0);
+        walletAmount.draw(canvas, 0, cy, textColor, alpha);
+        canvas.translate(walletAmount.getWidth() + dpf2(4.8f), cy);
+        arrowPaint.setStrokeWidth(dpf2(1.16f));
+        canvas.drawPath(arrowPath, arrowPaint);
     }
 }

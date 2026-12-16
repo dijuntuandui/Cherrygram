@@ -807,6 +807,9 @@
     <string name="AQY_LocalWalletCard_AllProfiles_Desc">关闭后只在本人资料页显示卡片入口</string>
     <string name="AQY_LocalWalletCard_Address">钱包地址</string>
     <string name="AQY_LocalWalletCard_Menu">本地钱包卡</string>
+    <string name="AQY_LocalWalletCard_CustomCardNumber">自定义卡号</string>
+    <string name="AQY_LocalWalletCard_AddressSaved">卡号已保存</string>
+    <string name="AQY_WalletBalance_PillLabel">余额:</string>
     <string name="AQY_LocalWalletCard_Note">钱包卡完全本地展示。持卡人与上方文案跟随当前资料页用户名，余额读取本地 Gram，地址为本地自定义内容；不发起转账、充值或任何区块链请求。</string>
     <string name="AQY_LocalWalletCard_NoteFormat">%1$s在 TON区块链上拥有 %2$s TON。</string>
     <string name="AQY_LocalWalletCard_DefaultName">用户</string>

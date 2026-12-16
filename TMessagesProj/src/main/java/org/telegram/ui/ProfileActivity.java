@@ -741,6 +741,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int blockedUsersRow;
     private int membersSectionRow;
     private boolean hasMusic;
+    private boolean hasBalancePill;
 
     private int sharedMediaRow;
 
@@ -2929,11 +2930,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
                 if (id == aqy_local_wallet_card) {
-                    final TLRPC.User walletUser = userId != 0 ? getMessagesController().getUser(userId) : null;
-                    if (walletUser != null) {
-                        showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
-                                getParentActivity(), currentAccount, walletUser));
-                    }
+                    showLocalWalletCardAddressInput();
                     return;
                 }
                 if (id == ProfileActivityHelper.OPTION_RESTART) {
@@ -4263,6 +4260,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userInfo != null && userInfo.saved_music != null) {
                 musicView.setMusicDocument(userInfo.saved_music);
             }
+            musicView.setOnWalletClickListener(v -> {
+                final TLRPC.User walletUser = userId != 0 ? getMessagesController().getUser(userId) : null;
+                if (walletUser != null && getParentActivity() != null
+                        && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
+                    showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
+                            getParentActivity(), currentAccount, walletUser));
+                }
+            });
             musicView.setOnClickListener(v -> {
                 if (savedMusicList == null) {
                     if (
@@ -6628,7 +6633,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int getActionsExtraHeight(boolean withMusic) {
         if (userId != 0 && imageUpdater != null && !myProfile)
             return 0;
-        return ProfileActionsView.getRowHeight() + dp(withMusic && hasMusic ? 25 : 0);
+        return ProfileActionsView.getRowHeight() + dp(withMusic && (hasMusic || hasBalancePill) ? 25 : 0);
     }
 
     private int getHeaderExtraHeight() {
@@ -11321,6 +11326,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
+        hasBalancePill = false;
 
         unblockRow = -1;
         joinRow = -1;
@@ -11369,9 +11375,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
                 hasMusic = true;
             }
+            hasBalancePill = user != null && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, user);
+            if (musicView != null) {
+                musicView.setMusicPillVisible(hasMusic);
+                musicView.setWalletBalance(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText(), hasBalancePill);
+            }
 
             if (emptyRow < 0 && emptyRow2 < 0) {
-                if (hasMusic || peerColor != null || actionsView == null) {
+                if (hasMusic || hasBalancePill || peerColor != null || actionsView == null) {
                     emptyRow2 = rowCount++;
                 } else {
                     emptyRow = rowCount++;
@@ -11861,7 +11872,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userInfo != null) {
                 musicView.setMusicDocument(userInfo.saved_music);
             }
-            musicView.setVisibility(hasMusic ? View.VISIBLE : View.GONE);
+            musicView.setMusicPillVisible(hasMusic);
+            musicView.setWalletBalance(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText(), hasBalancePill);
+            musicView.setVisibility((hasMusic || hasBalancePill) ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -11871,6 +11884,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             scamDrawable.setColor(getThemedColor(Theme.key_avatar_subtitleInProfileBlue));
         }
         return scamDrawable;
+    }
+
+    private void showLocalWalletCardAddressInput() {
+        if (getParentActivity() == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.AQY_LocalWalletCard_CustomCardNumber));
+
+        final org.telegram.ui.Components.EditTextBoldCursor editText =
+                new org.telegram.ui.Components.EditTextBoldCursor(getParentActivity());
+        editText.setText(uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardAddress());
+        editText.setHint("UQ...");
+        editText.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        editText.setSingleLine(true);
+
+        builder.setView(editText);
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), (dialog, which) -> {
+            String value = editText.getText().toString().trim().replaceAll("\\s+", "");
+            uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardAddress(value);
+            android.widget.Toast.makeText(getParentActivity(),
+                    LocaleController.getString(R.string.AQY_LocalWalletCard_AddressSaved),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
     }
 
     // ==================== [Aiqiyi] 本地资料覆盖（架构参照黄昏） ====================
@@ -12233,7 +12271,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             actionsView.updatePosition(listView.getMeasuredWidth(), ProfileActionsView.getRowHeight());
         } else {
             actionsView.clipHeight = -1;
-            float bottom = extraHeight + newTop - dp(hasMusic ? 25 : 0);
+            float bottom = extraHeight + newTop - dp((hasMusic || hasBalancePill) ? 25 : 0);
             float height = Math.min(ProfileActionsView.getRowHeight(), bottom - newTop);
             actionsView.updatePosition(bottom - height, height);
         }
@@ -13274,7 +13312,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(aqy_emoji_status, R.drawable.menu_username_change, "\u8868\u60c5\u7b26\u53f7\u72b6\u6001\uff08\u672c\u5730\uff09");
                     if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, user)) {
                         otherItem.addSubItem(aqy_local_wallet_card, R.drawable.settings_gram_24,
-                                LocaleController.getString(R.string.AQY_LocalWalletCard_Menu));
+                                LocaleController.getString(R.string.AQY_LocalWalletCard_CustomCardNumber));
                     }
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
