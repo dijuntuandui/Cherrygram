@@ -4265,7 +4265,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (walletUser != null && getParentActivity() != null
                         && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
                     showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
-                            getParentActivity(), currentAccount, walletUser));
+                            getParentActivity(), currentAccount, walletUser, musicView));
                 }
             });
             musicView.setOnClickListener(v -> {
@@ -5090,7 +5090,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 final TLRPC.User tonUser = userId != 0 ? getMessagesController().getUser(userId) : null;
                 if (tonUser != null && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, tonUser)) {
                     showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
-                            getParentActivity(), currentAccount, tonUser));
+                            getParentActivity(), currentAccount, tonUser, musicView));
                 } else {
                     presentFragment(new TONIntroActivity());
                 }

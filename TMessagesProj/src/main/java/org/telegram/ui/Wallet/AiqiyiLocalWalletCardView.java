@@ -147,6 +147,10 @@ public class AiqiyiLocalWalletCardView extends FrameLayout {
         return cardView;
     }
 
+    public void whenMaterialReady(Runnable action) {
+        cardView.whenMaterialReady(action);
+    }
+
     private static String formatAddress(String address) {
         if (TextUtils.isEmpty(address)) return "";
         final String upper = address.toUpperCase(Locale.ROOT);

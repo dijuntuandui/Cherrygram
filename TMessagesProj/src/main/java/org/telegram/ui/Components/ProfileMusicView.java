@@ -61,6 +61,25 @@ public class ProfileMusicView extends View {
     private final RectF walletRect = new RectF();
     private View.OnClickListener walletClickListener;
     private int pressedPart;
+    private float walletEjectProgress;
+
+    public void setEjectProgress(float progress) {
+        if (walletEjectProgress == progress) return;
+        walletEjectProgress = progress;
+        invalidate();
+    }
+
+    public void getWalletButtonBoundsOnScreen(RectF out) {
+        if (out == null) return;
+        if (walletRect.isEmpty()) {
+            out.setEmpty();
+            return;
+        }
+        final int[] location = new int[2];
+        getLocationOnScreen(location);
+        out.set(walletRect);
+        out.offset(location[0], location[1]);
+    }
 
     private final RectF rect = new RectF();
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -427,6 +446,7 @@ public class ProfileMusicView extends View {
 
     private void drawWalletContent(Canvas canvas, float alpha) {
         final float cy = getHeight() / 2f;
+        canvas.translate(0, -dp(20) * walletEjectProgress);
         walletLabel.draw(canvas, 0, cy, textColor, 0.85f * alpha);
         canvas.translate(walletLabel.getWidth() + dp(4), 0);
         final int iconSize = dp(13);
