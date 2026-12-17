@@ -816,6 +816,8 @@
     <string name="AQY_LocalWalletCard_NoteFormat">%1$s在 TON区块链上拥有 %2$s TON。</string>
     <string name="AQY_LocalWalletCard_DefaultName">用户</string>
     <string name="AQY_LocalWalletCard_Copied">地址已复制</string>
+    <string name="AQY_WalletQr_CopyAddress">复制地址</string>
+    <string name="AQY_WalletQr_ShowQr">显示二维码</string>
     <string name="AQY_LocalWalletCard_HowTitle">这是如何运作？</string>
     <string name="AQY_LocalWalletCard_HowInfo">这是一张仅在本机显示的本地自定义 TON 钱包卡。\n\n• 持卡人与上方文案取当前资料页用户的名称。\n• 余额读取本地 Gram 设置。\n• 钱包地址来自本地设置。\n• 不会向服务器发送任何数据，也不会发起真实转账、充值或链上交易。</string>
     <string name="AQY_WalletLearn_Title">运作原理</string>

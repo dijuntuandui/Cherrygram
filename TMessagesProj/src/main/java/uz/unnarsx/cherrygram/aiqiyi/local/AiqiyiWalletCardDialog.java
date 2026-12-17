@@ -86,10 +86,7 @@ public class AiqiyiWalletCardDialog extends Dialog {
                 "≈ " + AiqiyiWalletCardHelper.getUsdText(account),
                 address
         );
-        card.setOnCardClickListener(v -> {
-            AndroidUtilities.addToClipboard(address);
-            Toast.makeText(getContext(), R.string.AQY_LocalWalletCard_Copied, Toast.LENGTH_SHORT).show();
-        });
+        card.setOnCardClickListener(v -> AiqiyiWalletQrSheet.show(getContext(), address));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.topMargin = dp(18);
