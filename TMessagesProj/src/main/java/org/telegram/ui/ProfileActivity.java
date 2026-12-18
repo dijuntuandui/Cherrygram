@@ -3414,20 +3414,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (sharedMediaLayout != null && sharedMediaLayout.checkPinchToZoom(ev)) {
                     return true;
                 }
-                if (giftsView != null) {
-                    // 横向滑动环绕礼物可转动轨道；一旦接住手势就取消其它子视图的触摸
-                    final boolean wasSpinning = giftsView.isSpinning();
-                    getGiftsViewOffset(giftsOffset);
-                    if (giftsView.onSpinTouchEvent(ev, ev.getX() - giftsOffset[0], ev.getY() - giftsOffset[1])) {
-                        if (!wasSpinning) {
-                            final MotionEvent cancel = MotionEvent.obtain(ev);
-                            cancel.setAction(MotionEvent.ACTION_CANCEL);
-                            super.dispatchTouchEvent(cancel);
-                            cancel.recycle();
-                        }
-                        return true;
-                    }
-                }
                 return super.dispatchTouchEvent(ev);
             }
 
@@ -6288,11 +6274,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        final View giftsFrontLayer = giftsView.getFrontLayer();
-        if (giftsFrontLayer != null) {
-            // 环绕头像的泡泡：后半圈在头像下，前半圈在头像上
-            avatarContainer2.addView(giftsFrontLayer, avatarContainer2.indexOfChild(avatarGooey) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        }
         updateProfileData(true);
 
         writeButton = new RLottieImageView(context);
@@ -10399,33 +10380,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return isSwipeBackEnabled(ev);
     }
 
-    private final float[] giftsOffset = new float[2];
-    /** 礼物 View 在 fragment 坐标系中的位置（环绕礼物在 avatarContainer2 内） */
-    private void getGiftsViewOffset(float[] out) {
-        float x = 0, y = 0;
-        View view = giftsView;
-        while (view != null && view != fragmentView) {
-            x += view.getX();
-            y += view.getY();
-            if (!(view.getParent() instanceof View)) {
-                break;
-            }
-            view = (View) view.getParent();
-            x -= view.getScrollX();
-            y -= view.getScrollY();
-        }
-        out[0] = x;
-        out[1] = y;
-    }
-
     @Override
     public boolean isSwipeBackEnabled(MotionEvent event) {
-        if (giftsView != null && event != null) {
-            getGiftsViewOffset(giftsOffset);
-            if (giftsView.isInSpinArea(event.getX() - giftsOffset[0], event.getY() - giftsOffset[1])) {
-                return false;
-            }
-        }
         if (avatarsViewPager != null && avatarsViewPager.getVisibility() == View.VISIBLE && avatarsViewPager.getRealCount() > 1) {
             avatarsViewPager.getHitRect(rect);
             if (event != null && rect.contains((int) event.getX(), (int) event.getY() - actionBar.getMeasuredHeight())) {

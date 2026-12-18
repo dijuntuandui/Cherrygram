@@ -13,19 +13,14 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.os.Build;
 import android.view.MotionEvent;
-import android.view.VelocityTracker;
 import android.view.View;
-import android.view.ViewConfiguration;
-import android.view.animation.AnimationUtils;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.UserConfig;
@@ -42,45 +37,16 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.ProfileActivity;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
+import uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig;
 import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData;
 import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore;
 import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter;
 
-/**
- * The pinned gifts around the profile's avatar. On Android 13+ they are bubbles (an AGSL sphere each) going round the
- * avatar as round a sphere: each on its own tilted orbit, larger and over the avatar in front of it, smaller and under it
- * behind it (the front ones are drawn by {@link #getFrontLayer()}, above the avatar). Before that, flat gifts in fixed
- * places around it.
- */
 public class ProfileGiftsView extends View implements NotificationCenter.NotificationCenterDelegate {
-
-    private static final boolean BUBBLES_SUPPORTED = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
-    /** Bubbles or flat gifts, see {@link #setBubbles}. */
-    private boolean bubbles = BUBBLES_SUPPORTED;
-    /** The bubble, in dp: its radius, the width of its glow, the gift in it. */
-    private static final float BUBBLE_RADIUS = 21, BUBBLE_GLOW = 10, BUBBLE_GIFT = 26;
-    /** How far the camera looks down on the orbits, and how much nearer the front of an orbit is. */
-    private static final double ORBIT_ELEVATION = Math.toRadians(22);
-    private static final float ORBIT_PERSPECTIVE = 0.24f;
-    private static final long ORBIT_PERIOD = 26_000;
-    /** Per place: the tilt of the orbit in the screen (degrees) and its size, so that they are not all the same ring. */
-    private static final float[] ORBIT_ROLL = {-24, 16, -8, 28, -16, 6};
-    private static final float[] ORBIT_SIZE = {1.0f, 0.9f, 1.06f, 0.95f, 1.03f, 0.88f};
-    /** The usual speed of the orbits, rad/ms. */
-    private static final float ORBIT_SPEED = (float) (2 * Math.PI / ORBIT_PERIOD);
-    /** A swipe's speed of the orbits fades back to the usual one with this time constant (ms), and is at most this. */
-    private static final float SPIN_FADE = 1700;
-    private static final float SPIN_MAX = (float) (2 * Math.PI / 400);
-    /**
-     * The faster the orbits go, the nearer to one plane they are: their tilts' spread is 1 / (1 + this × (speed − 1)),
-     * the speed in the usual ones, eased with the time constant below (ms).
-     */
-    private static final float ROLL_BY_SPEED = 0.35f, ROLL_EASE = 220;
 
     private final int currentAccount;
     private final long dialogId;
@@ -103,58 +69,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         this.avatarImage = avatarImage;
 
         this.resourcesProvider = resourcesProvider;
-    }
-
-    private View frontLayer;
-
-    /** Flat gifts in fixed places instead of the bubbles (they need Android 13+ anyway); before the gifts are loaded. */
-    public void setBubbles(boolean enabled) {
-        bubbles = BUBBLES_SUPPORTED && enabled;
-    }
-
-    /** The bubbles in front of the avatar, to be added right above it; null where the gifts are flat. */
-    public View getFrontLayer() {
-        if (!bubbles) {
-            return null;
-        }
-        if (frontLayer == null) {
-            frontLayer = new View(getContext()) {
-                @Override
-                protected void onDraw(@NonNull Canvas canvas) {
-                    if (ProfileGiftsView.this.getVisibility() != VISIBLE) {
-                        return;
-                    }
-                    final float alpha = ProfileGiftsView.this.getAlpha();
-                    if (alpha <= 0f) {
-                        return;
-                    }
-                    if (alpha < 1f) {
-                        canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (0xFF * alpha));
-                    }
-                    drawBubbles(canvas, true);
-                    if (alpha < 1f) {
-                        canvas.restore();
-                    }
-                }
-            };
-        }
-        return frontLayer;
-    }
-
-    @Override
-    public void invalidate() {
-        super.invalidate();
-        if (frontLayer != null) {
-            frontLayer.invalidate();
-        }
-    }
-
-    @Override
-    public void setAlpha(float alpha) {
-        super.setAlpha(alpha);
-        if (frontLayer != null) {
-            frontLayer.invalidate();
-        }
     }
 
     public float expandProgress, collapseProgress;
@@ -185,7 +99,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         actionBarProgress = progress;
         invalidate();
     }
-
 
     private float left, right, cy;
     private float expandY, maxExpandY;
@@ -224,17 +137,19 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
 
-        NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
+        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.starUserGiftsLoaded);
+        // Aiqiyi: 监听本地礼物变更
         NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.aiqiyiLocalGiftUpdated);
-
-        update();
 
         for (Gift gift : gifts) {
             if (gift.emojiDrawable != null) gift.emojiDrawable.addView(this);
-            if (gift.patternDrawable != null) gift.patternDrawable.attach();
         }
+
+        update();
+        // Aiqiyi: update() 里才生成 localGifts，必须在此之后补挂图片，否则只剩色块。
         for (Gift gift : localGifts) {
             if (gift.emojiDrawable != null) gift.emojiDrawable.addView(this);
+            // Aiqiyi: pattern 层是 SwapAnimatedEmojiDrawable（Drawable），挂载走 attach()
             if (gift.patternDrawable != null) gift.patternDrawable.attach();
         }
     }
@@ -244,13 +159,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         super.onDetachedFromWindow();
 
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
+        // Aiqiyi: 移除本地礼物监听
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiqiyiLocalGiftUpdated);
 
-        for (Gift gift : gifts) {
+        // Aiqiyi: 同步解绑本地礼物 emojiDrawable
+        for (Gift gift : localGifts) {
             if (gift.emojiDrawable != null) gift.emojiDrawable.removeView(this);
+            // Aiqiyi: pattern 层解绑走 detach()，避免继续跑动画
             if (gift.patternDrawable != null) gift.patternDrawable.detach();
         }
-        for (Gift gift : localGifts) {
+        for (Gift gift : gifts) {
             if (gift.emojiDrawable != null) gift.emojiDrawable.removeView(this);
             if (gift.patternDrawable != null) gift.patternDrawable.detach();
         }
@@ -263,6 +181,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 update();
             }
         } else if (id == NotificationCenter.aiqiyiLocalGiftUpdated) {
+            // Aiqiyi: 本地礼物变更，刷新当前资料页
             if (args.length > 0 && (long) args[0] == dialogId && !aiqiyiInUpdate) {
                 update();
             }
@@ -274,14 +193,24 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         public final long id;
         public final TLRPC.Document document;
         public final long documentId;
-        public final int color, edgeColor;
-        public TLRPC.Document patternDoc;
-        public int patternColor;
-        public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable patternDrawable;
+        public final int color;
         public final String slug;
         private StarsReactionsSheet.Particles particles;
 
         public int position = -1;
+
+        /**
+         * Aiqiyi: 礼物图案（pattern）文档与染色。
+         *
+         * 官方 StarGiftDrawableIcon 画一份立体礼物是三层：
+         *   gradient（backdrop 径向渐变） + pattern（图案纹路，染 pattern_color） + model（立体本体）
+         * 我们这里只补第二层，立体本体仍走 emojiDrawable 贴纸，保持现状不动。
+         *
+         * patternDoc 为 null 时 draw() 会跳过这一层，表现与改动前完全一致。
+         */
+        public TLRPC.Document patternDoc;
+        public int patternColor;
+        public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable patternDrawable;
 
         public Gift(TL_stars.TL_starGiftUnique gift) {
             id = gift.id;
@@ -289,7 +218,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             documentId = document == null ? 0 : document.id;
             final TL_stars.starGiftAttributeBackdrop backdrop = findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
             color = backdrop.center_color | 0xFF000000;
-            edgeColor = backdrop.edge_color | 0xFF000000;
             patternColor = backdrop.pattern_color | 0xFF000000;
             final TL_stars.starGiftAttributePattern attrPattern = findAttribute(gift.attributes, TL_stars.starGiftAttributePattern.class);
             patternDoc = attrPattern != null ? attrPattern.document : null;
@@ -302,18 +230,20 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             document = null;
             documentId = status.document_id;
             color = status.center_color | 0xFF000000;
-            edgeColor = status.edge_color | 0xFF000000;
             patternColor = status.pattern_color | 0xFF000000;
             slug = status.slug;
             initParticles();
         }
-
+        /**
+         * Aiqiyi: 带 Document 的构造器。
+         * 本地虚拟礼物的 document_id 经常为 0，直接走上面那个构造器会让
+         * emojiDrawable 拿不到图案、整格画成空白，视觉上等于「没显示」。
+         */
         public Gift(TLRPC.TL_emojiStatusCollectible status, TLRPC.Document doc) {
             id = status.collectible_id;
             document = doc;
             documentId = doc != null ? doc.id : status.document_id;
             color = status.center_color | 0xFF000000;
-            edgeColor = status.edge_color | 0xFF000000;
             patternColor = status.pattern_color | 0xFF000000;
             slug = status.slug;
             initParticles();
@@ -332,8 +262,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         public RadialGradient gradient;
         public final Matrix gradientMatrix = new Matrix();
         public Paint gradientPaint;
-        /** The bubble's shader, Android 13+. */
-        public Paint bubblePaint;
         public AnimatedEmojiDrawable emojiDrawable;
         public AnimatedFloat animatedFloat;
 
@@ -344,10 +272,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             gradient = b.gradient;
             emojiDrawable = b.emojiDrawable;
             gradientPaint = b.gradientPaint;
-            bubblePaint = b.bubblePaint;
             animatedFloat = b.animatedFloat;
             particles = b.particles;
             position = b.position;
+            // Aiqiyi: pattern 三件套跟着复制，否则同 id 礼物复用时纹路层丢失
             patternDoc = b.patternDoc;
             patternColor = b.patternColor;
             patternDrawable = b.patternDrawable;
@@ -374,39 +302,18 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                 gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha));
                 canvas.drawRect(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f, gradientPaint);
             }
+            // Aiqiyi: 礼物格子内不再绘制 pattern 纹路。
+            // 上一版在这里加过一层 StarGiftPatterns.drawPattern，本意是模仿官方
+            // StarGiftDrawableIcon 的三层画法，但 45dp 的格子里铺 patternLocations
+            // 那套 ±110dp 量级的坐标，等于把整组小图标压进一小块，视觉上是糊成一团，
+            // 与官方差异极大（官方礼物本体周围是干净的，纹路只出现在整屏背景层）。
+            // 官方礼物周围的"底图"来自 ProfileActivity 上的
+            // StarGiftPatterns.drawProfileAnimatedPattern(...)，那是整屏铺开的一层，
+            // 与本方法无关。因此这里整层移除，礼物本体仍按原样绘制。
             if (emojiDrawable != null) {
                 final int sz = dp(24);
                 emojiDrawable.setBounds(-sz / 2, -sz / 2, sz / 2, sz / 2);
                 emojiDrawable.setAlpha((int) (0xFF * alpha));
-                emojiDrawable.draw(canvas);
-            }
-            canvas.restore();
-        }
-
-        /* Where the bubble is this frame, see layoutBubbles */
-        float bubbleX, bubbleY, bubbleScale, bubbleDepth, bubbleAlpha;
-
-        void drawBubble(Canvas canvas) {
-            if (bubbleAlpha <= 0f) return;
-            final float scale = bubbleScale * bounce.getScale(0.1f);
-            final float radius = dp(BUBBLE_RADIUS) * scale;
-            bounds.set(bubbleX - radius, bubbleY - radius, bubbleX + radius, bubbleY + radius);
-            canvas.save();
-            canvas.translate(bubbleX, bubbleY);
-            canvas.scale(scale, scale);
-            if (bubblePaint != null && canvas.isHardwareAccelerated()) { // RuntimeShader throws on software canvases
-                bubblePaint.setAlpha((int) (0xFF * bubbleAlpha));
-                canvas.drawCircle(0, 0, dp(BUBBLE_RADIUS) + dp(BUBBLE_GLOW), bubblePaint);
-            } else if (gradientPaint != null) {
-                gradientPaint.setAlpha((int) (0xFF * bubbleAlpha));
-                canvas.drawCircle(0, 0, dp(BUBBLE_RADIUS) + dp(BUBBLE_GLOW), gradientPaint);
-            }
-            particles.process();
-            particles.draw(canvas, Theme.multAlpha(0xFFFFFFFF, 0.9f), bubbleAlpha);
-            if (emojiDrawable != null) {
-                final int sz = dp(BUBBLE_GIFT);
-                emojiDrawable.setBounds(-sz / 2, -sz / 2, sz / 2, sz / 2);
-                emojiDrawable.setAlpha((int) (0xFF * bubbleAlpha));
                 emojiDrawable.draw(canvas);
             }
             canvas.restore();
@@ -420,9 +327,15 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     public final HashSet<Long> giftIds = new HashSet<>();
     public int maxCount;
 
-    /** [Aiqiyi] 本地虚拟礼物，与官方礼物共用 maxCount 个环绕槽位。 */
+    /**
+     * Aiqiyi: 本地礼物独立列表。
+     *
+     * 与 gifts（服务端真实佩戴礼物）完全分开：
+     *  - gifts 走官方 0-5 六个位置，一格不多，保持原版表现
+     *  - localGifts 走自己的坐标段，不占佩戴区槽位，互不影响
+     * 这样服务端礼物排满时本地礼物依然能画出来，两套逻辑不打架。
+     */
     public final ArrayList<Gift> localGifts = new ArrayList<>();
-
     /**
      * Aiqiyi: 取当前佩戴的本地礼物的 pattern 文档 id，供 ProfileActivity 铺头部背景层。
      *
@@ -631,6 +544,225 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     private final java.util.Set<Long> aiqiyiLoadingUsers =
             java.util.Collections.synchronizedSet(new java.util.HashSet<Long>());
 
+    public void update() {
+        if (aiqiyiInUpdate) return;   // [Aiqiyi FIX-ANR] 重入直接返回，断开 update<->notification 死循环
+        aiqiyiInUpdate = true;
+        try {
+        // [Aiqiyi M2] 原来这里遇到「禁用 Premium 状态显示」直接 return，
+        // 导致整个礼物层（含本地礼物）都不初始化、injectLocalGifts 一次都不跑。
+        // 本地礼物是本机伪造的，跟 Premium 状态无关，必须照常画。
+        // 注意：这里刻意不再 return。原版一旦 return，礼物层什么都不画。
+
+        // [Aiqiyi M2] enableGiftsInProfile 是服务端开关，关掉时本地礼物也会被连坐。
+        // 改成只约束真实礼物，本地礼物走 injectLocalGifts，不受此限制。
+        final boolean aiqiyiGiftsInProfile = MessagesController.getInstance(currentAccount).enableGiftsInProfile;
+
+        maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
+        oldGifts.clear();
+        oldGifts.addAll(gifts);
+        gifts.clear();
+        giftIds.clear();
+
+        final TLRPC.EmojiStatus emojiStatus;
+        if (dialogId >= 0) {
+            final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
+            emojiStatus = user == null ? null : user.emoji_status;
+        } else {
+            final TLRPC.User chat = MessagesController.getInstance(currentAccount).getUser(-dialogId);
+            emojiStatus = chat == null ? null : chat.emoji_status;
+        }
+        if (emojiStatus instanceof TLRPC.TL_emojiStatusCollectible) {
+            giftIds.add(((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id);
+        }
+        list = aiqiyiGiftsInProfile ? StarsController.getInstance(currentAccount).getProfileGiftsList(dialogId) : null;
+        if (list != null) {
+            for (int i = 0; i < list.gifts.size(); i++) {
+                final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
+                if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
+                    final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
+                    if (!giftIds.contains(gift.id)) {
+                        gifts.add(gift);
+                        giftIds.add(gift.id);
+                    }
+                }
+            }
+        }
+
+        // Aiqiyi: 注入本地虚拟礼物（独立列表，不碰 gifts / maxCount）
+        injectLocalGifts();
+        if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "after inject: real=" + gifts.size()
+                + " local=" + localGifts.size() + " maxCount=" + maxCount);
+        // [Aiqiyi FIX-ANR] 原先此处无条件广播 aiqiyiLocalGiftUpdated，
+        // 与本类 didReceivedNotification 形成 update->post->update 无限自激，
+        // 主线程死循环导致所有用户主页 ANR。现改为仅在数量变化时广播（见下方）。
+
+        boolean changed = false;
+        // Aiqiyi: 本地礼物数量变化也要触发重绘
+        if (localGifts.size() != lastLocalGiftCount) {
+            changed = true;
+            try {   // 只在这个分支广播一次；此时 aiqiyiInUpdate=true，自身回调会被拦截，其他观察者正常收到
+                org.telegram.messenger.NotificationCenter.getInstance(currentAccount)
+                        .postNotificationName(NotificationCenter.aiqiyiLocalGiftUpdated, dialogId);
+            } catch (Throwable ignore) {}
+            lastLocalGiftCount = localGifts.size();
+            aiqiyiLocalRowsChanged = true;
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "changed by local count = " + localGifts.size());
+        }
+        if (gifts.size() != oldGifts.size()) {
+            changed = true;
+        } else for (int i = 0; i < gifts.size(); i++) {
+            if (!gifts.get(i).equals(oldGifts.get(i))) {
+                changed = true;
+                break;
+            }
+        }
+
+        for (int i = 0; i < gifts.size(); i++) {
+            final Gift g = gifts.get(i);
+            Gift oldGift = null;
+            for (int j = 0; j < oldGifts.size(); ++j) {
+                if (oldGifts.get(j).id == g.id) {
+                    oldGift = oldGifts.get(j);
+                    break;
+                }
+            }
+
+            if (oldGift != null) {
+                g.copy(oldGift);
+            } else {
+                g.gradient = new RadialGradient(0, 0, dp(22.5f), new int[]{g.color, Theme.multAlpha(g.color, 0.0f)}, new float[]{0, 1}, Shader.TileMode.CLAMP);
+                g.gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                g.gradientPaint.setShader(g.gradient);
+                if (g.document != null) {
+                    g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.document);
+                } else {
+                    g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.documentId);
+                }
+                g.animatedFloat = new AnimatedFloat(this, 0, 320, null);
+                g.animatedFloat.force(0.0f);
+                if (isAttachedToWindow()) {
+                    g.emojiDrawable.addView(this);
+                }
+            }
+        }
+
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < maxCount; i++) {
+            positions.add(i);
+        }
+
+        for (int i = 0; i < oldGifts.size(); i++) {
+            final Gift g = oldGifts.get(i);
+            Gift newGift = null;
+            for (int j = 0; j < gifts.size(); ++j) {
+                if (gifts.get(j).id == g.id) {
+                    newGift = gifts.get(j);
+                    break;
+                }
+            }
+            if (newGift == null) {
+                g.emojiDrawable.removeView(this);
+                g.emojiDrawable = null;
+                g.gradient = null;
+                // Aiqiyi: 礼物被移除时 pattern 层同步解绑置空，防止残留动画
+                if (g.patternDrawable != null) {
+                    g.patternDrawable.detach();
+                    g.patternDrawable = null;
+                }
+                g.patternDoc = null;
+            } else {
+                positions.remove((Object) g.position);
+            }
+        }
+
+        if (!positions.isEmpty()) {
+            BagRandomizer<Integer> bagRandomizer = new BagRandomizer<>(positions);
+            for (int i = 0; i < gifts.size(); ++i) {
+                final Gift g = gifts.get(i);
+                if (g.position == -1) {
+                    g.position = bagRandomizer.next();
+                }
+            }
+        }
+        // Aiqiyi: 官方礼物位置分配完成后，再给本地礼物挑空槽 —— 此时 gifts 的 position 已确定。
+        // 本地礼物与官方佩戴礼物共用 0..maxCount-1 的环绕坐标，显示在头像周围，
+        // 样式、动画、点击判定全部复用官方逻辑。
+        try {
+            if (!localGifts.isEmpty() && maxCount > 0) {
+                final java.util.ArrayList<Integer> aiqiyiFree = new java.util.ArrayList<>();
+                for (int p = 0; p < maxCount; p++) aiqiyiFree.add(p);
+                for (int i = 0; i < gifts.size(); i++) {
+                    final int up = gifts.get(i).position;
+                    if (up >= 0) aiqiyiFree.remove((Object) up);
+                }
+                int aiqiyiDup = 0;
+                for (int i = 0; i < localGifts.size(); i++) {
+                    final Gift lg = localGifts.get(i);
+                    if (lg.position >= 0) continue;
+                    if (!aiqiyiFree.isEmpty()) {
+                        lg.position = aiqiyiFree.remove(0);
+                    } else {
+                        // 槽位已满：不再覆盖官方礼物，本地礼物不显示（在列表里保持已佩戴状态）
+                        lg.position = -2;
+                        aiqiyiDup++;
+                    }
+                }
+                if (aiqiyiDup > 0) {
+                    if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "slots full, hidden local=" + aiqiyiDup
+                            + " real=" + gifts.size() + " max=" + maxCount);
+                }
+                final StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < localGifts.size(); i++) sb.append(localGifts.get(i).position).append(',');
+                if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "local positions=" + sb + " maxCount=" + maxCount);
+            }
+        } catch (Throwable t) {
+            org.telegram.messenger.FileLog.e("Aiqiyi assign local positions failed", t);
+        }
+
+        if (changed)
+            invalidate();
+        // Aiqiyi: 本地礼物行数变化会影响 ProfileActivity.getHeaderOnlyExtraHeight() 的计算，
+        // 必须让 header 重新测量，否则多出来的行会被 clipRect 裁掉。
+        if (aiqiyiLocalRowsChanged) {
+            aiqiyiLocalRowsChanged = false;
+            post(() -> {
+                try {
+                    final android.view.ViewParent vp = getParent();
+                    if (vp instanceof android.view.View) {
+                        ((android.view.View) vp).requestLayout();
+                    }
+                    requestLayout();
+                    if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "requestLayout for local rows");
+                } catch (Throwable t) {
+                    org.telegram.messenger.FileLog.e("Aiqiyi requestLayout failed", t);
+                }
+            });
+        }
+        // Aiqiyi: update() 所有出口统一补挂 drawable。
+        // 原先只在 isAttachedToWindow() 为真时 addView，但 update() 常发生在视图 attach 之前，
+        // 导致本地礼物图案永远画不出来（只剩色块）。addView 幂等，重复调用无副作用。
+        if (isAttachedToWindow()) {
+            for (int i = 0; i < gifts.size(); i++) {
+                final Gift g = gifts.get(i);
+                if (g.emojiDrawable != null) g.emojiDrawable.addView(this);
+            }
+            for (int i = 0; i < localGifts.size(); i++) {
+                final Gift g = localGifts.get(i);
+                if (g.emojiDrawable != null) g.emojiDrawable.addView(this);
+            }
+        }
+        } finally {
+            aiqiyiInUpdate = false;
+        }
+    }
+
+    /**
+     * Aiqiyi: 把本地虚拟礼物注入到展示列表。
+     *
+     * 只在「礼物区」「总开关」「展示开关」同时开启时生效。
+     * 走 Gift(TLRPC.TL_emojiStatusCollectible) 轻量构造器，
+     * 不需要构造复杂的 TL_starGiftUnique。
+     */
     private void injectLocalGifts() {
         try {
             localGifts.clear();
@@ -782,9 +914,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                     gift.gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                     gift.gradientPaint.setShader(gift.gradient);
                 }
-                if (gift.bubblePaint == null && bubbles) {
-                    gift.bubblePaint = GiftBubbleShader.createPaint(gift.color, gift.edgeColor, dp(BUBBLE_RADIUS), dp(BUBBLE_GLOW));
-                }
                 if (gift.emojiDrawable == null) {
                     if (gift.document != null) {
                         gift.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, gift.document);
@@ -838,191 +967,18 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         }
     }
 
-
-    public void update() {
-        if (aiqiyiInUpdate) return;   // [Aiqiyi FIX-ANR] 重入直接返回，断开 update<->notification 死循环
-        aiqiyiInUpdate = true;
-        try {
-        // [Aiqiyi M2] 本地礼物跟 Premium/服务端开关解耦：官方礼物按开关取，本地礼物照常注入。
-        final boolean aiqiyiGiftsInProfile = MessagesController.getInstance(currentAccount).enableGiftsInProfile;
-
-        maxCount = MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit;
-        oldGifts.clear();
-        oldGifts.addAll(gifts);
-        gifts.clear();
-        giftIds.clear();
-
-        final TLRPC.EmojiStatus emojiStatus;
-        if (dialogId >= 0) {
-            final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
-            emojiStatus = user == null ? null : user.emoji_status;
-        } else {
-            final TLRPC.User chat = MessagesController.getInstance(currentAccount).getUser(-dialogId);
-            emojiStatus = chat == null ? null : chat.emoji_status;
-        }
-        if (emojiStatus instanceof TLRPC.TL_emojiStatusCollectible) {
-            giftIds.add(((TLRPC.TL_emojiStatusCollectible) emojiStatus).collectible_id);
-        }
-        list = aiqiyiGiftsInProfile ? StarsController.getInstance(currentAccount).getProfileGiftsList(dialogId) : null;
-        if (list != null) {
-            for (int i = 0; i < list.gifts.size(); i++) {
-                final TL_stars.SavedStarGift savedGift = list.gifts.get(i);
-                if (!savedGift.unsaved && savedGift.pinned_to_top && savedGift.gift instanceof TL_stars.TL_starGiftUnique) {
-                    final Gift gift = new Gift((TL_stars.TL_starGiftUnique) savedGift.gift);
-                    if (!giftIds.contains(gift.id)) {
-                        gifts.add(gift);
-                        giftIds.add(gift.id);
-                    }
-                }
-            }
-        }
-
-        // Aiqiyi: 本地虚拟礼物注入（与官方礼物共用 0..maxCount-1 槽位）
-        injectLocalGifts();
-
-        boolean changed = false;
-        if (localGifts.size() != lastLocalGiftCount) {
-            changed = true;
-            try {
-                NotificationCenter.getInstance(currentAccount)
-                        .postNotificationName(NotificationCenter.aiqiyiLocalGiftUpdated, dialogId);
-            } catch (Throwable ignore) {}
-            lastLocalGiftCount = localGifts.size();
-            aiqiyiLocalRowsChanged = true;
-        }
-        if (gifts.size() != oldGifts.size()) {
-            changed = true;
-        } else for (int i = 0; i < gifts.size(); i++) {
-            if (!gifts.get(i).equals(oldGifts.get(i))) {
-                changed = true;
-                break;
-            }
-        }
-
-        for (int i = 0; i < gifts.size(); i++) {
-            final Gift g = gifts.get(i);
-            Gift oldGift = null;
-            for (int j = 0; j < oldGifts.size(); ++j) {
-                if (oldGifts.get(j).id == g.id) {
-                    oldGift = oldGifts.get(j);
-                    break;
-                }
-            }
-
-            if (oldGift != null) {
-                g.copy(oldGift);
-            } else {
-                g.gradient = new RadialGradient(0, 0, dp(22.5f), new int[]{g.color, Theme.multAlpha(g.color, 0.0f)}, new float[]{0, 1}, Shader.TileMode.CLAMP);
-                g.gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                g.gradientPaint.setShader(g.gradient);
-                if (bubbles) {
-                    g.bubblePaint = GiftBubbleShader.createPaint(g.color, g.edgeColor, dp(BUBBLE_RADIUS), dp(BUBBLE_GLOW));
-                }
-                if (g.document != null) {
-                    g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.document);
-                } else {
-                    g.emojiDrawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, g.documentId);
-                }
-                g.animatedFloat = new AnimatedFloat(this, 0, 320, null);
-                g.animatedFloat.force(0.0f);
-                if (isAttachedToWindow() && g.emojiDrawable != null) {
-                    g.emojiDrawable.addView(this);
-                }
-            }
-        }
-
-        List<Integer> positions = new ArrayList<>();
-        for (int i = 0; i < maxCount; i++) {
-            positions.add(i);
-        }
-
-        for (int i = 0; i < oldGifts.size(); i++) {
-            final Gift g = oldGifts.get(i);
-            Gift newGift = null;
-            for (int j = 0; j < gifts.size(); ++j) {
-                if (gifts.get(j).id == g.id) {
-                    newGift = gifts.get(j);
-                    break;
-                }
-            }
-            if (newGift == null) {
-                if (g.emojiDrawable != null) g.emojiDrawable.removeView(this);
-                g.emojiDrawable = null;
-                g.gradient = null;
-                g.bubblePaint = null;
-                if (g.patternDrawable != null) {
-                    g.patternDrawable.detach();
-                    g.patternDrawable = null;
-                }
-                g.patternDoc = null;
-            } else {
-                positions.remove((Object) g.position);
-            }
-        }
-
-        if (!positions.isEmpty()) {
-            BagRandomizer<Integer> bagRandomizer = new BagRandomizer<>(positions);
-            for (int i = 0; i < gifts.size(); ++i) {
-                final Gift g = gifts.get(i);
-                if (g.position == -1) {
-                    g.position = bagRandomizer.next();
-                }
-            }
-        }
-        // Aiqiyi: 官方礼物占位完成后，本地礼物补剩余空槽
-        try {
-            if (!localGifts.isEmpty() && maxCount > 0) {
-                final ArrayList<Integer> aiqiyiFree = new ArrayList<>();
-                for (int p = 0; p < maxCount; p++) aiqiyiFree.add(p);
-                for (int i = 0; i < gifts.size(); i++) {
-                    final int up = gifts.get(i).position;
-                    if (up >= 0) aiqiyiFree.remove((Object) up);
-                }
-                for (int i = 0; i < localGifts.size(); i++) {
-                    final Gift lg = localGifts.get(i);
-                    if (lg.position >= 0) continue;
-                    if (!aiqiyiFree.isEmpty()) {
-                        lg.position = aiqiyiFree.remove(0);
-                    } else {
-                        lg.position = -2; // 槽位已满：保持佩戴数据但不参与绘制
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            org.telegram.messenger.FileLog.e("Aiqiyi assign local positions failed", t);
-        }
-
-        if (changed)
-            invalidate();
-        if (isAttachedToWindow()) {
-            for (int i = 0; i < gifts.size(); i++) {
-                final Gift g = gifts.get(i);
-                if (g.emojiDrawable != null) g.emojiDrawable.addView(this);
-            }
-            for (int i = 0; i < localGifts.size(); i++) {
-                final Gift g = localGifts.get(i);
-                if (g.emojiDrawable != null) g.emojiDrawable.addView(this);
-                if (g.patternDrawable != null) g.patternDrawable.attach();
-            }
-        }
-        } finally {
-            aiqiyiInUpdate = false;
-        }
-    }
+    /**
+     * Aiqiyi: 本地礼物坐标基准值，避开官方 0-5 六个位置。
+     */
+    private static final int LOCAL_POS_BASE = 100;
+    /** Aiqiyi: 本地礼物每行个数（对齐官方九宫格风格，一行三个） */
+    private static final int LOCAL_PER_ROW = 3;
 
     private final TimeInterpolator giftCollapseXInterpolator = new DecelerateInterpolator();
     private final TimeInterpolator giftCollapseYInterpolator = new LinearInterpolator();
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (bubbles) {
-            layoutBubbles();
-            drawBubbles(canvas, false);
-            if (frontLayer != null) {
-                frontLayer.invalidate();
-            }
-            return;
-        }
         if ((gifts.isEmpty() && localGifts.isEmpty()) || expandProgress >= 1.0f || collapseProgress <= 0f) return;
 
         final float realX = avatarContainer.getX();
@@ -1048,12 +1004,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         float expandScale = expandY / maxExpandY;
         float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
 
-        final ArrayList<Gift> allDraw = new ArrayList<>(gifts.size() + localGifts.size());
-        allDraw.addAll(gifts);
-        allDraw.addAll(localGifts);
-        for (int i = 0; i < allDraw.size(); ++i) {
-            final Gift gift = allDraw.get(i);
-            if (gift.position < 0) continue;
+        // Aiqiyi: 统一遍历「真实佩戴礼物 + 本地礼物」两套列表
+        final ArrayList<Gift> aiqiyiAllDraw = new ArrayList<>(gifts.size() + localGifts.size());
+        aiqiyiAllDraw.addAll(gifts);
+        aiqiyiAllDraw.addAll(localGifts);
+        for (int i = 0; i < aiqiyiAllDraw.size(); ++i) {
+            final Gift gift = aiqiyiAllDraw.get(i);
+            // Aiqiyi: position == -2 表示槽位已被官方礼物占满，按容量规则不绘制。
+            if (gift.position == -2) {
+                continue;
+            }
+            // Aiqiyi: 兜底，避免任何路径漏初始化导致 NPE 崩掉主页
             if (gift.animatedFloat == null) {
                 gift.animatedFloat = new AnimatedFloat(this, 0, 320, null);
                 gift.animatedFloat.force(0.0f);
@@ -1065,7 +1026,15 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             float gx, gy;
             float delayValue;
 
-            switch (gift.position) {
+            // Aiqiyi: 兜底 —— 若本地礼物还没拿到槽位（update 提前 return 等极端情况），
+            // 按它在 localGifts 里的顺序取模，保证仍然落在官方那六个环绕点上。
+            int aiqiyiPos = gift.position;
+            if (aiqiyiPos < 0) {
+                // 只有「未分配」(-1) 才走兜底；-2 已在上面 continue 掉
+                final int li = localGifts.indexOf(gift);
+                aiqiyiPos = li >= 0 ? (li % Math.max(maxCount, 6)) : 0;
+            }
+            switch (aiqiyiPos) {
                 case 0: // left
                     gx = acx / 2f - (dp(20) * expandScale);
                     gy = acy - dp(13);
@@ -1097,6 +1066,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
                     delayValue = 0;
                     break;
             }
+            // Aiqiyi: 本地礼物已在上方 switch(gift.position) 中获得 0..maxCount-1 的环绕坐标，
+            // 与官方佩戴礼物走完全相同的定位逻辑，此处不再单独计算。
 
             final float collapseProgressWithEnter;
             if (isOpening || enter >= 1f) {
@@ -1124,296 +1095,17 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         canvas.restore();
     }
 
-    private final ArrayList<Gift> sortedGifts = new ArrayList<>();
-    private float avatarCX, avatarCY, avatarR;
-    private boolean bubblesVisible;
-
-    /**
-     * The bubbles' places this frame: each goes round the avatar on a circle seen from a bit above (an ellipse, its front
-     * lower and nearer), tilted in the screen by its place, with the perspective of its depth. The same frame time for both
-     * layers.
-     */
-    private void layoutBubbles() {
-        sortedGifts.clear();
-        bubblesVisible = (!gifts.isEmpty() || !localGifts.isEmpty()) && expandProgress < 1.0f && collapseProgress > 0f;
-        if (!bubblesVisible) {
-            return;
-        }
-        final float realX = avatarContainer.getX();
-        final float realY = avatarContainer.getY();
-        final float realW = avatarContainer.getWidth() * avatarContainer.getScaleX();
-        final float realH = avatarContainer.getHeight() * avatarContainer.getScaleY();
-
-        final float sz = dpf2(96);
-        final float ax = Math.min(realX, (getWidth() - sz) / 2f);
-        final float ay = Math.max(realY, (maxExpandY - sz) / 2f);
-        final float aw = Math.max(realW, sz);
-        final float ah = Math.max(realH, sz);
-        final float acx = ax + aw / 2f, acy = ay + ah / 2f;
-        final float realCX = realX + realW / 2f, realCY = realY + realH / 2f;
-        avatarCX = realCX;
-        avatarCY = realCY;
-        avatarR = realW / 2f;
-
-        // round the avatar, clear of the screen's sides
-        final float orbit = Math.min(aw / 2f * 2.5f, getWidth() / 2f - dp(BUBBLE_RADIUS) * (1f + ORBIT_PERSPECTIVE) - dp(8));
-        final double turn = updateOrbitTurn();
-        // a finger moves the front of the orbits, the nearest (largest) part of them
-        spinRadius = orbit / (1f - ORBIT_PERSPECTIVE * (float) Math.cos(ORBIT_ELEVATION));
-        spinAreaCX = acx;
-        spinAreaCY = acy + dp(4);
-        spinAreaHalfW = spinAreaHalfH = 0;
-        final float closedAlpha = Utilities.clamp01((expandY - (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight())) / dp(50));
-        final int places = Math.max(maxCount, 1);
-
-        final int realCount = gifts.size();
-        final int total = realCount + localGifts.size();
-        for (int idx = 0; idx < total; ++idx) {
-            final Gift gift = idx < realCount ? gifts.get(idx) : localGifts.get(idx - realCount);
-            if (gift.position < 0) continue;
-            final int place = Math.max(gift.position, 0);
-            final float enter = gift.animatedFloat.set(1.0f);
-
-            final float radius = orbit * ORBIT_SIZE[place % ORBIT_SIZE.length];
-            final double angle = turn + 2 * Math.PI * place / places;
-            final float u = (float) Math.cos(angle) * radius;
-            final float v = (float) Math.sin(angle) * radius;
-            final float depth = v * (float) Math.cos(ORBIT_ELEVATION) / radius; // -1 behind .. 1 in front
-            final float perspective = 1f / (1f - ORBIT_PERSPECTIVE * depth);
-            final float sx = u * perspective, sy = v * (float) Math.sin(ORBIT_ELEVATION) * perspective;
-            final double fullRoll = Math.toRadians(ORBIT_ROLL[place % ORBIT_ROLL.length]);
-            // the whole orbit's box at its usual tilt (its front at the nearest scale), with the bubble round it: where a
-            // swipe turns them
-            final float maxPerspective = 1f / (1f - ORBIT_PERSPECTIVE * (float) Math.cos(ORBIT_ELEVATION));
-            final float ea = radius * maxPerspective, eb = radius * (float) Math.sin(ORBIT_ELEVATION) * maxPerspective;
-            final float bubble = dp(BUBBLE_RADIUS) * maxPerspective + dp(8);
-            final float fullCos = (float) Math.cos(fullRoll), fullSin = (float) Math.sin(fullRoll);
-            spinAreaHalfW = Math.max(spinAreaHalfW, (float) Math.hypot(ea * fullCos, eb * fullSin) + bubble);
-            spinAreaHalfH = Math.max(spinAreaHalfH, (float) Math.hypot(ea * fullSin, eb * fullCos) + bubble);
-
-            final double roll = fullRoll * rollFactor;
-            final float cos = (float) Math.cos(roll), sin = (float) Math.sin(roll);
-            float gx = acx + sx * cos - sy * sin;
-            float gy = acy + dp(4) + sx * sin + sy * cos;
-            float scale = lerp(0.5f, 1.0f, enter) * perspective;
-
-            final float collapseWithEnter = isOpening || enter >= 1f ? collapseProgress : Math.min(enter, collapseProgress);
-            final float delay = (place % 3) * 0.8f * 0.2f;
-            final float collapse = collapseWithEnter >= 1f - delay ? 1f : Utilities.clamp01((collapseWithEnter - 0.32f + delay) / 0.68f);
-            if (collapse < 1f) {
-                gx = lerp(realCX, gx, giftCollapseXInterpolator.getInterpolation(collapse));
-                gy = lerp(realCY, gy, giftCollapseYInterpolator.getInterpolation(collapse));
-                scale = lerp(scale / 2f, scale, collapse);
-            }
-
-            gift.bubbleX = gx;
-            gift.bubbleY = gy;
-            gift.bubbleScale = scale;
-            gift.bubbleDepth = depth;
-            // the far side a bit fainter
-            gift.bubbleAlpha = enter * (1.0f - expandProgress) * (1.0f - actionBarProgress) * closedAlpha * lerp(0.75f, 1f, (depth + 1f) / 2f);
-            sortedGifts.add(gift);
-        }
-        Collections.sort(sortedGifts, (a, b) -> Float.compare(a.bubbleDepth, b.bubbleDepth));
-    }
-
-    private void drawBubbles(Canvas canvas, boolean front) {
-        if (!bubblesVisible) {
-            return;
-        }
-        canvas.save();
-        canvas.clipRect(0, 0, getWidth(), expandY);
-        for (int i = 0; i < sortedGifts.size(); ++i) {
-            final Gift gift = sortedGifts.get(i);
-            if (gift.bubbleDepth >= 0 == front) {
-                gift.drawBubble(canvas);
-            }
-        }
-        canvas.restore();
-        if (!front && (LiteMode.isEnabled(LiteMode.FLAG_PARTICLES) || spinVelocity != 0 || spinDragging)) {
-            // they keep going round
-            postInvalidateOnAnimation();
-        }
-    }
-
     public Gift getGiftUnder(float x, float y) {
-        if (bubbles) {
-            // the nearest first; the ones behind the avatar are hidden by it
-            for (int i = sortedGifts.size() - 1; i >= 0; --i) {
-                final Gift gift = sortedGifts.get(i);
-                if (gift.bubbleAlpha <= 0f || !gift.bounds.contains(x, y)) continue;
-                if (gift.bubbleDepth < 0 && Math.hypot(x - avatarCX, y - avatarCY) < avatarR) continue;
-                return gift;
-            }
-            return null;
-        }
         for (int i = 0; i < gifts.size(); ++i) {
             if (gifts.get(i).bounds.contains(x, y))
                 return gifts.get(i);
         }
+        // Aiqiyi: 本地礼物也要能点
         for (int i = 0; i < localGifts.size(); ++i) {
             if (localGifts.get(i).bounds.contains(x, y))
                 return localGifts.get(i);
         }
         return null;
-    }
-
-    // the orbits' turn: the usual speed, plus what a swipe gave, fading back to it
-    private double orbitTurn;
-    private long orbitTime;
-    private float spinVelocity;
-    private float spinRadius = 1f;
-    private float spinAreaCX, spinAreaCY, spinAreaHalfW, spinAreaHalfH;
-
-    private boolean spinTracking, spinDragging;
-    private float spinDownX, spinDownY, spinLastX;
-    private long spinLastTime;
-    /** The finger's speed of the orbits while it holds them (rad/ms), and the spread of the tilts now. */
-    private float dragSpeed;
-    private float rollFactor = 1f;
-    private VelocityTracker spinTracker;
-
-    /** The orbits' turn this frame (rad): the same for both layers, the time between frames at most 100ms. */
-    private double updateOrbitTurn() {
-        final boolean moving = LiteMode.isEnabled(LiteMode.FLAG_PARTICLES);
-        final long now = AnimationUtils.currentAnimationTimeMillis();
-        if (orbitTime == 0) {
-            orbitTurn = moving ? 2 * Math.PI * (now % ORBIT_PERIOD) / ORBIT_PERIOD : 0;
-            orbitTime = now;
-            return orbitTurn;
-        }
-        final long dt = Math.max(0, Math.min(now - orbitTime, 100));
-        orbitTime = now;
-        if (!spinDragging && dt > 0) {
-            if (spinVelocity != 0) {
-                // v·e^(−t/τ) over the frame
-                final float fade = (float) Math.exp(-dt / SPIN_FADE);
-                orbitTurn += spinVelocity * SPIN_FADE * (1f - fade);
-                spinVelocity *= fade;
-                if (Math.abs(spinVelocity) < ORBIT_SPEED * 0.005f) {
-                    spinVelocity = 0;
-                }
-            }
-            if (moving) {
-                orbitTurn += ORBIT_SPEED * dt;
-            }
-        }
-        orbitTurn %= 2 * Math.PI;
-
-        if (spinDragging && dt > 0 && now - spinLastTime > 40) {
-            // a finger holding them still: no moves come
-            dragSpeed *= (float) Math.exp(-dt / 80f);
-        }
-        final float speed = spinDragging ? dragSpeed : (moving ? ORBIT_SPEED : 0f) + spinVelocity;
-        final float ratio = Math.abs(speed) / ORBIT_SPEED;
-        final float targetRoll = 1f / (1f + ROLL_BY_SPEED * Math.max(0f, ratio - 1f));
-        if (dt > 0) {
-            rollFactor += (targetRoll - rollFactor) * (1f - (float) Math.exp(-dt / ROLL_EASE));
-        }
-        if (Math.abs(rollFactor - targetRoll) > 0.001f) {
-            // the tilts still settling
-            postInvalidateOnAnimation();
-        } else {
-            rollFactor = targetRoll;
-        }
-        return orbitTurn;
-    }
-
-    /** Whether a horizontal swipe from (x, y) of this view turns the orbits. */
-    public boolean isInSpinArea(float x, float y) {
-        if (!bubbles || !active || !bubblesVisible || getVisibility() != VISIBLE || getAlpha() < 1f || expandProgress > 0f || collapseProgress < 1f || y > expandY) {
-            return false;
-        }
-        return Math.abs(x - spinAreaCX) <= spinAreaHalfW && Math.abs(y - spinAreaCY) <= spinAreaHalfH;
-    }
-
-    public boolean isSpinning() {
-        return spinDragging;
-    }
-
-    /**
-     * A touch of the screen, (x, y) in this view's coordinates, before its views get it: true from the moment a horizontal
-     * swipe in the orbits' area turns them (the touch is this view's then, the others are to be cancelled). The bubbles go
-     * with the finger and keep its speed when it lets go, coming back to the usual one slowly.
-     */
-    public boolean onSpinTouchEvent(MotionEvent e, float x, float y) {
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                spinDragging = false;
-                spinTracking = isInSpinArea(x, y);
-                if (spinTracking) {
-                    spinDownX = x;
-                    spinDownY = y;
-                    if (spinTracker == null) {
-                        spinTracker = VelocityTracker.obtain();
-                    } else {
-                        spinTracker.clear();
-                    }
-                    spinTracker.addMovement(e);
-                    // no swipe of the screens above starts here: a horizontal one is the orbits'
-                    if (getParent() != null) {
-                        getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                }
-                return false;
-            case MotionEvent.ACTION_MOVE:
-                if (!spinTracking) {
-                    return false;
-                }
-                if (spinTracker != null) {
-                    spinTracker.addMovement(e);
-                }
-                if (!spinDragging) {
-                    final float dx = x - spinDownX, dy = y - spinDownY;
-                    final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                    if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f) {
-                        spinDragging = true;
-                        dragSpeed = (LiteMode.isEnabled(LiteMode.FLAG_PARTICLES) ? ORBIT_SPEED : 0f) + spinVelocity;
-                        spinVelocity = 0;
-                        spinLastX = x;
-                        spinLastTime = e.getEventTime();
-                        invalidate();
-                        return true;
-                    } else if (Math.abs(dy) > slop) {
-                        spinTracking = false;
-                    }
-                    return false;
-                }
-                // the front of the orbits goes left as the turn grows
-                final float delta = -(x - spinLastX) / spinRadius;
-                orbitTurn += delta;
-                final long eventDt = e.getEventTime() - spinLastTime;
-                if (eventDt > 0) {
-                    dragSpeed = lerp(dragSpeed, delta / eventDt, Math.min(1f, eventDt / 60f));
-                }
-                spinLastX = x;
-                spinLastTime = e.getEventTime();
-                invalidate();
-                return true;
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                final boolean dragging = spinDragging;
-                if (dragging) {
-                    float speed = 0;
-                    if (spinTracker != null && e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        spinTracker.addMovement(e);
-                        spinTracker.computeCurrentVelocity(1);
-                        speed = -spinTracker.getXVelocity() / spinRadius;
-                    }
-                    final float usual = LiteMode.isEnabled(LiteMode.FLAG_PARTICLES) ? ORBIT_SPEED : 0f;
-                    spinVelocity = Utilities.clamp(speed, SPIN_MAX, -SPIN_MAX) - usual;
-                    orbitTime = AnimationUtils.currentAnimationTimeMillis();
-                    invalidate();
-                }
-                spinDragging = false;
-                spinTracking = false;
-                if (spinTracker != null) {
-                    spinTracker.recycle();
-                    spinTracker = null;
-                }
-                return dragging;
-        }
-        return spinDragging;
     }
 
     private Gift pressedGift;
@@ -1448,6 +1140,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
     }
 
     public void onGiftClick(Gift gift) {
+        // Aiqiyi: 本地虚拟礼物没有真实 NFT，直接跳 t.me/nft/<slug> 会打开别人的官方礼物页
+        // （如图中 Amirhosein 的 Resistance Dog #4,692）。这里先按 collectibleId 反查本地数据，
+        // 命中就走本地详情卡 StarGiftSheet，未命中才是真正的官方礼物，才跳浏览器。
         if (aiqiyiOpenLocalGift(gift)) {
             return;
         }
@@ -1501,4 +1196,5 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             return false;
         }
     }
+
 }
