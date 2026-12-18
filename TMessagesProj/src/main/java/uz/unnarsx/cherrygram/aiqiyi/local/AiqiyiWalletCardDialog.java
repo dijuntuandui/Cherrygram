@@ -47,12 +47,12 @@ public class AiqiyiWalletCardDialog extends Dialog {
     private final TLRPC.User user;
     private final ProfileMusicView anchor;
     private final RectF source = new RectF();
-    private final FrameLayout root;
-    private final View dimView;
-    private final AiqiyiLocalWalletCardView card;
-    private final TextView notice;
-    private final TextView how;
-    private final ImageView close;
+    private FrameLayout root;
+    private View dimView;
+    private AiqiyiLocalWalletCardView card;
+    private TextView notice;
+    private TextView how;
+    private ImageView close;
     private final GradientClip clip = new GradientClip();
     private final RectF clipRect = new RectF();
     private final RectF cardLayerBounds = new RectF();
