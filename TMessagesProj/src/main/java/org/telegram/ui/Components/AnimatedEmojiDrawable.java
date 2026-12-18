@@ -133,6 +133,12 @@ public class AnimatedEmojiDrawable extends Drawable {
         AnimatedEmojiDrawable drawable = cache.get(document.id);
         if (drawable == null) {
             cache.put(document.id, drawable = new AnimatedEmojiDrawable(cacheType, account, document));
+        } else if (drawable.document == null) {
+            // 爱琦艺：本地伪造 pattern 的 id 不在服务端 emoji 缓存里。
+            // 先被按 id 创建（set(id) / setBackgroundEmojiId）会留下一个空壳，
+            // 后续拿到真实 Document 时必须补上并初始化，否则底纹永远空白。
+            drawable.document = document;
+            drawable.initDocument(true);
         }
         return drawable;
     }
@@ -1391,7 +1397,9 @@ public class AnimatedEmojiDrawable extends Drawable {
         }
 
         public void set(TLRPC.Document document, int cacheType, boolean animated) {
-            if (drawables[0] instanceof AnimatedEmojiDrawable && document != null && ((AnimatedEmojiDrawable) drawables[0]).getDocumentId() == document.id) {
+            if (drawables[0] instanceof AnimatedEmojiDrawable && document != null
+                    && ((AnimatedEmojiDrawable) drawables[0]).getDocumentId() == document.id
+                    && ((AnimatedEmojiDrawable) drawables[0]).getDocument() != null) {
                 return;
             }
             if (animated) {

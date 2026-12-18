@@ -1757,6 +1757,35 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             return false;
         }
 
+        /** 爱琦艺：本地礼物卡片底纹兜底。缓存里的 SavedStarGift 若是补图案之前生成的，
+         *  这里直接按本地记录重新解一次 pattern 文档，避免列表卡片只剩纯色底。 */
+        private static TL_stars.starGiftAttributePattern aiqiyiResolveLocalPattern(TL_stars.SavedStarGift saved) {
+            try {
+                if (saved == null || saved.gift == null || !(saved.gift instanceof TL_stars.TL_starGiftUnique)) return null;
+                final TL_stars.TL_starGiftUnique ug = (TL_stars.TL_starGiftUnique) saved.gift;
+                if (ug.id >= 0) return null;
+                long ownerId = 0;
+                try {
+                    ownerId = DialogObject.getPeerDialogId(ug.owner_id);
+                } catch (Throwable ignore) {}
+                if (ownerId == 0) {
+                    ownerId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+                }
+                final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d =
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(ownerId, ug.id);
+                if (d == null) return null;
+                final TLRPC.Document doc =
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.resolvePatternDocument(d);
+                if (doc == null || doc.id == 0) return null;
+                final TL_stars.starGiftAttributePattern pat = new TL_stars.starGiftAttributePattern();
+                pat.name = d.getPatternName() != null ? d.getPatternName() : d.getTitle();
+                pat.document = doc;
+                return pat;
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+
         public long getGiftId() {
             if (gift != null) {
                 return gift.id;
@@ -1775,7 +1804,11 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             setSticker(userGift.gift.getDocument(), userGift);
             final TL_stars.starGiftAttributeBackdrop backdrop = findAttribute(userGift.gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
             cardBackground.setBackdrop(backdrop);
-            cardBackground.setPattern(findAttribute(userGift.gift.attributes, TL_stars.starGiftAttributePattern.class));
+            TL_stars.starGiftAttributePattern aiqiyiPat = findAttribute(userGift.gift.attributes, TL_stars.starGiftAttributePattern.class);
+            if (aiqiyiPat == null) {
+                aiqiyiPat = aiqiyiResolveLocalPattern(userGift);
+            }
+            cardBackground.setPattern(aiqiyiPat);
             cardBackground.setStrokeColors(null);
             titleView.setVisibility(View.GONE);
             subtitleView.setVisibility(View.GONE);

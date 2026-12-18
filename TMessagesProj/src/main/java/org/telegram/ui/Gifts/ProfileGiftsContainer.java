@@ -652,7 +652,15 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     sb.append("n,");
                     continue;
                 }
-                sb.append(d.getCollectibleId()).append(':').append(d.getDocumentId()).append(':').append(d.getCollectionId()).append(',');
+                final String patData = d.getPatternDocumentData();
+                final String stickerData = d.getStickerDocumentData();
+                sb.append(d.getCollectibleId()).append(':')
+                        .append(d.getDocumentId()).append(':')
+                        .append(d.getCollectionId()).append(':')
+                        .append(d.getPatternDocumentId()).append(':')
+                        .append(patData == null ? 0 : patData.hashCode()).append(':')
+                        .append(d.getModelName() == null ? "" : d.getModelName()).append(':')
+                        .append(stickerData == null ? 0 : stickerData.hashCode()).append(',');
             }
             return sb.toString();
         }
