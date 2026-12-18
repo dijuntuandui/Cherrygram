@@ -3495,15 +3495,22 @@ public void toggleWear() {
     private static final java.util.HashSet<Long> aiqiyiRarityLoading = new java.util.HashSet<>();
     private static final java.util.HashSet<String> aiqiyiRarityFailed = new java.util.HashSet<>();
 
-    private static void aiqiyiStoreRarityPool(String key, ArrayList<TL_stars.StarGiftAttribute> attrs) {
-        final java.util.HashMap<String, Integer> map = new java.util.HashMap<>();
+    private static int aiqiyiStoreRarityPool(String key, ArrayList<TL_stars.StarGiftAttribute> attrs) {
+        if (attrs == null || attrs.isEmpty()) return 0;
+        java.util.HashMap<String, Integer> map = aiqiyiRarityPools.get(key);
+        if (map == null) map = new java.util.HashMap<>();
+        int usable = 0;
         for (int i = 0; i < attrs.size(); i++) {
             final TL_stars.StarGiftAttribute a = attrs.get(i);
             if (a == null || a.name == null) continue;
             final int p = a.getRarityPermille();
-            if (p > 0) map.put(a.name, p);
+            if (p > 0) {
+                map.put(a.name, p);
+                usable++;
+            }
         }
-        aiqiyiRarityPools.put(key, map);
+        if (!map.isEmpty()) aiqiyiRarityPools.put(key, map);
+        return usable;
     }
 
     // ===== [Aiqiyi][RARITY2] 无系列上下文时的全局按名反查 =====
@@ -3594,13 +3601,12 @@ public void toggleWear() {
             return gift.id;
         }
         final TL_stars.TL_starGiftUnique uniq = (TL_stars.TL_starGiftUnique) gift;
-        android.util.Log.d("AQY", "[AiqiyiSeriesFields] id=" + uniq.id
-                + " gift_id=" + uniq.gift_id
-                + " num=" + uniq.num
-                + " slug=" + uniq.slug
-                + " title=" + uniq.title);
-        // 实测 uniq.gift_id 存的是「实例 id」，不是系列 id，不能直接用。
-        // 唯一可靠通道：用 title 去商店系列列表反查。
+        // 官方这里就是按 gift_id 查系列池：craft / resale / valueStats / getStarGift 全部走 gift_id。
+        // 本地虚拟礼物同样把 catalogGiftId 写进 gift_id。之前误判成实例 id 后改按标题反查，
+        // 礼品目录未加载或该礼物已下架时直接查空，三行稀有度就永远停在 <0.1%。
+        if (uniq.gift_id != 0L) {
+            return uniq.gift_id;
+        }
         final String title = uniq.title;
         if (title != null && !title.isEmpty()) {
             try {
@@ -3609,12 +3615,9 @@ public void toggleWear() {
                     for (int i = 0; i < sc.gifts.size(); i++) {
                         final TL_stars.StarGift g = sc.gifts.get(i);
                         if (g != null && title.equals(g.title)) {
-                            android.util.Log.d("AQY", "[AiqiyiSeriesMatch] title=" + title + " -> id=" + g.id);
                             return g.id;
                         }
                     }
-                    android.util.Log.d("AQY", "[AiqiyiSeriesMatch] title=" + title
-                            + " 未命中 gifts.size=" + sc.gifts.size());
                 }
             } catch (Throwable ignore) {}
         }
@@ -3641,21 +3644,16 @@ public void toggleWear() {
         ConnectionsManager.getInstance(0).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
             final ArrayList<TL_stars.StarGiftAttribute> attrs =
                     res instanceof TL_stars.starGiftUpgradePreview ? ((TL_stars.starGiftUpgradePreview) res).sample_attributes : null;
-            if (attrs != null && !attrs.isEmpty()) {
-                aiqiyiStoreRarityPool(key, attrs);
-                aiqiyiRarityLoading.remove(seriesId);
-                aiqiyiNotifyPoolReady();
-                return;
-            }
+            final int previewUsable = aiqiyiStoreRarityPool(key, attrs);
+            // preview 的 sample_attributes 可能全是 permille=0，不能因为非空就提前 return；
+            // 继续查真正的升级属性池，两边都按名字合并取有效 permille。
             final TL_stars.getStarGiftUpgradeAttributes req2 = new TL_stars.getStarGiftUpgradeAttributes();
             req2.gift_id = seriesId;
             ConnectionsManager.getInstance(0).sendRequest(req2, (res2, err2) -> AndroidUtilities.runOnUIThread(() -> {
-                ArrayList<TL_stars.StarGiftAttribute> a2 = null;
-                if (res2 instanceof TL_stars.starGiftUpgradeAttributes) {
-                    a2 = ((TL_stars.starGiftUpgradeAttributes) res2).attributes;
-                }
-                if (a2 != null && !a2.isEmpty()) {
-                    aiqiyiStoreRarityPool(key, a2);
+                final ArrayList<TL_stars.StarGiftAttribute> a2 =
+                        res2 instanceof TL_stars.starGiftUpgradeAttributes ? ((TL_stars.starGiftUpgradeAttributes) res2).attributes : null;
+                final int attrUsable = aiqiyiStoreRarityPool(key, a2);
+                if (previewUsable + attrUsable > 0) {
                     aiqiyiNotifyPoolReady();
                 } else {
                     aiqiyiRarityFailed.add(key);
