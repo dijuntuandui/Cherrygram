@@ -42,7 +42,6 @@ import org.telegram.ui.Wallet.AiqiyiLocalWalletCardView;
 
 public class AiqiyiWalletCardDialog extends Dialog {
 
-    private final Context context;
     private final int account;
     private final TLRPC.User user;
     private final ProfileMusicView anchor;
@@ -68,7 +67,6 @@ public class AiqiyiWalletCardDialog extends Dialog {
 
     public AiqiyiWalletCardDialog(Context context, int account, TLRPC.User user, ProfileMusicView anchor) {
         super(context, R.style.TransparentDialog);
-        this.context = context;
         this.account = account;
         this.user = user;
         this.anchor = anchor;
