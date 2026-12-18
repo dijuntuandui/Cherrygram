@@ -3601,12 +3601,11 @@ public void toggleWear() {
             return gift.id;
         }
         final TL_stars.TL_starGiftUnique uniq = (TL_stars.TL_starGiftUnique) gift;
-        // 官方这里就是按 gift_id 查系列池：craft / resale / valueStats / getStarGift 全部走 gift_id。
-        // 本地虚拟礼物同样把 catalogGiftId 写进 gift_id。之前误判成实例 id 后改按标题反查，
-        // 礼品目录未加载或该礼物已下架时直接查空，三行稀有度就永远停在 <0.1%。
-        if (uniq.gift_id != 0L) {
+        // 本地虚拟礼物的 id 为负数，gift_id 是 LocalGiftConverter 写入的 catalogGiftId，可直接当系列 id。
+        if (uniq.id < 0 && uniq.gift_id != 0L) {
             return uniq.gift_id;
         }
+        // 服务端下发的 unique（id 正数）此版本 gift_id 也是实例 id，先按 title 反查商店系列。
         final String title = uniq.title;
         if (title != null && !title.isEmpty()) {
             try {
@@ -3621,7 +3620,8 @@ public void toggleWear() {
                 }
             } catch (Throwable ignore) {}
         }
-        return 0L;
+        // 目录未加载时最后兜底试一次 gift_id（对本地/部分服务端数据可能有效）。
+        return uniq.gift_id != 0L ? uniq.gift_id : 0L;
     }
 
     /** 依据当前礼物预加载其系列属性池，并设为当前上下文 */

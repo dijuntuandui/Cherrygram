@@ -418,8 +418,14 @@ object LocalGiftConverter {
             //
             // 正确做法：按原 documentId 去拉文件，拉不到就让它空着（渲染层还有
             // findDocumentByCachedFile / 精确借图 两道路径），不碰记录本身。
-            val sticker = findDocument(data.documentId)
+            clearCachedFileMiss()
+            val catalog = if (data.catalogGiftId != 0L) findCatalogGift(data.catalogGiftId) else null
+            // 爱琦艺：preload 也要能看到 base64 持久化文档；只查 findDocument 时，
+            // 买完那一刻文档还在内存缓存外，preload 直接落空，详情页就没图。
+            val sticker = resolveStickerDocument(data, catalog)
+                ?: findDocument(data.documentId)
                 ?: (if (data.documentId != 0L) findDocumentByCachedFile(data.documentId) else null)
+                ?: getPersistedStickerDocument(data)
             if (sticker != null) {
                 val f = loader.getPathToAttach(sticker, true)
                 if (f == null || !f.exists() || f.length() <= 0) {
@@ -614,7 +620,19 @@ object LocalGiftConverter {
         return try {
             val bytes = android.util.Base64.decode(raw, android.util.Base64.DEFAULT)
             val stream = org.telegram.tgnet.SerializedData(bytes)
-            TLRPC.Document.TLdeserialize(stream, stream.readInt32(false), false)
+            val d = TLRPC.Document.TLdeserialize(stream, stream.readInt32(false), false)
+            // 序列化不会带上 localPath。磁盘里还有这只 sticker 时直接把路径挂回去，
+            // 让 BackupImageView 走本地文件直读，别去请求一个本地伪文档的 DC。
+            if (d != null && d.id != 0L) {
+                try {
+                    val cached = findDocumentByCachedFile(d.id)
+                    if (cached != null) {
+                        if (!cached.localPath.isNullOrEmpty()) d.localPath = cached.localPath
+                        if (d.dc_id == 0) d.dc_id = cached.dc_id
+                    }
+                } catch (_: Throwable) {}
+            }
+            d
         } catch (e: Throwable) {
             FileLog.e("LocalGiftConverter getPersistedStickerDocument failed", e)
             null
@@ -785,18 +803,42 @@ object LocalGiftConverter {
      */
     @JvmStatic
     fun resolveStickerDocument(data: LocalGiftData, catalog: TL_stars.StarGift?): TLRPC.Document? {
-        var doc = findDocument(data.documentId)
-        if (doc == null && data.documentId != 0L) doc = findDocumentByCachedFile(data.documentId)
-        if (doc != null) return doc
-        // Aiqiyi C17: 缓存和磁盘都空了，用购买时钉进来的 base64 还原 —— 这才是最稳的一层
+        // 1. 磁盘文件优先：findDocumentByCachedFile 造出的 Document 带 localPath，
+        //    能绕开内存里那份「文档对象还在、文件却不在缓存」的假命中。
+        if (data.documentId != 0L) {
+            val diskDoc = findDocumentByCachedFile(data.documentId)
+            if (diskDoc != null) return diskDoc
+        }
+        var fallback: TLRPC.Document? = null
+        val memDoc = findDocument(data.documentId)
+        if (memDoc != null) {
+            fallback = memDoc
+            val f = findLocalCachedFile(memDoc)
+            if (f != null) {
+                memDoc.localPath = f.absolutePath
+                return memDoc
+            }
+        }
+        // 2. C17 base64 还原：文档对象至少还在，文件若已落盘会在这里挂上 localPath。
         val persisted = getPersistedStickerDocument(data)
-        if (persisted != null) return persisted
+        if (persisted != null) {
+            if (fallback == null) fallback = persisted
+            if (!persisted.localPath.isNullOrEmpty()) return persisted
+        }
+        // 3. 精确借图
         val byModel = borrowDocumentBySlug(data.slug, data.modelName)
-        if (byModel != null) return byModel
+        if (byModel != null) {
+            val f = findLocalCachedFile(byModel)
+            if (f != null) byModel.localPath = f.absolutePath
+            return byModel
+        }
         if (!data.modelName.isNullOrEmpty()) {
             FileLog.e("Aiqiyi resolveStickerDocument: model=" + data.modelName + " 精确匹配失败，不使用目录基础款")
-            return null
+            // 不画基础款，但正确这一只的 Document 对象要留着：
+            // ImageReceiver 还能按原 doc 去下载/出缩略图，直接返回 null 就是整块空白。
+            return fallback
         }
+        if (fallback != null) return fallback
         return if (catalog != null) runCatching { catalog.getDocument() }.getOrNull() else null
     }
 
