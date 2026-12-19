@@ -4262,10 +4262,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             musicView.setOnWalletClickListener(v -> {
                 final TLRPC.User walletUser = userId != 0 ? getMessagesController().getUser(userId) : null;
-                if (walletUser != null && getParentActivity() != null
-                        && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
+                if (walletUser == null || getParentActivity() == null) return;
+                if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
                     showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
                             getParentActivity(), currentAccount, walletUser, musicView));
+                } else if (userInfo != null && userInfo.wallet_card != null) {
+                    showDialog(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardDialog(
+                            getParentActivity(), currentAccount, walletUser, musicView, userInfo.wallet_card));
                 }
             });
             musicView.setOnClickListener(v -> {
@@ -11375,10 +11378,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
                 hasMusic = true;
             }
-            hasBalancePill = user != null && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, user);
+            hasBalancePill = aiqiyiHasWalletBalancePill();
             if (musicView != null) {
                 musicView.setMusicPillVisible(hasMusic);
-                musicView.setWalletBalance(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText(), hasBalancePill);
+                musicView.setWalletBalance(aiqiyiWalletBalanceText(), hasBalancePill);
             }
 
             if (emptyRow < 0 && emptyRow2 < 0) {
@@ -11873,7 +11876,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 musicView.setMusicDocument(userInfo.saved_music);
             }
             musicView.setMusicPillVisible(hasMusic);
-            musicView.setWalletBalance(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText(), hasBalancePill);
+            musicView.setWalletBalance(aiqiyiWalletBalanceText(), hasBalancePill);
             musicView.setVisibility((hasMusic || hasBalancePill) ? View.VISIBLE : View.GONE);
         }
     }
@@ -11884,6 +11887,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             scamDrawable.setColor(getThemedColor(Theme.key_avatar_subtitleInProfileBlue));
         }
         return scamDrawable;
+    }
+
+    private boolean aiqiyiHasWalletBalancePill() {
+        if (userId == 0) return false;
+        final TLRPC.User walletUser = getMessagesController().getUser(userId);
+        if (walletUser == null) return false;
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) return true;
+        return userInfo != null && userInfo.wallet_card != null;
+    }
+
+    private String aiqiyiWalletBalanceText() {
+        if (userId == 0) return "";
+        final TLRPC.User walletUser = getMessagesController().getUser(userId);
+        if (walletUser != null && uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
+            return uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getBalanceText();
+        }
+        if (userInfo != null && userInfo.wallet_card != null) {
+            return uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.getRealBalanceText(userInfo.wallet_card);
+        }
+        return "";
     }
 
     private void showLocalWalletCardAddressInput() {

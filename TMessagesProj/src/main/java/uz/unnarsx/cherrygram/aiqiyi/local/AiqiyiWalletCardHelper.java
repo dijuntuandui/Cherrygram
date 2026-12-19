@@ -14,6 +14,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_wallet;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
@@ -84,9 +85,13 @@ public final class AiqiyiWalletCardHelper {
     }
 
     public static String getUsdText(int account) {
+        return formatUsd(account, getDisplayBalance());
+    }
+
+    private static String formatUsd(int account, BigDecimal tonBalance) {
         try {
             double rate = MessagesController.getInstance(account).config.tonUsdRate.get();
-            long cents = getDisplayBalance()
+            long cents = tonBalance
                     .multiply(BigDecimal.valueOf(rate * 100.0))
                     .setScale(0, java.math.RoundingMode.HALF_UP)
                     .longValue();
@@ -94,6 +99,27 @@ public final class AiqiyiWalletCardHelper {
         } catch (Throwable ignore) {
             return "";
         }
+    }
+
+    /** 真实钱包卡余额：wallet.card.balance 单位为 nanoton。 */
+    public static String getRealBalanceText(TL_wallet.card card) {
+        if (card == null) return "0";
+        return BALANCE_FORMAT.format(BigDecimal.valueOf(card.balance, 9).stripTrailingZeros());
+    }
+
+    public static String getRealUsdText(int account, TL_wallet.card card) {
+        if (card == null) return "";
+        return formatUsd(account, BigDecimal.valueOf(card.balance, 9));
+    }
+
+    public static CharSequence getRealOwnershipText(TLRPC.User user, TL_wallet.card card) {
+        String name = getDisplayName(user);
+        if (TextUtils.isEmpty(name)) {
+            name = LocaleController.getString(R.string.AQY_LocalWalletCard_DefaultName);
+        }
+        return String.format(Locale.getDefault(),
+                LocaleController.getString(R.string.AQY_LocalWalletCard_NoteFormat),
+                name, getRealBalanceText(card));
     }
 
     public static String getAddress() {
