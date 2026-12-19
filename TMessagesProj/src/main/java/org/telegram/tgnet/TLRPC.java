@@ -46,7 +46,6 @@ import org.telegram.tgnet.tl.TL_payments;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_stats;
 import org.telegram.tgnet.tl.TL_stories;
-import org.telegram.tgnet.tl.TL_wallet;
 import org.telegram.ui.Components.poll.PollAttachedMediaPack;
 import org.telegram.ui.Stories.MessageMediaStoryFull;
 import org.telegram.ui.Stories.MessageMediaStoryFull_old;
@@ -73,7 +72,7 @@ public class TLRPC {
     public static final int MESSAGE_FLAG_HAS_BOT_ID         = 0x00000800;
     public static final int MESSAGE_FLAG_EDITED             = 0x00008000;
 
-    public static final int LAYER = 232;
+    public static final int LAYER = 229;
 
     public static abstract class EmailVerifyPurpose extends TLObject {
 
@@ -44302,7 +44301,6 @@ public class TLRPC {
         public TLRPC.Document saved_music;
         public TL_textWithEntities note;
         public long bot_manager_id;
-        public TL_wallet.card wallet_card;
 
         private static UserFull fromConstructor(int constructor) {
             switch (constructor) {
@@ -44374,7 +44372,7 @@ public class TLRPC {
     }
 
     public static class TL_userFull extends UserFull {
-        public static final int constructor = 0x5b550ec6;
+        public static final int constructor = 0x06cbe645;
 
         public void readParams(InputSerializedData stream, boolean exception) {
             flags = stream.readInt32(exception);
@@ -44501,9 +44499,6 @@ public class TLRPC {
             if (hasFlag(flags2, FLAG_25)) {
                 bot_manager_id = stream.readInt64(exception);
             }
-            if (hasFlag(flags2, FLAG_19)) {
-                wallet_card = TL_wallet.card.TLdeserialize(stream, stream.readInt32(exception), exception);
-            }
         }
 
         public void serializeToStream(OutputSerializedData stream) {
@@ -44533,7 +44528,6 @@ public class TLRPC {
             flags2 = setFlag(flags2, FLAG_23, noforwards_my_enabled);
             flags2 = setFlag(flags2, FLAG_24, noforwards_peer_enabled);
             flags2 = setFlag(flags2, FLAG_26, unofficial_security_risk);
-            flags2 = setFlag(flags2, FLAG_19, wallet_card != null);
             stream.writeInt32(flags2);
             stream.writeInt64(id);
             if (hasFlag(flags, FLAG_1)) {
@@ -44636,9 +44630,6 @@ public class TLRPC {
             }
             if (hasFlag(flags2, FLAG_25)) {
                 stream.writeInt64(bot_manager_id);
-            }
-            if (hasFlag(flags2, FLAG_19)) {
-                wallet_card.serializeToStream(stream);
             }
         }
     }

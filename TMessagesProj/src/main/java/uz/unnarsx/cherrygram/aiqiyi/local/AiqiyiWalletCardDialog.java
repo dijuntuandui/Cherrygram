@@ -35,7 +35,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_wallet;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ProfileMusicView;
 import org.telegram.ui.GradientClip;
@@ -46,7 +45,6 @@ public class AiqiyiWalletCardDialog extends Dialog {
     private final int account;
     private final TLRPC.User user;
     private final ProfileMusicView anchor;
-    private final TL_wallet.card realCard;
     private final RectF source = new RectF();
     private FrameLayout root;
     private View dimView;
@@ -68,15 +66,10 @@ public class AiqiyiWalletCardDialog extends Dialog {
     private Runnable afterDismiss;
 
     public AiqiyiWalletCardDialog(Context context, int account, TLRPC.User user, ProfileMusicView anchor) {
-        this(context, account, user, anchor, null);
-    }
-
-    public AiqiyiWalletCardDialog(Context context, int account, TLRPC.User user, ProfileMusicView anchor, TL_wallet.card realCard) {
         super(context, R.style.TransparentDialog);
         this.account = account;
         this.user = user;
         this.anchor = anchor;
-        this.realCard = realCard;
         if (anchor != null) {
             anchor.getWalletButtonBoundsOnScreen(source);
         }
@@ -90,8 +83,7 @@ public class AiqiyiWalletCardDialog extends Dialog {
 
     private void build() {
         final float density = getContext().getResources().getDisplayMetrics().density;
-        final boolean isReal = realCard != null;
-        final String address = isReal ? realCard.address : AiqiyiWalletCardHelper.getAddress();
+        final String address = AiqiyiWalletCardHelper.getAddress();
 
         root = new FrameLayout(getContext()) {
             @Override
@@ -181,9 +173,7 @@ public class AiqiyiWalletCardDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         notice = new TextView(getContext());
-        notice.setText(isReal
-                ? AiqiyiWalletCardHelper.getRealOwnershipText(user, realCard)
-                : AiqiyiWalletCardHelper.getOwnershipText(user));
+        notice.setText(AiqiyiWalletCardHelper.getOwnershipText(user));
         notice.setTextColor(0xE6FFFFFF);
         notice.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         notice.setTypeface(Typeface.DEFAULT_BOLD);
@@ -195,16 +185,15 @@ public class AiqiyiWalletCardDialog extends Dialog {
         card = new AiqiyiLocalWalletCardView(
                 getContext(),
                 AiqiyiWalletCardHelper.getDisplayName(user),
-                isReal ? AiqiyiWalletCardHelper.getRealBalanceText(realCard) : AiqiyiWalletCardHelper.getBalanceText(),
+                AiqiyiWalletCardHelper.getBalanceText(),
                 "TON",
-                "≈ " + (isReal ? AiqiyiWalletCardHelper.getRealUsdText(account, realCard)
-                        : AiqiyiWalletCardHelper.getUsdText(account)),
+                "≈ " + AiqiyiWalletCardHelper.getUsdText(account),
                 address
         );
         card.setCameraDistance(dp(8000));
         card.setAlpha(0);
         card.setOnCardClickListener(v -> {
-            if (dismissing || address == null || address.isEmpty()) return;
+            if (dismissing) return;
             AiqiyiWalletQrSheet.show(getContext(), address);
         });
         root.addView(card);
