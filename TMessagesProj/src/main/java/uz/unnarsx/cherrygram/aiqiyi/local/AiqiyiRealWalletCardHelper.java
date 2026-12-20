@@ -6,6 +6,9 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -36,7 +39,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** Fetches the public profile wallet card with isolated requests only. */
 public final class AiqiyiRealWalletCardHelper {
     private static final HashMap<Long, TL_wallet.card> cache = new HashMap<>();
-    private static final HashSet<Long> attempted = new HashSet<>();
+    private static final HashSet<Long> requesting = new HashSet<>();
+    private static final HashMap<Long, Long> lastStart = new HashMap<>();
     private static final Object logLock = new Object();
     private static final StringBuilder logBuffer = new StringBuilder();
     private static final ExecutorService probeWriter = Executors.newSingleThreadExecutor();
@@ -51,9 +55,15 @@ public final class AiqiyiRealWalletCardHelper {
         }
     }
 
-    public static boolean hasAttempted(long userId) {
+    public static boolean isRequesting(long userId) {
         synchronized (stateLock) {
-            return attempted.contains(userId);
+            return requesting.contains(userId);
+        }
+    }
+
+    public static void clearCache(long userId) {
+        synchronized (stateLock) {
+            cache.remove(userId);
         }
     }
 
@@ -101,11 +111,26 @@ public final class AiqiyiRealWalletCardHelper {
     public static void request(int account, TLRPC.User user, Runnable onDone) {
         if (user == null) return;
         final long uid = user.id;
+        final long token = SystemClock.uptimeMillis();
         synchronized (stateLock) {
-            if (cache.containsKey(uid) || attempted.contains(uid)) return;
-            attempted.add(uid);
+            if (requesting.contains(uid)) return;
+            Long last = lastStart.get(uid);
+            if (last != null && token - last < 1000) return;
+            requesting.add(uid);
+            lastStart.put(uid, token);
         }
-        probe("start uid=" + uid);
+        probe("start uid=" + uid + " cached=" + (getCached(uid) != null));
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            boolean timeout = false;
+            synchronized (stateLock) {
+                Long cur = lastStart.get(uid);
+                if (requesting.contains(uid) && cur != null && cur == token) {
+                    requesting.remove(uid);
+                    timeout = true;
+                }
+            }
+            if (timeout) probe("timeout uid=" + uid);
+        }, 15000);
         requestAddresses(account, user, uid, onDone);
     }
 
@@ -200,12 +225,11 @@ public final class AiqiyiRealWalletCardHelper {
     }
 
     private static void finish(long uid, TL_wallet.card card, Runnable onDone) {
+        synchronized (stateLock) {
+            requesting.remove(uid);
+            if (card != null) cache.put(uid, card);
+        }
         AndroidUtilities.runOnUIThread(() -> {
-            if (card != null) {
-                synchronized (stateLock) {
-                    cache.put(uid, card);
-                }
-            }
             if (onDone != null) onDone.run();
         });
     }

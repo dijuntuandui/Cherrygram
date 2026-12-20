@@ -11893,6 +11893,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return scamDrawable;
     }
 
+    private boolean aiqiyiWalletRequested;
+    private long aiqiyiWalletRequestedUid;
+
     private org.telegram.tgnet.tl.TL_wallet.card aiqiyiRealWalletCard() {
         if (userId == 0) return null;
         if (userInfo != null && userInfo.wallet_card != null) return userInfo.wallet_card;
@@ -11922,20 +11925,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void aiqiyiRequestRealWalletCardIfNeeded() {
         if (userId == 0) return;
+        if (aiqiyiWalletRequested && aiqiyiWalletRequestedUid == userId) return;
         final TLRPC.User walletUser = getMessagesController().getUser(userId);
-        if (walletUser == null) {
-            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: user null id=" + userId);
-            return;
-        }
+        if (walletUser == null) return;
         if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
-            if (!uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.hasAttempted(userId)) {
-                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: local self card id=" + userId);
-            }
+            aiqiyiWalletRequested = true;
+            aiqiyiWalletRequestedUid = userId;
             return;
         }
-        if (aiqiyiRealWalletCard() != null) return;
-        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.hasAttempted(userId)) return;
-        uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("trigger id=" + userId + " self=" + uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.isSelf(currentAccount, walletUser));
+        aiqiyiWalletRequested = true;
+        aiqiyiWalletRequestedUid = userId;
+        final boolean hadCache = aiqiyiRealWalletCard() != null;
+        uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("trigger id=" + userId + " cached=" + hadCache);
         uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.request(currentAccount, walletUser,
                 () -> AndroidUtilities.runOnUIThread(() -> {
                     if (getParentActivity() != null) {
