@@ -845,7 +845,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 // [Aiqiyi FIX-789] 两步验证页：fragmentView 内同时有 ScrollView 与后加的 RecyclerListView，
                 // 沉浸逻辑只给第一个可滚动子视图（ScrollView）补 paddingTop，列表仍贴顶布局，
                 // 标题/返回键会压在「更改密码/停用密码」行上；按代理信息页同口径整页豁免。
-                || f instanceof org.telegram.ui.TwoStepVerificationActivity;
+                || f instanceof org.telegram.ui.TwoStepVerificationActivity
+                // [Aiqiyi FIX-790] 建群/建频道名称页：滚动容器之外还有头像+名称卡片，
+                // 沉浸只补滚动容器 paddingTop，卡片贴顶压住标题和返回键；按同口径整页豁免。
+                || f instanceof org.telegram.ui.GroupCreateFinalActivity
+                || f instanceof org.telegram.ui.ChannelCreateActivity;
     }
     public List<BackButtonMenu.PulledDialog> pulledDialogs;
     private Rect rect = new Rect();
