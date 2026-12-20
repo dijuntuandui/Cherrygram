@@ -841,7 +841,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 || f instanceof org.telegram.ui.ChatEditActivity
                 // [Aiqiyi FIX-776] 资料页「编辑信息」→ UserInfoActivity（账号资料编辑页，同样外挂 ActionBar）
                 || f instanceof org.telegram.ui.UserInfoActivity
-                || f instanceof org.telegram.ui.ChatEditTypeActivity;
+                || f instanceof org.telegram.ui.ChatEditTypeActivity
+                // [Aiqiyi FIX-789] 两步验证页：fragmentView 内同时有 ScrollView 与后加的 RecyclerListView，
+                // 沉浸逻辑只给第一个可滚动子视图（ScrollView）补 paddingTop，列表仍贴顶布局，
+                // 标题/返回键会压在「更改密码/停用密码」行上；按代理信息页同口径整页豁免。
+                || f instanceof org.telegram.ui.TwoStepVerificationActivity;
     }
     public List<BackButtonMenu.PulledDialog> pulledDialogs;
     private Rect rect = new Rect();
