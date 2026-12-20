@@ -7356,6 +7356,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         return;
                     }
+                    // [Aiqiyi] 礼物状态落盘：input 载体不被 updateEmojiStatus 的旧分支识别，这里直接带上完整礼物信息保存
+                    uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFromGift(gift, until != null ? until : 0);
                     final TLRPC.TL_inputEmojiStatusCollectible status = new TLRPC.TL_inputEmojiStatusCollectible();
                     status.collectible_id = gift.id;
                     if (until != null) {

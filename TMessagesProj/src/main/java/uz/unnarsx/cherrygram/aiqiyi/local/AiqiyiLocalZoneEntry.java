@@ -12,17 +12,24 @@ package uz.unnarsx.cherrygram.aiqiyi.local;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.UItem;
+import org.telegram.ui.SelectAnimatedEmojiDialog;
 import org.telegram.ui.Components.UniversalAdapter;
 
 import java.util.ArrayList;
@@ -47,6 +54,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     // Aiqiyi: 本地营业信息二级页（直接复用官方企业位置/营业时间页）
     private final int localBusinessInfoRow = 338;
     private final int localBusinessHoursRow = 339;
+    // Aiqiyi: 表情符号状态（本地）入口（旧行号341已被钱包卡占用）
+    private final int localEmojiStatusRow = 343;
     private final int localGiftCountRow = 327;
     private final int clearLocalGiftsRow = 328;
     private final int localMessageOverrideRow = 329;
@@ -143,6 +152,9 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         items.add(UItem.asButton(localBusinessHoursRow, getString(R.string.AQY_LocalBusiness_Hours_Header),
                         "用官方营业时间页编辑，保存后只在本机显示")
                 .slug("aqy_local_business_hours"));
+        items.add(UItem.asButton(localEmojiStatusRow, getString(R.string.AQY_LocalEmojiStatus),
+                        getEmojiStatusText())
+                .slug("aqy_local_emoji_status"));
         items.add(UItem.asShadow(getString(R.string.AQY_LocalPremium_Note)));
 
         // ===== 本地虚拟礼物 =====
@@ -224,6 +236,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             presentFragment(new org.telegram.ui.Business.LocationActivity());
         } else if (item.id == localBusinessHoursRow) {
             presentFragment(new org.telegram.ui.Business.OpeningHoursActivity());
+        } else if (item.id == localEmojiStatusRow) {
+            showEmojiStatusPicker(account);
         } else if (item.id == localStarsBalanceRow) {
             showBalanceInput(account, true);
         } else if (item.id == localGramBalanceRow) {
@@ -264,6 +278,77 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         } else {
             super.onClick(item, view, position, x, y);
         }
+    }
+
+    private SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow selectEmojiStatusDialog;
+
+    private CharSequence getEmojiStatusText() {
+        if (!AiqiyiLocalEmojiStatus.isEnabled()) {
+            return getString(R.string.AQY_LocalZone_Disabled);
+        }
+        final long id = AiqiyiLocalEmojiStatus.localDocumentId();
+        return id != 0L ? "已设置 · 点击重选" : "未设置 · 点击选择";
+    }
+
+    /** 本地表情符号状态：选一个 emoji / 礼物表情，存本地并立即生效 */
+    private void showEmojiStatusPicker(final int account) {
+        if (selectEmojiStatusDialog != null) {
+            return;
+        }
+        final Long current = UserObject.getEmojiStatusDocumentId(UserConfig.getInstance(account).getCurrentUser());
+        final SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[] popup = new SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[1];
+        SelectAnimatedEmojiDialog picker = new SelectAnimatedEmojiDialog(this, getContext(), true, 0,
+                SelectAnimatedEmojiDialog.TYPE_EMOJI_STATUS, true, getResourceProvider(), 16) {
+            @Override
+            protected void onEmojiSelected(View emojiView, Long documentId, TLRPC.Document document, TL_stars.TL_starGiftUnique gift, Integer until) {
+                final TLRPC.EmojiStatus emojiStatus;
+                if (gift != null) {
+                    AiqiyiLocalEmojiStatus.saveFromGift(gift, until != null ? until : 0);
+                    final TLRPC.TL_inputEmojiStatusCollectible status = new TLRPC.TL_inputEmojiStatusCollectible();
+                    status.collectible_id = gift.id;
+                    if (until != null) {
+                        status.flags |= 1;
+                        status.until = until;
+                    }
+                    emojiStatus = status;
+                } else if (documentId == null) {
+                    emojiStatus = new TLRPC.TL_emojiStatusEmpty();
+                } else {
+                    final TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+                    status.document_id = documentId;
+                    if (until != null) {
+                        status.flags |= 1;
+                        status.until = until;
+                    }
+                    emojiStatus = status;
+                }
+                MessagesController.getInstance(account).updateEmojiStatus(emojiStatus);
+                if (listView != null) {
+                    listView.adapter.update(true);
+                }
+                if (popup[0] != null) {
+                    selectEmojiStatusDialog = null;
+                    popup[0].dismiss();
+                }
+            }
+            @Override
+            protected float getScrimDrawableTranslationY() {
+                return 0;
+            }
+        };
+        picker.useAccentForPlus = true;
+        picker.setSelected(current);
+        picker.setSaveState(3);
+        popup[0] = selectEmojiStatusDialog = new SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow(picker,
+                LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT) {
+            @Override
+            public void dismiss() {
+                super.dismiss();
+                selectEmojiStatusDialog = null;
+            }
+        };
+        popup[0].showAsDropDown(fragmentView, 0, -AndroidUtilities.dp(120), Gravity.TOP | Gravity.RIGHT);
+        popup[0].dimBehind();
     }
 
     private void showBalanceInput(int account, boolean stars) {

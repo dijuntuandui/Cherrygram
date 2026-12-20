@@ -2703,6 +2703,10 @@ public class MessagesController extends BaseController implements NotificationCe
         } else if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
             uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
             aiqiyiLocalEmojiStatus = true;
+        } else if (myself && new_emoji_status instanceof TLRPC.TL_inputEmojiStatusCollectible) {
+            // [Aiqiyi] 礼物状态走的是 input 载体，旧版只认 output 类型导致选了礼物不落盘
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFromInput((TLRPC.TL_inputEmojiStatusCollectible) new_emoji_status);
+            aiqiyiLocalEmojiStatus = true;
         } else if (myself && new_emoji_status instanceof TLRPC.TL_emojiStatusEmpty) {
             uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.saveFrom(new_emoji_status);
             aiqiyiLocalEmojiStatus = true;
