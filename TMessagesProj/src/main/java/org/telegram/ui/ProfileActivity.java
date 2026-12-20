@@ -11928,13 +11928,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
-            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: local self card id=" + userId);
+            if (!uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.hasAttempted(userId)) {
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: local self card id=" + userId);
+            }
             return;
         }
-        if (aiqiyiRealWalletCard() != null) {
-            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: cached id=" + userId);
-            return;
-        }
+        if (aiqiyiRealWalletCard() != null) return;
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.hasAttempted(userId)) return;
         uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("trigger id=" + userId + " self=" + uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.isSelf(currentAccount, walletUser));
         uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.request(currentAccount, walletUser,
                 () -> AndroidUtilities.runOnUIThread(() -> {

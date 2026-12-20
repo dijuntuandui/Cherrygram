@@ -29,6 +29,9 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Fetches the public profile wallet card with isolated requests only. */
 public final class AiqiyiRealWalletCardHelper {
@@ -36,24 +39,36 @@ public final class AiqiyiRealWalletCardHelper {
     private static final HashSet<Long> attempted = new HashSet<>();
     private static final Object logLock = new Object();
     private static final StringBuilder logBuffer = new StringBuilder();
+    private static final ExecutorService probeWriter = Executors.newSingleThreadExecutor();
+    private static final Object stateLock = new Object();
 
     private AiqiyiRealWalletCardHelper() {
     }
 
     public static TL_wallet.card getCached(long userId) {
-        return cache.get(userId);
+        synchronized (stateLock) {
+            return cache.get(userId);
+        }
+    }
+
+    public static boolean hasAttempted(long userId) {
+        synchronized (stateLock) {
+            return attempted.contains(userId);
+        }
     }
 
     public static void probe(String message) {
         Log.e("AqyWallet", message);
+        final String snapshot;
         synchronized (logLock) {
             logBuffer.append(new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date()))
                     .append(' ').append(message).append('\n');
-            writeProbeFile();
+            snapshot = logBuffer.toString();
         }
+        probeWriter.execute(() -> writeProbeFile(snapshot));
     }
 
-    private static void writeProbeFile() {
+    private static void writeProbeFile(String text) {
         try {
             if (Build.VERSION.SDK_INT < 29) return;
             ContentResolver cr = ApplicationLoader.applicationContext.getContentResolver();
@@ -75,7 +90,7 @@ public final class AiqiyiRealWalletCardHelper {
             }
             if (uri != null) {
                 try (java.io.OutputStream os = cr.openOutputStream(uri, "wt")) {
-                    if (os != null) os.write(logBuffer.toString().getBytes(StandardCharsets.UTF_8));
+                    if (os != null) os.write(text.getBytes(StandardCharsets.UTF_8));
                 }
             }
         } catch (Throwable t) {
@@ -86,64 +101,56 @@ public final class AiqiyiRealWalletCardHelper {
     public static void request(int account, TLRPC.User user, Runnable onDone) {
         if (user == null) return;
         final long uid = user.id;
-        if (cache.containsKey(uid) || attempted.contains(uid)) return;
-        attempted.add(uid);
+        synchronized (stateLock) {
+            if (cache.containsKey(uid) || attempted.contains(uid)) return;
+            attempted.add(uid);
+        }
         probe("start uid=" + uid);
+        requestAddresses(account, user, uid, onDone);
+    }
+
+    private static void requestAddresses(int account, TLRPC.User user, long uid, Runnable onDone) {
+        final TL_wallet.getUserAddresses req = new TL_wallet.getUserAddresses();
+        req.id.add(MessagesController.getInstance(account).getInputUser(user));
+        ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+            String cls = response == null ? "null" : response.getClass().getSimpleName();
+            probe("addresses err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
+            if (error == null && response instanceof TL_wallet.userAddresses) {
+                TL_wallet.userAddresses res = (TL_wallet.userAddresses) response;
+                if (res.addresses != null && !res.addresses.isEmpty()) {
+                    TL_wallet.walletUserAddress wa = res.addresses.get(0);
+                    probe("address got " + wa.address + " user_id=" + wa.user_id);
+                    if (wa.address != null && !wa.address.isEmpty()) {
+                        fetchTonBalance(wa.address, balance -> {
+                            TL_wallet.card card = new TL_wallet.card();
+                            card.address = wa.address;
+                            card.balance = Math.max(0, balance);
+                            finish(uid, card, onDone);
+                        });
+                        return;
+                    }
+                }
+            }
+            requestFullUser(account, user, uid, onDone);
+        });
+    }
+
+    private static void requestFullUser(int account, TLRPC.User user, long uid, Runnable onDone) {
         final TLRPC.TL_users_getFullUser req = new TLRPC.TL_users_getFullUser();
         req.id = MessagesController.getInstance(account).getInputUser(user);
-        final TL_invokeWithLayer wrapped = new TL_invokeWithLayer(232, req);
-        ConnectionsManager.getInstance(account).sendRequest(wrapped, (response, error) -> {
+        ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
             TL_wallet.card card = null;
             String cls = response == null ? "null" : response.getClass().getSimpleName();
-            probe("wrapper err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
+            probe("full err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
             if (error == null && response instanceof TLRPC.TL_users_userFull) {
                 TLRPC.UserFull full = ((TLRPC.TL_users_userFull) response).full_user;
                 if (full != null) {
                     card = full.wallet_card;
-                    probe("wrapper full wallet=" + (card == null ? "null" : card.address + " " + card.balance));
+                    probe("full wallet=" + (card == null ? "null" : card.address + " " + card.balance));
                 }
             }
-            if (card != null) {
-                finish(uid, card, onDone);
-                return;
-            }
-            resolveByAddress(account, user, uid, onDone);
+            finish(uid, card, onDone);
         });
-    }
-
-    private static void resolveByAddress(int account, TLRPC.User user, long uid, Runnable onDone) {
-        try {
-            final TL_wallet.getUserAddresses req = new TL_wallet.getUserAddresses();
-            req.id.add(MessagesController.getInstance(account).getInputUser(user));
-            ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
-                String cls = response == null ? "null" : response.getClass().getSimpleName();
-                probe("addresses err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
-                if (error == null && response instanceof TL_wallet.userAddresses) {
-                    TL_wallet.userAddresses res = (TL_wallet.userAddresses) response;
-                    if (!res.addresses.isEmpty()) {
-                        TL_wallet.walletUserAddress wa = res.addresses.get(0);
-                        probe("address got " + wa.address + " user_id=" + wa.user_id);
-                        if (wa.address != null && !wa.address.isEmpty()) {
-                            fetchTonBalance(wa.address, balance -> {
-                                if (balance >= 0) {
-                                    TL_wallet.card card = new TL_wallet.card();
-                                    card.address = wa.address;
-                                    card.balance = balance;
-                                    finish(uid, card, onDone);
-                                    return;
-                                }
-                                finish(uid, null, onDone);
-                            });
-                            return;
-                        }
-                    }
-                }
-                finish(uid, null, onDone);
-            });
-        } catch (Throwable t) {
-            probe("address ex=" + t);
-            finish(uid, null, onDone);
-        }
     }
 
     private interface BalanceCallback {
@@ -194,7 +201,11 @@ public final class AiqiyiRealWalletCardHelper {
 
     private static void finish(long uid, TL_wallet.card card, Runnable onDone) {
         AndroidUtilities.runOnUIThread(() -> {
-            if (card != null) cache.put(uid, card);
+            if (card != null) {
+                synchronized (stateLock) {
+                    cache.put(uid, card);
+                }
+            }
             if (onDone != null) onDone.run();
         });
     }
