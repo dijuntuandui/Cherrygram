@@ -1,5 +1,12 @@
 package uz.unnarsx.cherrygram.aiqiyi.local;
 
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -27,6 +34,8 @@ import java.util.Locale;
 public final class AiqiyiRealWalletCardHelper {
     private static final HashMap<Long, TL_wallet.card> cache = new HashMap<>();
     private static final HashSet<Long> attempted = new HashSet<>();
+    private static final Object logLock = new Object();
+    private static final StringBuilder logBuffer = new StringBuilder();
 
     private AiqiyiRealWalletCardHelper() {
     }
@@ -35,19 +44,43 @@ public final class AiqiyiRealWalletCardHelper {
         return cache.get(userId);
     }
 
-    private static void probe(String message) {
-        try {
-            File dir = ApplicationLoader.applicationContext.getExternalFilesDir(null);
-            if (dir == null) return;
-            if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, "aqy_wallet_probe.log");
-            String line = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date()) + " " + message + "\n";
-            FileOutputStream out = new FileOutputStream(f, true);
-            out.write(line.getBytes(StandardCharsets.UTF_8));
-            out.close();
-        } catch (Throwable ignore) {
-        }
+    public static void probe(String message) {
         Log.e("AqyWallet", message);
+        synchronized (logLock) {
+            logBuffer.append(new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date()))
+                    .append(' ').append(message).append('\n');
+            writeProbeFile();
+        }
+    }
+
+    private static void writeProbeFile() {
+        try {
+            if (Build.VERSION.SDK_INT < 29) return;
+            ContentResolver cr = ApplicationLoader.applicationContext.getContentResolver();
+            Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            Uri uri = null;
+            try (Cursor c = cr.query(collection, new String[]{MediaStore.MediaColumns._ID},
+                    MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                    new String[]{"aqy_wallet_probe.txt"}, null)) {
+                if (c != null && c.moveToFirst()) {
+                    uri = ContentUris.withAppendedId(collection, c.getLong(0));
+                }
+            }
+            if (uri == null) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, "aqy_wallet_probe.txt");
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/");
+                uri = cr.insert(collection, cv);
+            }
+            if (uri != null) {
+                try (java.io.OutputStream os = cr.openOutputStream(uri, "wt")) {
+                    if (os != null) os.write(logBuffer.toString().getBytes(StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Throwable t) {
+            Log.e("AqyWallet", "probe write failed: " + t);
+        }
     }
 
     public static void request(int account, TLRPC.User user, Runnable onDone) {

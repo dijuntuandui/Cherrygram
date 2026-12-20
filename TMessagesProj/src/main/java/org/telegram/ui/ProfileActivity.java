@@ -11923,8 +11923,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void aiqiyiRequestRealWalletCardIfNeeded() {
         if (userId == 0) return;
         final TLRPC.User walletUser = getMessagesController().getUser(userId);
-        if (walletUser == null || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) return;
-        if (aiqiyiRealWalletCard() != null) return;
+        if (walletUser == null) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: user null id=" + userId);
+            return;
+        }
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.shouldShowFor(currentAccount, walletUser)) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: local self card id=" + userId);
+            return;
+        }
+        if (aiqiyiRealWalletCard() != null) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("skip: cached id=" + userId);
+            return;
+        }
+        uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.probe("trigger id=" + userId + " self=" + uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiWalletCardHelper.isSelf(currentAccount, walletUser));
         uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiRealWalletCardHelper.request(currentAccount, walletUser,
                 () -> AndroidUtilities.runOnUIThread(() -> {
                     if (getParentActivity() != null) {
