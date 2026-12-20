@@ -136,10 +136,13 @@ public final class AiqiyiRealWalletCardHelper {
 
     private static void requestAddresses(int account, TLRPC.User user, long uid, Runnable onDone) {
         final TL_wallet.getUserAddresses req = new TL_wallet.getUserAddresses();
+        req.force = true;
         req.id.add(MessagesController.getInstance(account).getInputUser(user));
-        ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+        final TL_invokeWithLayer wrapped = new TL_invokeWithLayer(232, req, TL_invokeWithLayer.RESP_ADDRESSES);
+        ConnectionsManager.getInstance(account).sendRequest(wrapped, (response, error) -> {
             String cls = response == null ? "null" : response.getClass().getSimpleName();
-            probe("addresses err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
+            probe("addr232 err=" + (error == null ? "null" : error.code + ":" + error.text)
+                    + " resp=" + cls + " parse=" + (TL_invokeWithLayer.lastError == null ? "-" : TL_invokeWithLayer.lastError));
             if (error == null && response instanceof TL_wallet.userAddresses) {
                 TL_wallet.userAddresses res = (TL_wallet.userAddresses) response;
                 if (res.addresses != null && !res.addresses.isEmpty()) {
@@ -163,15 +166,17 @@ public final class AiqiyiRealWalletCardHelper {
     private static void requestFullUser(int account, TLRPC.User user, long uid, Runnable onDone) {
         final TLRPC.TL_users_getFullUser req = new TLRPC.TL_users_getFullUser();
         req.id = MessagesController.getInstance(account).getInputUser(user);
-        ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
+        final TL_invokeWithLayer wrapped = new TL_invokeWithLayer(232, req, TL_invokeWithLayer.RESP_FULL);
+        ConnectionsManager.getInstance(account).sendRequest(wrapped, (response, error) -> {
             TL_wallet.card card = null;
             String cls = response == null ? "null" : response.getClass().getSimpleName();
-            probe("full err=" + (error == null ? "null" : error.code + ":" + error.text) + " resp=" + cls);
+            probe("full232 err=" + (error == null ? "null" : error.code + ":" + error.text)
+                    + " resp=" + cls + " parse=" + (TL_invokeWithLayer.lastError == null ? "-" : TL_invokeWithLayer.lastError));
             if (error == null && response instanceof TLRPC.TL_users_userFull) {
                 TLRPC.UserFull full = ((TLRPC.TL_users_userFull) response).full_user;
                 if (full != null) {
                     card = full.wallet_card;
-                    probe("full wallet=" + (card == null ? "null" : card.address + " " + card.balance));
+                    probe("full232 wallet=" + (card == null ? "null" : card.address + " " + card.balance));
                 }
             }
             finish(uid, card, onDone);
