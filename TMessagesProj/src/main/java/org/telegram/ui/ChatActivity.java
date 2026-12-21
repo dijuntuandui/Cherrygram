@@ -235,6 +235,7 @@ import org.telegram.ui.Business.BusinessLinksController;
 import org.telegram.ui.Business.BusinessLinksEmptyView;
 import org.telegram.ui.Business.QuickRepliesActivity;
 import org.telegram.ui.Business.QuickRepliesController;
+import uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore;
 import org.telegram.ui.Business.QuickRepliesEmptyView;
 import org.telegram.ui.Cells.BaseCell;
 import org.telegram.ui.Cells.BotAskCell;
@@ -7796,9 +7797,11 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else if (object instanceof String) {
                 if (mentionContainer.getAdapter().isBotCommands()) {
+                    final String aqyQuickText = AiqiyiQuickReplyStore.resolveMessage(currentAccount, (String) object);
+                    final String aqySendText = aqyQuickText != null ? aqyQuickText : (String) object;
                     if (chatMode == MODE_SCHEDULED) {
                         AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), dialog_id, (notify, scheduleDate, scheduleRepeatPeriod) -> {
-                            getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of((String) object, dialog_id, replyingMessageObject, getThreadMessage(), null, false, null, null, null, notify, scheduleDate, 0, null, false));
+                            getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of(aqySendText, dialog_id, replyingMessageObject, getThreadMessage(), null, false, null, null, null, notify, scheduleDate, 0, null, false));
                             chatActivityEnterView.setFieldText("");
                             hideFieldPanel(false);
                         }, themeDelegate);
@@ -7807,7 +7810,7 @@ public class ChatActivity extends BaseFragment implements
                             return;
                         }
                         AlertsCreator.ensurePaidMessageConfirmation(currentAccount, dialog_id, 1, payStars -> {
-                            final SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of((String) object, dialog_id, replyingMessageObject, getThreadMessage(), null, false, null, null, null, true, 0, 0, null, false);
+                            final SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(aqySendText, dialog_id, replyingMessageObject, getThreadMessage(), null, false, null, null, null, true, 0, 0, null, false);
                             params.sendMessageChatArguments = getMessageChatSendParams();
                             params.payStars = payStars;
                             params.monoForumPeer = getSendMonoForumPeerId();

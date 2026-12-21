@@ -208,6 +208,7 @@ import org.telegram.ui.Stories.recorder.CaptionContainerView;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.bots.BotCommandsMenuContainer;
 import org.telegram.ui.bots.BotCommandsMenuView;
+import uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore;
 import org.telegram.ui.bots.BotKeyboardView;
 import org.telegram.ui.bots.BotWebViewAttachedSheet;
 import org.telegram.ui.bots.BotWebViewSheet;
@@ -8279,6 +8280,16 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public boolean processSendingText(CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+        // [Aiqiyi] 输入框直接发 /字母：替换为用户配置的快捷回复内容再走原发送链路
+        if (text != null) {
+            try {
+                final String aqyQuickText = AiqiyiQuickReplyStore.resolveMessage(currentAccount, text.toString());
+                if (aqyQuickText != null) {
+                    text = aqyQuickText;
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
             parentFragment.showQuoteMessageUpdate();
             return false;
