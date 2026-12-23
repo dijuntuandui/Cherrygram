@@ -310,6 +310,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         actionBar.setUseContainerForTitles();
         actionBar.setTitle(getString(R.string.Settings), null, true);
         actionBar.centerTitle();
+        SimpleTextView titlePill = actionBar.getTitleTextView();
+        if (titlePill != null) {
+            boolean darkTheme = Theme.isCurrentThemeDark();
+            GradientDrawable pill = new GradientDrawable();
+            pill.setShape(GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(dp(20));
+            pill.setColor(darkTheme ? 0x661C1C1E : 0x66FFFFFF);
+            pill.setStroke(dp(1), darkTheme ? 0x24FFFFFF : 0x1A000000);
+            titlePill.setPadding(dp(14), dp(6), dp(14), dp(6));
+            titlePill.setBackground(pill);
+        }
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -365,8 +376,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.adapter.setApplyBackground(false);
-        listView.setSections(dp(16), dp(10), false);
-        listView.setPadding(0, AndroidUtilities.statusBarHeight + dp(12), 0, AndroidUtilities.navigationBarHeight + additionNavigationBarHeight);
+        listView.setSections();
+        listView.setPadding(0, AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + dp(12), 0, AndroidUtilities.navigationBarHeight + additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
