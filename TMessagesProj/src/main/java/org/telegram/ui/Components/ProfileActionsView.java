@@ -249,6 +249,10 @@ public class ProfileActionsView extends View {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         glassUsed = 0;
+        if (cgIosCapsule) {
+            drawIosCapsules(canvas);
+            return;
+        }
         if (clipHeight >= 0f) {
             final float bottom = clipHeight - getY();
             if (bottom <= 0) {
@@ -1344,6 +1348,14 @@ public class ProfileActionsView extends View {
     public static final int KEY_QR_BUTTON = 1391;
 
     private final boolean cgRound = isRoundStyle();
+    private final boolean cgIosCapsule = isIosCapsuleStyle();
+    private final WeakHashMap<Action, Object[]> iosLabels = new WeakHashMap<>();
+    private final Paint iosFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint iosStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF iosRect = new RectF();
+    private final Rect iosIconRect = new Rect();
+    private PorterDuffColorFilter iosIconFilter;
+    private int iosIconFilterColor;
 
     /** [Aiqiyi] 本地 NO_COLORS：全 0 Provider，等价上游 ProfileButtonsGlass.NO_COLORS（TG13 依赖类本地不可用）。 */
     private static final BlurredBackgroundColorProvider NO_COLORS = new BlurredBackgroundColorProvider() {
@@ -1368,6 +1380,7 @@ public class ProfileActionsView extends View {
     }
 
     public static int getRowHeight() {
+        if (isIosCapsuleStyle()) return dp(64);
         return dp(isRoundStyle() ? 100 : 74);
     }
 
@@ -1375,6 +1388,145 @@ public class ProfileActionsView extends View {
         final Action action = new Action(ActionButton.QR_BUTTON);
         action.key = KEY_QR_BUTTON;
         actions.add(action);
+    }
+
+
+    public static boolean isIosCapsuleStyle() {
+        return true;
+    }
+
+    private Text iosLabel(Action action, float[] naturalWidth) {
+        Object[] pair = iosLabels.get(action);
+        if (pair == null || pair[0] != action.text) {
+            Text label = new Text(action.text.getText(), 13, AndroidUtilities.bold());
+            pair = new Object[]{action.text, label, label.getWidth()};
+            iosLabels.put(action, pair);
+        }
+        naturalWidth[0] = (Float) pair[2];
+        return (Text) pair[1];
+    }
+
+    private void drawIosCapsules(Canvas canvas) {
+        if (clipHeight >= 0f) {
+            final float bottom = clipHeight - getY();
+            if (bottom <= 0) {
+                hideUnusedGlass();
+                return;
+            }
+            canvas.clipRect(0f, 0f, getMeasuredWidth(), bottom);
+        }
+        final float height = Math.max(0f, currentHeight - ypadding - top);
+        if (height <= 0f) {
+            hideUnusedGlass();
+            return;
+        }
+        final float fraction = Utilities.clamp01(height / targetHeight);
+        final float alphaFraction = Utilities.clamp01((fraction - 0.2f) / 0.8f);
+        if (alphaFraction <= 0f) {
+            hideUnusedGlass();
+            return;
+        }
+
+        ArrayList<Action> visible = new ArrayList<>();
+        for (int i = 0; i < actions.size(); i++) {
+            Action action = actions.get(i);
+            action.updatePosition();
+            if (!action.isDeleted) visible.add(action);
+        }
+        final int count = visible.size();
+        if (count == 0) {
+            hideUnusedGlass();
+            return;
+        }
+
+        final float available = Math.max(0, getMeasuredWidth() - dp(24));
+        final float gap = dp(8);
+        final float[] widths = new float[count];
+        float naturalSum = 0;
+        for (int i = 0; i < count; i++) {
+            Action action = visible.get(i);
+            float[] nw = new float[1];
+            iosLabel(action, nw);
+            widths[i] = Math.max(dp(70), nw[0] + dp(26) + dp(18) + dp(6));
+            naturalSum += widths[i];
+        }
+        final float totalNatural = naturalSum + gap * (count - 1);
+        final boolean shrink = totalNatural > available;
+        if (shrink) {
+            final float each = Math.max(dp(54), (available - gap * (count - 1)) / count);
+            float sum = 0;
+            for (int i = 0; i < count; i++) {
+                widths[i] = each;
+                sum += each;
+            }
+            naturalSum = sum;
+        }
+        final float total = naturalSum + gap * (count - 1);
+        float left = shrink ? dp(12) : (getMeasuredWidth() - total) / 2f;
+        final float btnHeight = Math.min(dp(42), Math.max(0, height));
+        final float btnTop = top + (height - btnHeight) / 2f;
+        final float radius = btnHeight / 2f;
+        final boolean lightBg = isButtonColorLight();
+        final float useWhite = !lightBg ? 1f : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
+        final int textColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useWhite);
+        final int fillBase = useWhite > 0.5f ? 0x30FFFFFF : 0xE6FFFFFF;
+        final int strokeBase = useWhite > 0.5f ? 0x4DFFFFFF : 0x1F000000;
+        if (iosIconFilter == null || iosIconFilterColor != textColor) {
+            iosIconFilterColor = textColor;
+            iosIconFilter = new PorterDuffColorFilter(textColor, PorterDuff.Mode.SRC_IN);
+        }
+
+        Action first = null, last = null;
+        for (int i = 0; i < count; i++) {
+            Action action = visible.get(i);
+            final float alpha = alphaFraction * action.getAlpha();
+            iosRect.set(left, btnTop, left + widths[i], btnTop + btnHeight);
+            action.rect.set((int) iosRect.left, (int) iosRect.top, (int) iosRect.right, (int) iosRect.bottom);
+            if (first == null) first = action;
+            last = action;
+
+            if (glassFactory != null) {
+                drawGlass(canvas, iosRect, radius, alpha);
+            } else {
+                final int fill = ColorUtils.setAlphaComponent(fillBase, Math.round(Color.alpha(fillBase) * alpha));
+                iosFillPaint.setStyle(Paint.Style.FILL);
+                iosFillPaint.setColor(fill);
+                iosFillPaint.setShadowLayer(dp(4), 0, dp(1), 0x22000000);
+                canvas.drawRoundRect(iosRect, radius, radius, iosFillPaint);
+                iosFillPaint.setShadowLayer(0, 0, 0, 0);
+            }
+            iosStrokePaint.setStyle(Paint.Style.STROKE);
+            iosStrokePaint.setStrokeWidth(dp(0.8f));
+            iosStrokePaint.setColor(ColorUtils.setAlphaComponent(strokeBase, Math.round(Color.alpha(strokeBase) * alpha)));
+            canvas.drawRoundRect(iosRect, radius, radius, iosStrokePaint);
+
+            action.setBounds((int) (iosRect.left + dp(13)), (int) (iosRect.centerY() - dp(9)),
+                    (int) (iosRect.left + dp(13) + dp(18)), (int) (iosRect.centerY() + dp(9)));
+            Drawable capsuleIcon = useWhite > 0.5f ? action.drawableFilled : action.drawableOutline;
+            if (capsuleIcon == null) capsuleIcon = action.drawableFilled != null ? action.drawableFilled : action.drawableOutline;
+            drawableForCapsule(canvas, capsuleIcon, alpha, iosRect.centerY());
+            float[] nw = new float[1];
+            Text label = iosLabel(action, nw);
+            final float textLeft = iosRect.left + dp(13) + dp(18) + dp(6);
+            final float maxText = Math.max(0, iosRect.right - dp(10) - textLeft);
+            label.ellipsize(maxText);
+            label.draw(canvas, textLeft, iosRect.centerY(), textColor, alpha);
+            left += widths[i] + gap;
+        }
+        firstAction = first;
+        lastAction = last;
+        hideUnusedGlass();
+    }
+
+    private void drawableForCapsule(Canvas canvas, Drawable drawable, float alpha, float centerY) {
+        if (drawable == null) return;
+        final int iconSize = dp(18);
+        final int iconLeft = (int) (iosRect.left + dp(13));
+        iosIconRect.set(iconLeft, (int) (centerY - iconSize / 2f), iconLeft + iconSize, (int) (centerY + iconSize / 2f));
+        drawable.setBounds(iosIconRect);
+        drawable.setColorFilter(iosIconFilter);
+        drawable.setAlpha(Math.round(255 * alpha));
+        drawable.draw(canvas);
     }
 
     private static final float CG_CIRCLE_SIZE_DP = 60;
