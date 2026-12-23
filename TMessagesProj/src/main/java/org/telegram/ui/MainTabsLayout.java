@@ -62,7 +62,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
         final int tabHeight = height - getPaddingTop() - getPaddingBottom();
-        final int tabWidth = dp(CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle() ? 24 : 12);
+        final int tabWidth = dp(!CherrygramAppearanceConfig.INSTANCE.getShowMainTabsTitle() ? 12 : 24);
 
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
@@ -71,8 +71,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int searchOffset = dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
         int absoluteMaxLimit = screenWidth - searchOffset - dp(DialogsActivity.MAIN_TABS_MARGIN * 2);
-
-        final int maxTotalWidthForTabs = Math.max(width, absoluteMaxLimit) - getPaddingLeft() - getPaddingRight();
+        final int maxTotalWidthForTabs = (CherrygramAppearanceConfig.INSTANCE.getShowSearchInTabs()
+                ? Math.min(Math.max(width, absoluteMaxLimit), MeasureSpec.getSize(widthMeasureSpec))
+                : MeasureSpec.getSize(widthMeasureSpec)) - getPaddingLeft() - getPaddingRight();
         final int minTotalWidthForTabs = Math.min(dp(320) / 2, maxTotalWidthForTabs);
 
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
@@ -86,11 +87,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             float total = 0;
             for (int a = 0, N = getChildCount(); a < N; a++) {
                 if (!isViewVisible(getChildAt(a))) continue;
-                final float withMargin = tabsTextWidth[a] + padding * 2;
-                total += withMargin;
+                total += tabsTextWidth[a] + padding * 2;
             }
-            final boolean fits = total <= maxTotalWidthForTabs;
-            if (fits || pass == PASS_TEXT_SIZES_DP.length - 1) {
+            if (total <= maxTotalWidthForTabs || pass == PASS_TEXT_SIZES_DP.length - 1) {
                 chosenPass = pass;
                 break;
             }
@@ -113,13 +112,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
             float baseTabWidth = tabWidth + dp(12) * 2;
             final float w = Math.max(tabsTextWidth[a], baseTabWidth);
-
             if (w > maxTabTextWidthIfEq) {
                 tabsTextWidthWithMargin[a] = w + dp(13) * 2;
             } else {
                 tabsTextWidthWithMargin[a] = w + dp(16) * 2;
             }
-
             tabsWeight[a] = 1;
             totalWidth += tabsTextWidthWithMargin[a];
             totalWeight += tabsWeight[a];
@@ -138,19 +135,15 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 tabsTextWidthWithMargin[a] *= m;
             }
         } else if (totalWidth < minTotalWidthForTabs) {
-
             float targetWidth;
-
             if (visibleChildCount == 1) {
                 targetWidth = totalWidth + tabWidth;
                 targetWidth = Math.min(targetWidth, maxTotalWidthForTabs * 0.5f);
             } else {
                 targetWidth = minTotalWidthForTabs;
             }
-
             final float growW = targetWidth - totalWidth;
-            final float growP = growW / totalWeight;
-
+            final float growP = totalWeight > 0 ? growW / totalWeight : 0;
             for (int a = 0, N = getChildCount(); a < N; a++) {
                 tabsTextWidthWithMargin[a] += growP * tabsWeight[a];
             }
@@ -158,10 +151,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         int l = 0;
         for (int a = 0, N = getChildCount(); a < N; a++) {
-            if (!isViewVisible(getChildAt(a))) {
-                continue;
-            }
-
+            if (!isViewVisible(getChildAt(a))) continue;
             tabsWidth[a] = Math.round(tabsTextWidthWithMargin[a]);
             tabsLeftPos[a] = l;
             l += tabsWidth[a];
@@ -170,8 +160,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             child.measure(
-                MeasureSpec.makeMeasureSpec(tabsWidth[a], MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
+                    MeasureSpec.makeMeasureSpec(tabsWidth[a], MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY)
+            );
         }
 
         calculateTotalSizesAfterMeasure();
