@@ -309,6 +309,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         actionBar.setAllowOverlayTitle(true);
         actionBar.setUseContainerForTitles();
         actionBar.setTitle(getString(R.string.Settings), null, true);
+        actionBar.centerTitle();
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
