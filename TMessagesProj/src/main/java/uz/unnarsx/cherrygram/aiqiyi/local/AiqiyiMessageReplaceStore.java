@@ -19,9 +19,13 @@
 package uz.unnarsx.cherrygram.aiqiyi.local;
 
 import android.content.SharedPreferences;
+import android.util.Xml;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.xmlpull.v1.XmlPullParser;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -126,47 +130,97 @@ public class AiqiyiMessageReplaceStore {
         }
     }
 
-    /** 老版本 aqy_local_replace 只迁移真正的用户记录，旧文件原样保留，不删用户数据。 */
+    /**
+     * 老版本 aqy_local_replace 流式迁移真正的用户记录。
+     *
+     * 不调用 legacy.getSharedPreferences()/getAll()，避免旧文件里几十万条
+     * AQY_ME_* / AQY_MH_*_last 自动基线整体进内存；旧文件原样保留，不删用户数据。
+     */
     private static void migrateLegacyOnce() {
+        SharedPreferences.Editor ed = null;
         try {
-            SharedPreferences legacy = ApplicationLoader.applicationContext
-                    .getSharedPreferences(LEGACY_PREFS, 0);
-            Map<String, ?> all = legacy.getAll();
-            SharedPreferences.Editor ed = spV2.edit();
-            for (Map.Entry<String, ?> e : all.entrySet()) {
-                String k = e.getKey();
-                Object v = e.getValue();
-                if (k == null || v == null) {
-                    continue;
-                }
-                if (v instanceof Integer) {
-                    if (k.startsWith(T_PREFIX)) {
-                        Integer iv = (Integer) v;
-                        if (timeMap.putIfAbsent(k, iv) == null) {
-                            ed.putInt(k, iv);
+            File f = new File(ApplicationLoader.applicationContext.getApplicationInfo().dataDir
+                    + "/shared_prefs/" + LEGACY_PREFS + ".xml");
+            if (!f.exists()) {
+                spV2.edit().putBoolean(KEY_V2_MIGRATED, true).apply();
+                return;
+            }
+            XmlPullParser parser = Xml.newPullParser();
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false);
+            ed = spV2.edit();
+            try (FileInputStream in = new FileInputStream(f)) {
+                parser.setInput(in, null);
+                int event = parser.getEventType();
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    if (event == XmlPullParser.START_TAG) {
+                        String tag = parser.getName();
+                        String name = parser.getAttributeValue(null, "name");
+                        if ("string".equals(tag) && name != null && isWantedStringKey(name)) {
+                            String s = parser.nextText();
+                            if (PREFIX.equals(prefixOf(name))) {
+                                if (replaceMap.putIfAbsent(name, s) == null) {
+                                    ed.putString(name, s);
+                                }
+                            } else if (O_PREFIX.equals(prefixOf(name))) {
+                                if (originalMap.putIfAbsent(name, s) == null) {
+                                    ed.putString(name, s);
+                                }
+                            } else if (historyMap.putIfAbsent(name, s) == null) {
+                                ed.putString(name, s);
+                            }
+                            event = parser.next();
+                            continue;
+                        } else if ("int".equals(tag) && name != null && name.startsWith(T_PREFIX)) {
+                            String raw = parser.getAttributeValue(null, "value");
+                            if (raw != null) {
+                                int iv = Integer.parseInt(raw);
+                                if (timeMap.putIfAbsent(name, iv) == null) {
+                                    ed.putInt(name, iv);
+                                }
+                            }
+                        } else if ("string".equals(tag)) {
+                            // 包括 AQY_ME_* / AQY_MH_*_last 在内的大块自动基线：跳过文本，不分配整串。
+                            skipTextTag(parser);
                         }
                     }
-                } else if (v instanceof String) {
-                    String s = (String) v;
-                    if (k.startsWith(PREFIX)) {
-                        if (replaceMap.putIfAbsent(k, s) == null) {
-                            ed.putString(k, s);
-                        }
-                    } else if (k.startsWith(O_PREFIX)) {
-                        if (originalMap.putIfAbsent(k, s) == null) {
-                            ed.putString(k, s);
-                        }
-                    } else if (k.startsWith(H_PREFIX) && !k.endsWith("_last")) {
-                        if (historyMap.putIfAbsent(k, s) == null) {
-                            ed.putString(k, s);
-                        }
-                    }
-                    // AQY_ME_* 与 AQY_MH_*_last 是旧版为每条消息自动写下的编辑基线，
-                    // 体量最大且没有长期价值；不迁移、不删除旧文件。
+                    event = parser.next();
                 }
             }
             ed.putBoolean(KEY_V2_MIGRATED, true).apply();
         } catch (Throwable ignore) {
+            if (ed != null) {
+                try {
+                    ed.putBoolean(KEY_V2_MIGRATED, true).apply();
+                } catch (Throwable ignore2) {
+                }
+            }
+        }
+    }
+
+    private static boolean isWantedStringKey(String name) {
+        if (name.startsWith(PREFIX) || name.startsWith(O_PREFIX)) {
+            return true;
+        }
+        return name.startsWith(H_PREFIX) && !name.endsWith("_last");
+    }
+
+    private static String prefixOf(String name) {
+        if (name.startsWith(PREFIX)) return PREFIX;
+        if (name.startsWith(O_PREFIX)) return O_PREFIX;
+        if (name.startsWith(H_PREFIX)) return H_PREFIX;
+        return "";
+    }
+
+    private static void skipTextTag(XmlPullParser parser) throws Exception {
+        int depth = parser.getDepth();
+        while (true) {
+            int ev = parser.next();
+            if (ev == XmlPullParser.END_DOCUMENT) {
+                return;
+            }
+            if (ev == XmlPullParser.END_TAG && parser.getDepth() == depth) {
+                return;
+            }
         }
     }
 
