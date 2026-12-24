@@ -292,6 +292,21 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private final Paint aiqiyiPillHi = new Paint(Paint.ANTI_ALIAS_FLAG);
     // [Aiqiyi] 胶囊自己画，不经过玻璃工厂也不经过 BlurBehindDrawable。
     // 深色页面：20% 白 —— 在灰底上看是浅灰磨砂片；浅色页面：6% 黑。
+    private void drawAiqiyiProfileCapsule(Canvas canvas, float l, float t, float r, float b) {
+        if (r - l < 1 || b - t < 1) return;
+        final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
+        final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
+        final float rad = Math.min((b - t) / 2f, (r - l) / 2f);
+        aiqiyiClipRect.set(l, t, r, b);
+        aiqiyiPillPaint.setStyle(Paint.Style.FILL);
+        aiqiyiPillPaint.setColor(dark ? 0x30FFFFFF : 0xE6FFFFFF);
+        canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillPaint);
+        aiqiyiPillStroke.setStyle(Paint.Style.STROKE);
+        aiqiyiPillStroke.setStrokeWidth(dp(0.8f));
+        aiqiyiPillStroke.setColor(dark ? 0x4DFFFFFF : 0x1F000000);
+        canvas.drawRoundRect(aiqiyiClipRect, rad, rad, aiqiyiPillStroke);
+    }
+
     private void drawAiqiyiPill(Canvas canvas, float l, float t, float r, float b) {
         final int bg = Theme.getColor(Theme.key_windowBackgroundWhite);
         final boolean dark = ((bg >> 16 & 0xff) + (bg >> 8 & 0xff) + (bg & 0xff)) < 0x180;
@@ -321,6 +336,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // behindView，而 behindView 的绘制链又会回到 ActionBar.dispatchDraw，形成递归 ->
     // 栈溢出 SIGSEGV（tombstone_14）。所以必须做递归防护，并且默认关闭。
     public static boolean AIQIYI_PILL_BLUR = false;
+    private boolean aiqiyiProfileTopCapsules = false;
+    public void setAiqiyiProfileTopCapsules(boolean value) {
+        if (aiqiyiProfileTopCapsules != value) {
+            aiqiyiProfileTopCapsules = value;
+            invalidate();
+        }
+    }
     // [Aiqiyi] true = 胶囊由上游 SimpleActionBar 同源的 glass drawable 直接绘制（radius 23dp / padding 6dp）；
     // false = 退回自绘 drawAiqiyiPill 旧观感。
     public static boolean AIQIYI_PILL_UPSTREAM = true;
@@ -3185,41 +3207,51 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         try {
-            if (glassDrawableBack != null && hasBackButton && backButtonImageView.getDrawable() instanceof BackDrawable && backButtonImageView.getAlpha() > 0.05f) {
+            if ((glassDrawableBack != null || aiqiyiProfileTopCapsules) && hasBackButton && (backButtonImageView.getDrawable() instanceof BackDrawable || aiqiyiProfileTopCapsules) && backButtonImageView.getAlpha() > 0.05f) {
                 if (iOSUnreadBadgeAvailable() && countLayout != null) {
                     int extra = getBackPillCounterExtraWidth();
                     int fullWidth = Math.max(1, getBackPillCounterTargetWidth());
                     countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
                 }
-                glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
-                if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlurFromPage(canvas, 0, t, getBackPillWidth(), b);
-                }
-                if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
-                    drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
-                    drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
+                if (aiqiyiProfileTopCapsules) {
+                    final int pIn = dp(6);
+                    drawAiqiyiProfileCapsule(canvas, 0 + pIn, t + pIn, Math.max(0 + pIn, getBackPillWidth() - pIn), b - pIn);
                 } else {
-                    // [Aiqiyi] 胶囊本体：直接画上游 SimpleActionBar 同源的玻璃 drawable
-                    glassDrawableBack.draw(canvas);
+                    glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
+                    if (aiqiyiHeader) {
+                        drawAiqiyiCapsuleBlurFromPage(canvas, 0, t, getBackPillWidth(), b);
+                    }
+                    if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
+                        drawAiqiyiCapsuleBlur(canvas, 0, t, getBackPillWidth(), b);
+                        drawAiqiyiPill(canvas, 0, t, getBackPillWidth(), b);
+                    } else {
+                        // [Aiqiyi] 胶囊本体：直接画上游 SimpleActionBar 同源的玻璃 drawable
+                        glassDrawableBack.draw(canvas);
+                    }
                 }
             }
         } catch (Throwable th) {
             FileLog.e(th);
         }
         try {
-            if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
+            if ((glassDrawableMenu != null || aiqiyiProfileTopCapsules) && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || aiqiyiProfileTopCapsules || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
                 final int aiqiyiMenuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
-                glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
-                glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-                if (aiqiyiHeader) {
-                    drawAiqiyiCapsuleBlurFromPage(canvas, aiqiyiMenuLeft, t, getWidth(), b);
-                }
-                if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
-                    drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
-                    drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                if (aiqiyiProfileTopCapsules) {
+                    final int pIn = dp(6);
+                    drawAiqiyiProfileCapsule(canvas, aiqiyiMenuLeft + pIn, t + pIn, getWidth() - pIn, b - pIn);
                 } else {
-                    // [Aiqiyi] 菜单胶囊同样走上游玻璃 drawable
-                    glassDrawableMenu.draw(canvas);
+                    glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
+                    glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
+                    if (aiqiyiHeader) {
+                        drawAiqiyiCapsuleBlurFromPage(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                    }
+                    if (aiqiyiHeader && !AIQIYI_PILL_UPSTREAM) {
+                        drawAiqiyiCapsuleBlur(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                        drawAiqiyiPill(canvas, aiqiyiMenuLeft, t, getWidth(), b);
+                    } else {
+                        // [Aiqiyi] 菜单胶囊同样走上游玻璃 drawable
+                        glassDrawableMenu.draw(canvas);
+                    }
                 }
             }
         } catch (Throwable th) {

@@ -2808,6 +2808,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         actionBar.setAddToContainer(false);
         actionBar.setClipContent(true);
         actionBar.setOccupyStatusBar(hasMainTabs || !AndroidUtilities.isTablet() && !inBubbleMode);
+        actionBar.setAiqiyiProfileTopCapsules(true);
 
         if (hasMainTabs) {
             BackDrawable backDrawable = new BackDrawable(false);
