@@ -1419,13 +1419,12 @@ public class ProfileActionsView extends View {
     }
 
     public static boolean isRoundStyle() {
-        // [Aiqiyi] 对齐 Telegram-iOS 个人资料页：固定 54pt 玻璃圆 + 下方 11pt 小字。
-        return true;
+        return CherrygramAppearanceConfig.INSTANCE.getRoundProfileActions();
     }
 
     public static int getRowHeight() {
-        // 8 top + 54 圆 + 6 间距 + 13 字高 + 12 bottom
-        return dp(93);
+        if (isIosCapsuleStyle()) return dp(64);
+        return dp(isRoundStyle() ? 100 : 74);
     }
 
     public void addQRButton() {
@@ -1436,7 +1435,7 @@ public class ProfileActionsView extends View {
 
 
     public static boolean isIosCapsuleStyle() {
-        return false;
+        return true;
     }
 
     private Text iosLabel(Action action, float[] naturalWidth) {
