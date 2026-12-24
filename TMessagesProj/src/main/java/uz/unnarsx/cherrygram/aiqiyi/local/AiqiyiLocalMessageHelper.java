@@ -1,12 +1,8 @@
 /**
  * 爱琦艺客户端 - 本地消息文本替换引擎
  *
- * 仅在「本机渲染」时替换消息正文，不修改 messageOwner.message，
- * 因此不会把改动写回服务器，也不会影响对方看到的内容。
- *
- * 规则格式（每行一条）：关键词=替换值
- *
- * @author Aiqiyi
+ * 仅在「本机渲染」时替换消息正文，不修改 messageOwner.message。
+ * 规则只在启动/设置变更时从配置加载一次，apply() 热路径不读 SharedPreferences。
  */
 package uz.unnarsx.cherrygram.aiqiyi.local;
 
@@ -23,39 +19,28 @@ public class AiqiyiLocalMessageHelper {
 
     private static volatile List<String[]> cachedRules = null;
     private static volatile String cachedRaw = null;
-
-    /**
-     * 快速开关（内存镜像，避免 MessageObject 高频构造时反复读 SharedPreferences）。
-     * 由 invalidate() 与开关变更处同步。
-     */
     private static volatile boolean fastEnabled = false;
 
-    /**
-     * 规则变更或开关变更后调用，重建缓存。
-     */
     public static void invalidate() {
         cachedRules = null;
         cachedRaw = null;
         syncFastEnabled();
     }
 
-    /**
-     * 从配置刷新内存镜像。App 启动时也应调用一次。
-     */
     public static void syncFastEnabled() {
         boolean on = AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
                 && AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride();
-        fastEnabled = on && getRulesInternal() != null && !getRulesInternal().isEmpty();
+        rebuildRules(AiqiyiLocalDataConfig.INSTANCE.getLocalMessageRules());
+        List<String[]> c = cachedRules;
+        fastEnabled = on && c != null && !c.isEmpty();
     }
 
-    private static List<String[]> getRulesInternal() {
-        String raw = AiqiyiLocalDataConfig.INSTANCE.getLocalMessageRules();
+    private static void rebuildRules(String raw) {
         if (raw == null) {
             raw = "";
         }
-        if (raw.equals(cachedRaw)) {
-            List<String[]> c = cachedRules;
-            return c != null ? c : Collections.<String[]>emptyList();
+        if (raw.equals(cachedRaw) && cachedRules != null) {
+            return;
         }
         ArrayList<String[]> list = new ArrayList<>();
         for (String line : raw.split("\n")) {
@@ -74,7 +59,6 @@ public class AiqiyiLocalMessageHelper {
             }
             list.add(new String[]{key, value});
         }
-        // 长关键词优先，避免短词先把长词打断
         Collections.sort(list, new Comparator<String[]>() {
             @Override
             public int compare(String[] a, String[] b) {
@@ -83,31 +67,30 @@ public class AiqiyiLocalMessageHelper {
         });
         cachedRaw = raw;
         cachedRules = list;
-        return list;
     }
 
-    /**
-     * 当前是否应当执行替换。
-     */
+    private static List<String[]> getRulesInternal() {
+        List<String[]> c = cachedRules;
+        if (c == null) {
+            rebuildRules(AiqiyiLocalDataConfig.INSTANCE.getLocalMessageRules());
+            c = cachedRules;
+        }
+        return c != null ? c : Collections.<String[]>emptyList();
+    }
+
     public static boolean isEnabled() {
         return fastEnabled;
     }
 
-    /**
-     * 对消息正文做本地替换。
-     *
-     * @param text 原始正文
-     * @return 替换后的正文；未启用或无命中时原样返回
-     */
     public static CharSequence apply(CharSequence text) {
         if (TextUtils.isEmpty(text)) {
             return text;
         }
-        if (!isEnabled()) {
+        if (!fastEnabled) {
             return text;
         }
-        List<String[]> rules = getRulesInternal();
-        if (rules.isEmpty()) {
+        List<String[]> rules = cachedRules;
+        if (rules == null || rules.isEmpty()) {
             return text;
         }
         String out = text.toString();
@@ -125,9 +108,6 @@ public class AiqiyiLocalMessageHelper {
         return changed ? out : text;
     }
 
-    /**
-     * 已配置的规则条数（用于设置页摘要显示）。
-     */
     public static int getRuleCount() {
         return getRulesInternal().size();
     }

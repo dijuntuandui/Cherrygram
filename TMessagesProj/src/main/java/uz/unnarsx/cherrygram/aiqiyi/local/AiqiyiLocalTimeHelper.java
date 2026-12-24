@@ -91,13 +91,17 @@ public class AiqiyiLocalTimeHelper {
      * @param originalDate 原始的 messageOwner.date
      */
     public static int displayDate(long chatId, int messageId, int originalDate) {
+        // 快速退出：全局时间覆盖关闭且没有任何单条伪装时，不建 key、不查存储。
+        if (!fastEnabled && !AiqiyiMessageReplaceStore.hasAnyTimeOverrides()) {
+            return originalDate;
+        }
         // 1) 单条优先
         int single = AiqiyiMessageReplaceStore.getTime(chatId, messageId);
         if (single >= 0) {
             return replaceTimeOfDay(originalDate, single);
         }
         // 2) 全局兜底
-        return displayDate(originalDate);
+        return fastEnabled ? displayDate(originalDate) : originalDate;
     }
 
     /**

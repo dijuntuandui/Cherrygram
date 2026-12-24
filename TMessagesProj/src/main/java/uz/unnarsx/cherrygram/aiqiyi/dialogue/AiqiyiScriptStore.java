@@ -36,6 +36,9 @@ public class AiqiyiScriptStore {
     private static final String BIND_PREFIX = "AQY_SB_";
 
     private static SharedPreferences sp;
+    private static volatile Boolean cachedEnabled;
+    private static volatile Long cachedScope;
+    private static final ConcurrentHashMap<String, Integer> cursorCache = new ConcurrentHashMap<>();
 
     private static SharedPreferences sp() {
         if (sp == null) {
@@ -83,14 +86,21 @@ public class AiqiyiScriptStore {
     // ======================================================================
 
     public static boolean isEnabled() {
+        Boolean c = cachedEnabled;
+        if (c != null) {
+            return c;
+        }
         try {
-            return sp().getBoolean(KEY_ENABLED, false);
+            boolean v = sp().getBoolean(KEY_ENABLED, false);
+            cachedEnabled = v;
+            return v;
         } catch (Throwable e) {
             return false;
         }
     }
 
     public static void setEnabled(boolean enabled) {
+        cachedEnabled = enabled;
         try {
             sp().edit().putBoolean(KEY_ENABLED, enabled).apply();
         } catch (Throwable ignore) {
@@ -98,14 +108,21 @@ public class AiqiyiScriptStore {
     }
 
     public static long getScopeDialogId() {
+        Long c = cachedScope;
+        if (c != null) {
+            return c;
+        }
         try {
-            return sp().getLong(KEY_SCOPE, 0L);
+            long v = sp().getLong(KEY_SCOPE, 0L);
+            cachedScope = v;
+            return v;
         } catch (Throwable e) {
             return 0L;
         }
     }
 
     public static void setScopeDialogId(long dialogId) {
+        cachedScope = dialogId;
         try {
             sp().edit().putLong(KEY_SCOPE, dialogId).apply();
         } catch (Throwable ignore) {
@@ -223,31 +240,45 @@ public class AiqiyiScriptStore {
 
     /** 绑定会话，并把指针归零 */
     public static void bind(int account, long dialogId) {
+        String k = bindKey(account, dialogId);
+        cursorCache.put(k, 0);
         try {
-            sp().edit().putInt(bindKey(account, dialogId), 0).apply();
+            sp().edit().putInt(k, 0).apply();
         } catch (Throwable ignore) {
         }
     }
 
     public static void unbind(int account, long dialogId) {
+        String k = bindKey(account, dialogId);
+        cursorCache.remove(k);
         try {
-            sp().edit().remove(bindKey(account, dialogId)).apply();
+            sp().edit().remove(k).apply();
         } catch (Throwable ignore) {
         }
     }
 
     /** 已消费条数 */
     public static int getCursor(int account, long dialogId) {
+        String k = bindKey(account, dialogId);
+        Integer c = cursorCache.get(k);
+        if (c != null) {
+            return c;
+        }
         try {
-            return sp().getInt(bindKey(account, dialogId), 0);
+            int v = sp().getInt(k, 0);
+            cursorCache.put(k, v);
+            return v;
         } catch (Throwable e) {
             return 0;
         }
     }
 
     public static void setCursor(int account, long dialogId, int cursor) {
+        String k = bindKey(account, dialogId);
+        int v = Math.max(0, cursor);
+        cursorCache.put(k, v);
         try {
-            sp().edit().putInt(bindKey(account, dialogId), Math.max(0, cursor)).apply();
+            sp().edit().putInt(k, v).apply();
         } catch (Throwable ignore) {
         }
     }
@@ -259,12 +290,14 @@ public class AiqiyiScriptStore {
 
     /** 清空全部进度但保留绑定 */
     public static void resetAllCursors() {
+        cursorCache.clear();
         try {
             Map<String, ?> all = sp().getAll();
             SharedPreferences.Editor editor = sp().edit();
             for (String key : all.keySet()) {
                 if (key.startsWith(BIND_PREFIX)) {
                     editor.putInt(key, 0);
+                    cursorCache.put(key, 0);
                 }
             }
             editor.apply();
@@ -274,6 +307,7 @@ public class AiqiyiScriptStore {
 
     /** 清空所有会话绑定 */
     public static void resetAllBindings() {
+        cursorCache.clear();
         try {
             Map<String, ?> all = sp().getAll();
             SharedPreferences.Editor editor = sp().edit();
