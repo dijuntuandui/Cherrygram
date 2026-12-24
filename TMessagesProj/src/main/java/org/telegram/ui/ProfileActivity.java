@@ -2814,7 +2814,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             BackDrawable backDrawable = new BackDrawable(false);
             backDrawable.setShowStick(!CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
             actionBar.setBackButtonDrawable(backDrawable);
-            actionBar.getBackButton().setTranslationX(dp(2));
+            actionBar.getBackButton().setTranslationX(dp(11));
             actionBar.backButtonImageView.setContentDescription(getString(R.string.QrCode));
             actionBar.backButtonImageView.setImageResource(R.drawable.outline_header_qr_24);
             actionBar.backButtonImageView.setColorFilter(getThemedColor(Theme.key_actionBarDefaultIcon), PorterDuff.Mode.SRC_IN);
@@ -2828,7 +2828,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             BackDrawable backDrawable = new BackDrawable(false);
             backDrawable.setShowStick(!CherrygramChatsConfig.INSTANCE.getCenterChatTitle());
             actionBar.setBackButtonDrawable(backDrawable);
-            actionBar.getBackButton().setTranslationX(dp(2));
+            actionBar.getBackButton().setTranslationX(dp(11));
             ImageView backButton = actionBar.getBackButton();
             backButton.setOnLongClickListener(e -> {
                 ActionBarPopupWindow menu = BackButtonMenu.show(this, backButton, getDialogId(), getTopicId(), resourcesProvider);
@@ -4416,7 +4416,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         ActionBarMenu menu = actionBar.createMenu();
-        menu.setTranslationX(-dp(5));
+        menu.setTranslationX(-dp(16));
 
         if (userId == getUserConfig().clientUserId && !myProfile) {
             if (ContactsController.getInstance(currentAccount).getPrivacyRules(PRIVACY_RULES_TYPE_ADDED_BY_PHONE) == null) {
@@ -4497,6 +4497,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         otherItem.addView(ttlIconView, LayoutHelper.createFrame(12, 12, Gravity.CENTER_VERTICAL | Gravity.LEFT, 8, 2, 0, 0));
         otherItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
         otherItem.setBlurredBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider));
+        // [Aiqiyi] 对齐 Telegram-iOS：导航栏按钮 44pt。
+        for (int i = 0; i < menu.getChildCount(); i++) {
+            View child = menu.getChildAt(i);
+            ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp != null && lp.width == dp(48)) {
+                lp.width = dp(44);
+                child.setLayoutParams(lp);
+            }
+        }
 
         int scrollTo;
         int scrollToPosition = 0;
