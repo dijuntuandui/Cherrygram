@@ -7,7 +7,6 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -201,7 +200,7 @@ public class AiqiyiQuickReplyEntry extends BaseCGPreferencesEntry {
 
         final AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> {
-            final Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            final View positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             positive.setOnClickListener(v -> {
                 final String cmd = AiqiyiQuickReplyStore.normalizeCommand(commandEdit.getText().toString());
                 final String content = contentEdit.getText().toString();
