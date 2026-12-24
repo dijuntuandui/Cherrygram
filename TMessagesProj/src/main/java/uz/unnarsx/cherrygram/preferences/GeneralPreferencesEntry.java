@@ -96,6 +96,7 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiForceForwardRow = 62;
     private final int aiqiyiForceSaveRow = 65;
     private final int aiqiyiSttEntryRow = 70;
+    private final int aiqiyiQuickReplyEntryRow = 71;
 
     private String maskKey(String key) {
         if (key == null || key.length() == 0) {
@@ -425,6 +426,9 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asTextDetail(aiqiyiSttEntryRow, 0, getString(R.string.AQY_Stt), getAiqiyiSttSummary())
                 .slug("aqy_stt_entry")
         );
+        items.add(SettingsHelper.asTextDetail(aiqiyiQuickReplyEntryRow, 0, "本地快捷回复", getQuickReplySummary())
+                .slug("aqy_quick_reply_entry")
+        );
         items.add(SettingsHelper.asTextDetail(aiqiyiActiveZoneRow, 0,
                         getString(R.string.AQY_ActiveZone), getZoneSummary())
                 .slug("aqy_zone_entry")
@@ -612,6 +616,8 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
         } else if (item.id == aiqiyiSttEntryRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.stt.AiqiyiSttEntry());
+        } else if (item.id == aiqiyiQuickReplyEntryRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyEntry());
         } else if (item.id == aiqiyiSelfCertRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSelfCertBadge(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
@@ -700,6 +706,13 @@ public class GeneralPreferencesEntry extends BaseCGPreferencesEntry {
             return getString(R.string.AQY_Stt_NoKey);
         }
         return getString(R.string.AQY_LocalZone_On);
+    }
+
+    // [Aiqiyi] 本地快捷回复入口摘要
+    private CharSequence getQuickReplySummary() {
+        int n = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore
+                .count(UserConfig.selectedAccount);
+        return n > 0 ? n + " 条 · 点击管理" : "未配置 · 点击添加";
     }
 
 

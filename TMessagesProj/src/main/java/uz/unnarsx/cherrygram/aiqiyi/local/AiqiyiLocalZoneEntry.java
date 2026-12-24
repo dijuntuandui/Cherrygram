@@ -58,7 +58,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     private final int localBusinessHoursRow = 339;
     // Aiqiyi: 表情符号状态（本地）入口（旧行号341已被钱包卡占用）
     private final int localEmojiStatusRow = 343;
-    private final int localQuickReplyRow = 344;
     private final int localGiftCountRow = 327;
     private final int clearLocalGiftsRow = 328;
     private final int localMessageOverrideRow = 329;
@@ -202,13 +201,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         );
         items.add(UItem.asShadow(getString(R.string.AQY_LocalMessage_Note)));
 
-        // ===== 本地快捷回复 =====
-        items.add(UItem.asHeader("本地快捷回复"));
-        items.add(SettingsHelper.asTextDetail(localQuickReplyRow, 0,
-                        "管理快捷回复", getQuickReplyText())
-                .slug("aqy_local_quick_reply"));
-        items.add(UItem.asShadow("聊天输入 / 时显示已配置的快捷回复；发送 /字母 会自动替换为你设置的回复内容。"));
-
         // ===== 本地时间 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalTime_Header)));
         items.add(SettingsHelper.asSwitchCG(localTimeOverrideRow, getString(R.string.AQY_LocalTime_Override),
@@ -285,8 +277,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             listView.adapter.update(true);
         } else if (item.id == localTimeModeRow) {
             showFakeTimeListDialog();
-        } else if (item.id == localQuickReplyRow) {
-            showQuickRepliesDialog();
         } else {
             super.onClick(item, view, position, x, y);
         }
@@ -734,90 +724,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             builder.setNegativeButton(getString(R.string.Cancel), null);
         }
         builder.show();
-    }
-
-    private CharSequence getQuickReplyText() {
-        final int count = AiqiyiQuickReplyStore.count(UserConfig.selectedAccount);
-        return count > 0 ? count + " 条 · 点击管理" : "未配置 · 点击添加";
-    }
-
-    private void showQuickRepliesDialog() {
-        final int account = UserConfig.selectedAccount;
-        final ArrayList<AiqiyiQuickReplyStore.Item> list = AiqiyiQuickReplyStore.list(account);
-        final AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-        builder.setTitle("本地快捷回复");
-        if (list.isEmpty()) {
-            builder.setMessage("还没有快捷回复。添加一条后，在聊天输入 / 就能看到。");
-            builder.setPositiveButton("添加", (dialog, which) -> showQuickReplyEditDialog(account, null));
-            builder.setNegativeButton(getString(R.string.Close), null);
-        } else {
-            final CharSequence[] labels = new CharSequence[list.size()];
-            for (int i = 0; i < list.size(); i++) {
-                final AiqiyiQuickReplyStore.Item item = list.get(i);
-                labels[i] = "/" + item.command + "  " + item.text.replace("\n", " ");
-            }
-            builder.setItems(labels, (dialog, which) -> showQuickReplyEditDialog(account, list.get(which)));
-            builder.setNeutralButton("清空", (dialog, which) -> {
-                AiqiyiQuickReplyStore.clear(account);
-                if (listView != null) listView.adapter.update(true);
-            });
-            builder.setPositiveButton("添加", (dialog, which) -> showQuickReplyEditDialog(account, null));
-            builder.setNegativeButton(getString(R.string.Cancel), null);
-        }
-        builder.show();
-    }
-
-    private void showQuickReplyEditDialog(final int account, final AiqiyiQuickReplyStore.Item editing) {
-        final EditTextBoldCursor commandEdit = new EditTextBoldCursor(getParentActivity());
-        commandEdit.setHintText("字母，例如 hi");
-        commandEdit.setSingleLine(true);
-        commandEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        if (editing != null) commandEdit.setText(editing.command);
-
-        final EditTextBoldCursor contentEdit = new EditTextBoldCursor(getParentActivity());
-        contentEdit.setHintText("回复内容，例如你好");
-        contentEdit.setSingleLine(false);
-        contentEdit.setMaxLines(6);
-        contentEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        if (editing != null) contentEdit.setText(editing.text);
-
-        final LinearLayout box = new LinearLayout(getParentActivity());
-        box.setOrientation(LinearLayout.VERTICAL);
-        final int pad = AndroidUtilities.dp(16);
-        box.setPadding(pad, pad, pad, 0);
-        box.addView(commandEdit, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        final LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp2.topMargin = AndroidUtilities.dp(10);
-        box.addView(contentEdit, lp2);
-
-        final AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-        builder.setTitle(editing == null ? "添加快捷回复" : "编辑快捷回复");
-        builder.setView(box);
-        builder.setPositiveButton("保存", (dialog, which) -> {});
-        if (editing != null) {
-            builder.setNeutralButton("删除", (dialog, which) -> {
-                AiqiyiQuickReplyStore.remove(account, editing.command);
-                if (listView != null) listView.adapter.update(true);
-            });
-        }
-        builder.setNegativeButton(getString(R.string.Cancel), null);
-        final AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            final String cmd = AiqiyiQuickReplyStore.normalizeCommand(commandEdit.getText().toString());
-            final String content = contentEdit.getText().toString();
-            if (cmd == null) {
-                Toast.makeText(getParentActivity(), "字母只能包含 a-z、0-9、下划线，最长 32 位", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (content.trim().isEmpty()) {
-                Toast.makeText(getParentActivity(), "回复内容不能为空", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            AiqiyiQuickReplyStore.put(account, cmd, content);
-            if (listView != null) listView.adapter.update(true);
-            dialog.dismiss();
-        }));
-        dialog.show();
     }
 
 }
