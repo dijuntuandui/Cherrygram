@@ -271,33 +271,30 @@ public class ProfileActionsView extends View {
 
         final float betweenPadding = xpadding / 2f;
         final float width = getItemWidth();
+        float left = xpadding;
+        if (cgRound) left = (getMeasuredWidth() - width * activeCount - betweenPadding * (activeCount - 1)) / 2f;
         float r = getRoundRadius();
+
+        Action newFirstAction = null, newLastAction = null;
         int c = actions.size();
+        for (int i = 0; i < c; i++) {
+            Action action = actions.get(i);
+            if (action.isDeleted) continue;
 
-        if (cgRound) {
-            layoutOfficialActionRects(height);
-        } else {
-            float left = xpadding;
-            Action newFirstAction = null, newLastAction = null;
-            for (int i = 0; i < c; i++) {
-                Action action = actions.get(i);
-                if (action.isDeleted) continue;
+            if (!action.isDeleting) {
+                action.rect.set(left, top, left + width, top + height);
+                left += width + betweenPadding;
 
-                if (!action.isDeleting) {
-                    action.rect.set(left, top, left + width, top + height);
-                    left += width + betweenPadding;
-
-                    if (newFirstAction == null) {
-                        newFirstAction = action;
-                    }
-                    newLastAction = action;
+                if (newFirstAction == null) {
+                    newFirstAction = action;
                 }
-
-                action.updatePosition();
+                newLastAction = action;
             }
-            firstAction = newFirstAction;
-            lastAction = newLastAction;
+
+            action.updatePosition();
         }
+        firstAction = newFirstAction;
+        lastAction = newLastAction;
 
         float fraction = Utilities.clamp01(height / targetHeight);
         float alphaFraction1 = Utilities.clamp01((fraction - 0.2f) / 0.8f);
@@ -348,46 +345,6 @@ public class ProfileActionsView extends View {
                 drawAction(canvas, actions.get(i), fraction, alphaFraction2);
             }
         }
-    }
-
-    private void layoutOfficialActionRects(float height) {
-        final float size = dp(54);
-        ArrayList<Action> visible = new ArrayList<>();
-        for (int i = 0; i < actions.size(); i++) {
-            Action action = actions.get(i);
-            if (!action.isDeleted && !action.isDeleting) {
-                visible.add(action);
-            }
-        }
-        final int count = visible.size();
-        if (count > 0) {
-            float gap = count <= 3 ? dp(42) : (count == 4 ? dp(30) : dp(21));
-            final float available = Math.max(0, getMeasuredWidth() - dp(32));
-            if (count > 1 && count * size + (count - 1) * gap > available) {
-                gap = Math.max(0, (available - count * size) / (count - 1));
-            }
-            final float total = count * size + Math.max(0, count - 1) * gap;
-            float left = (getMeasuredWidth() - total) / 2f;
-            final float columnWidth = count > 1 ? Math.min(dp(74), size + gap) : dp(74);
-            for (int i = 0; i < count; i++) {
-                Action action = visible.get(i);
-                final float cx = left + size / 2f;
-                action.rect.set(cx - columnWidth / 2f, top, cx + columnWidth / 2f, top + height);
-                left += size + gap;
-            }
-        }
-        Action first = null, last = null;
-        for (int i = 0; i < actions.size(); i++) {
-            Action action = actions.get(i);
-            if (action.isDeleted) continue;
-            if (!action.isDeleting) {
-                if (first == null) first = action;
-                last = action;
-            }
-            action.updatePosition();
-        }
-        firstAction = first;
-        lastAction = last;
     }
 
     public void stopLoading(int key) {
@@ -1572,7 +1529,7 @@ public class ProfileActionsView extends View {
         drawable.draw(canvas);
     }
 
-    private static final float CG_CIRCLE_SIZE_DP = 54;
+    private static final float CG_CIRCLE_SIZE_DP = 60;
     private static final float CG_SLOT_PADDING_DP = 16;
     private static final float CG_LABEL_GAP_DP = 6;
 
@@ -1593,25 +1550,25 @@ public class ProfileActionsView extends View {
         final RectF circle = cgCircleRect(action, fraction * action.getScale(), cgCircle);
         if (circle.width() <= 0) return;
         final float alpha = action.getAlpha() * alphaFraction;
-        final float radius = circle.width() / 2f;
-        final boolean lightBg = isButtonColorLight();
-        final float useWhite = !lightBg ? 1f : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
-        final int fillBase = useWhite > 0.5f ? 0x30FFFFFF : 0xE6FFFFFF;
-        final int strokeBase = useWhite > 0.5f ? 0x4DFFFFFF : 0x1F000000;
         if (glassFactory != null) {
-            drawGlass(canvas, circle, radius, alpha);
-        } else {
-            final int fill = ColorUtils.setAlphaComponent(fillBase, Math.round(Color.alpha(fillBase) * alpha));
-            iosFillPaint.setStyle(Paint.Style.FILL);
-            iosFillPaint.setColor(fill);
-            iosFillPaint.setShadowLayer(dp(4), 0, dp(1), 0x22000000);
-            canvas.drawCircle(circle.centerX(), circle.centerY(), radius, iosFillPaint);
-            iosFillPaint.setShadowLayer(0, 0, 0, 0);
+            drawGlass(canvas, circle, getRoundRadius(), alpha);
+            return;
         }
-        iosStrokePaint.setStyle(Paint.Style.STROKE);
-        iosStrokePaint.setStrokeWidth(dp(0.8f));
-        iosStrokePaint.setColor(ColorUtils.setAlphaComponent(strokeBase, Math.round(Color.alpha(strokeBase) * alpha)));
-        canvas.drawCircle(circle.centerX(), circle.centerY(), Math.max(0, radius - dp(0.4f)), iosStrokePaint);
+        final float radius = circle.width() / 2f;
+        final int wasAlpha = paint.getAlpha();
+        paint.setAlpha((int) (alpha * wasAlpha * (radialGradient != null ? 0.1f : 1f)));
+        paint.setShadowLayer(0, 0, 0, 0);
+        canvas.drawCircle(circle.centerX(), circle.centerY(), radius, paint);
+        paint.setAlpha(wasAlpha);
+        if (radialGradient != null) {
+            final float shaderWidth = (getMeasuredWidth() - xpadding / 2f * Math.max(0, activeCount - 1) - xpadding * 2f) / Math.max(1, activeCount);
+            final int wasAlpha2 = shaderPaint.getAlpha();
+            shaderPaint.setAlpha((int) (alpha * wasAlpha2));
+            matrix.setTranslate(circle.centerX() - shaderWidth / 2f, circle.centerY() - targetHeight / 2f);
+            radialGradient.setLocalMatrix(matrix);
+            canvas.drawCircle(circle.centerX(), circle.centerY(), radius, shaderPaint);
+            shaderPaint.setAlpha(wasAlpha2);
+        }
     }
 
     private void cgDrawAction(Canvas canvas, Action action, float fraction, float alpha, int textColor, float useFilledWhiteIcon) {
@@ -1627,12 +1584,10 @@ public class ProfileActionsView extends View {
 
         Text[] label = cgLabels.get(action);
         if (label == null || label[0] != action.text) {
-            final String source = action.text.getText().toString();
-            final String lower = source.toLowerCase();
-            label = new Text[]{action.text, new Text(lower, 11, android.graphics.Typeface.DEFAULT)};
+            label = new Text[]{action.text, new Text(action.text.getText(), 12, AndroidUtilities.bold())};
             cgLabels.put(action, label);
         }
-        label[1].ellipsize(Math.max(0, action.rect.width() - dp(2)));
+        label[1].ellipsize(action.rect.width() - dp(2));
         label[1].draw(canvas, cx - label[1].getWidth() / 2f, circle.bottom + dp(CG_LABEL_GAP_DP) + label[1].getHeight() / 2f, textColor, alpha);
 
         final int iconHalf = dp(12);

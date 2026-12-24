@@ -580,7 +580,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             .setPadding(dp(6));
 
         if (menu != null) {
-            menu.setTranslationX(aiqiyiProfileTopCapsules ? -dp(16) : -dp(10));
+            menu.setTranslationX(-dp(10));
             menu.setGlassMode(true);
         }
         if (actionMode != null) {
@@ -588,8 +588,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             actionMode.setGlassMode(true);
         }
         if (backButtonImageView != null) {
-            backButtonImageView.setTranslationX(aiqiyiProfileTopCapsules ? dp(11) : dp(2));
-            backButtonImageView.setTranslationY(aiqiyiProfileTopCapsules ? dp(1) : 0);
+            backButtonImageView.setTranslationX(dp(2));
         }
     }
 
@@ -889,7 +888,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableMenu.setRadius(radius);
             glassDrawableMenu.setPadding(padding);
         }
-        final int menuShift = aiqiyiProfileTopCapsules ? -dp(16) : (capsule ? -dp(10) : 0);
+        final int menuShift = capsule ? -dp(10) : 0;
         if (menu != null) {
             menu.setTranslationX(menuShift);
         }
@@ -897,9 +896,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             actionMode.setTranslationX(menuShift);
         }
         if (backButtonImageView != null) {
-            // [Aiqiyi] 资料页顶栏胶囊中心在 16+22dp；图标同步内移，并在 54dp 视图里补 1dp 垂直居中。
-            backButtonImageView.setTranslationX(aiqiyiProfileTopCapsules ? dp(11) : (capsule ? dp(2) : 0));
-            backButtonImageView.setTranslationY(aiqiyiProfileTopCapsules ? dp(1) : 0);
+            backButtonImageView.setTranslationX(capsule ? dp(2) : 0);
         }
         requestLayout();
         invalidate();
@@ -1936,7 +1933,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
 
             if (glassMode && menu != null) {
-                menu.setTranslationX(-lerp((float) dp(10), aiqiyiProfileTopCapsules ? dp(16) : dp(5), searchFieldVisibleAlpha));
+                menu.setTranslationX(-lerp((float) dp(10), dp(5), searchFieldVisibleAlpha));
             }
             if (backgroundUpdateListener != null) {
                 backgroundUpdateListener.run();
@@ -3217,12 +3214,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
                 }
                 if (aiqiyiProfileTopCapsules) {
-                    // [Aiqiyi] 对齐 Telegram-iOS：顶栏 44pt 行，返回/二维码按钮 44pt 圆形，左边距 16pt。
-                    final int size = dp(44);
-                    final float cy = (t + b) / 2f;
-                    final float topC = cy - size / 2f;
-                    final float leftC = dp(16);
-                    drawAiqiyiProfileCapsule(canvas, leftC, topC, leftC + size, topC + size);
+                    final int pIn = dp(6);
+                    drawAiqiyiProfileCapsule(canvas, 0 + pIn, t + pIn, Math.max(0 + pIn, getBackPillWidth() - pIn), b - pIn);
                 } else {
                     glassDrawableBack.setBounds(0, t, getBackPillWidth(), b);
                     if (aiqiyiHeader) {
@@ -3244,13 +3237,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if ((glassDrawableMenu != null || aiqiyiProfileTopCapsules) && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !(aiqiyiHeader && searchFactor > 0f) && (!aiqiyiHeader || aiqiyiProfileTopCapsules || (aiqiyiVisibleMenuPillWidth() > 0 && !isSearchFieldVisible()))) {
                 final int aiqiyiMenuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
                 if (aiqiyiProfileTopCapsules) {
-                    // [Aiqiyi] 对齐 Telegram-iOS：右侧按钮组按 section 合并为一颗胶囊；单个按钮即 44pt 圆形。
-                    final int size = dp(44);
-                    final float cy = (t + b) / 2f;
-                    final float topC = cy - size / 2f;
-                    final float rightC = getWidth() - dp(16);
-                    final float groupWidth = Math.max(size, menuWidth + dp(2));
-                    drawAiqiyiProfileCapsule(canvas, rightC - groupWidth, topC, rightC, topC + size);
+                    final int pIn = dp(6);
+                    drawAiqiyiProfileCapsule(canvas, aiqiyiMenuLeft + pIn, t + pIn, getWidth() - pIn, b - pIn);
                 } else {
                     glassDrawableMenu.setBounds(aiqiyiMenuLeft, t, getWidth(), b);
                     glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
