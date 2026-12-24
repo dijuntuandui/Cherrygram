@@ -580,7 +580,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             .setPadding(dp(6));
 
         if (menu != null) {
-            menu.setTranslationX(-dp(10));
+            menu.setTranslationX(aiqiyiProfileTopCapsules ? -dp(16) : -dp(10));
             menu.setGlassMode(true);
         }
         if (actionMode != null) {
