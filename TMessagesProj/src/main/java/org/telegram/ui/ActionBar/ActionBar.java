@@ -589,6 +589,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
         if (backButtonImageView != null) {
             backButtonImageView.setTranslationX(aiqiyiProfileTopCapsules ? dp(11) : dp(2));
+            backButtonImageView.setTranslationY(aiqiyiProfileTopCapsules ? dp(1) : 0);
         }
     }
 
@@ -888,7 +889,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableMenu.setRadius(radius);
             glassDrawableMenu.setPadding(padding);
         }
-        final int menuShift = capsule ? -dp(10) : 0;
+        final int menuShift = aiqiyiProfileTopCapsules ? -dp(16) : (capsule ? -dp(10) : 0);
         if (menu != null) {
             menu.setTranslationX(menuShift);
         }
@@ -896,7 +897,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             actionMode.setTranslationX(menuShift);
         }
         if (backButtonImageView != null) {
-            backButtonImageView.setTranslationX(capsule ? dp(2) : 0);
+            // [Aiqiyi] 资料页顶栏胶囊中心在 16+22dp；图标同步内移，并在 54dp 视图里补 1dp 垂直居中。
+            backButtonImageView.setTranslationX(aiqiyiProfileTopCapsules ? dp(11) : (capsule ? dp(2) : 0));
+            backButtonImageView.setTranslationY(aiqiyiProfileTopCapsules ? dp(1) : 0);
         }
         requestLayout();
         invalidate();
