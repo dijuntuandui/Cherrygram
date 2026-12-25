@@ -785,6 +785,11 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         balBg.setCornerRadius(AndroidUtilities.dp(23));
         balBg.setStroke(Math.max(1, AndroidUtilities.dp(0.6f)), Theme.multAlpha(getThemedColor(Theme.key_divider), 0.6f));
         balanceView.setBackground(balBg);
+        balanceView.addOnLayoutChangeListener((v, l, t, rr, b, ol, ot, or, ob) -> {
+            if (simpleActionBar != null && rr - l > 0) {
+                simpleActionBar.setTitleMinSideInset((rr - l) + AndroidUtilities.dp(10));
+            }
+        });
         simpleActionBar.addView(balanceView, LayoutHelper.createFrame(
                 LayoutHelper.WRAP_CONTENT, 46 + AndroidUtilities.dp(12), Gravity.RIGHT));
 
