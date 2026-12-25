@@ -43,6 +43,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -91,8 +92,10 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.AccountFrozenAlert;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.INavigationLayout;
+import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -127,6 +130,7 @@ import org.telegram.ui.Components.TypefaceSpan;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
+import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PremiumPreviewFragment;
@@ -138,6 +142,9 @@ import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stars.StarsIntroActivity;
 import org.telegram.ui.Stars.StarsReactionsSheet;
 import org.telegram.ui.Stories.recorder.HintView2;
+import org.telegram.utils.glass.compat.BaseFragmentSimpleGlass;
+import org.telegram.utils.glass.compat.GlassEngine;
+import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -152,6 +159,23 @@ import uz.unnarsx.cherrygram.core.helpers.DeletedGiftsManager;
 
 public class GiftSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
     private boolean browseCollectibles;
+    private boolean browseTabApplied;
+    private StarParticlesView particlesView;
+    private LinkSpanDrawable.LinksTextView subtitleStarsView2;
+
+    private final GlassEngine glassEngine = new GlassEngine();
+    private SimpleActionBar simpleActionBar;
+    private View headerFadeView;
+    private static final int TABS_ROW_DP = 52, TABS_HEIGHT_DP = 40;
+    private View tabsPlaceholder;
+    private FrameLayout tabsContainer;
+    private ViewPagerFixed.TabsView tabsView;
+    private final ArrayList<CharSequence> shownTabs = new ArrayList<>();
+    private boolean tabsShown;
+    private int tabsPosition = -1;
+    private boolean headerPremiumShown;
+    private boolean headerTitleShown;
+    private TextView premiumTitleView, starsTitleView;
 
 
     private final int currentAccount;
@@ -257,7 +281,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         topView.setClipChildren(false);
         topView.setClipToPadding(false);
 
-        final StarParticlesView particlesView = StarsIntroActivity.makeParticlesView(context, 70, 0);
+        particlesView = StarsIntroActivity.makeParticlesView(context, 70, 0);
         topView.addView(particlesView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         avatarImageView.setRoundRadius(dp(42));
@@ -269,14 +293,13 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             dismiss();
             lastFragment.presentFragment(ProfileActivity.of(dialogId));
         });
-        topView.addView(balanceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, -3, -10, 0));
 
         final LinearLayout bottomView = new LinearLayout(context);
         bottomView.setOrientation(LinearLayout.VERTICAL);
 
         premiumHeaderView.addView(bottomView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL_HORIZONTAL | Gravity.TOP));
 
-        final TextView titleView = new TextView(context);
+        final TextView titleView = premiumTitleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
         titleView.setTypeface(AndroidUtilities.bold());
         titleView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
@@ -313,7 +336,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         starsHeaderView = new LinearLayout(context);
         starsHeaderView.setOrientation(LinearLayout.VERTICAL);
 
-        final TextView titleStarsView = new TextView(context);
+        final TextView titleStarsView = starsTitleView = new TextView(context);
         titleStarsView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
         titleStarsView.setTypeface(AndroidUtilities.bold());
         titleStarsView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
@@ -355,7 +378,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         if (self) {
             starsHeaderView.addView(subtitleLayout, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 9, 0, 4));
 
-            final LinkSpanDrawable.LinksTextView subtitleStarsView2 = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
+            subtitleStarsView2 = new LinkSpanDrawable.LinksTextView(context, resourcesProvider);
             subtitleStarsView2.setLinkTextColor(Theme.getColor(Theme.key_chat_messageLinkIn, resourcesProvider));
             subtitleStarsView2.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             subtitleStarsView2.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
@@ -677,6 +700,199 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
         actionBar.setTitle(getTitle());
         NotificationCenter.listenEmojiLoading(actionBar.getTitleTextView());
+        setupSimpleHeader(context);
+    }
+
+    /**
+     * Cherrygram 新礼物商城 UI：玻璃顶栏（SimpleActionBar + 余额玻璃胶囊）、
+     * 悬浮在列表上的胶囊 tabs、滚动折叠标题。
+     */
+    private void setupSimpleHeader(Context context) {
+        AndroidUtilities.removeFromParent(actionBar);
+        showShadow = false;
+
+        final BaseFragmentSimpleGlass glass = new BaseFragmentSimpleGlass(glassEngine,
+                () -> getThemedColor(Theme.key_dialogGiftsBackground));
+        final FrameLayout container = (FrameLayout) containerView;
+
+        headerFadeView = new View(context);
+        container.addView(headerFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
+        AndroidUtilities.setViewLayoutMargins(headerFadeView, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
+        headerFadeView.setBackground(glass.createActionBarFadeDrawable(headerFadeView));
+
+        tabsPlaceholder = new View(context);
+        tabsView = new ViewPagerFixed.TabsView(context, true, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE, resourcesProvider);
+        tabsView.tabMarginDp = 12;
+        tabsView.setColors(Theme.key_windowBackgroundWhiteGrayText2,
+                Theme.key_windowBackgroundWhiteBlackText,
+                Theme.key_windowBackgroundWhiteGrayText2,
+                Theme.key_listSelector,
+                Theme.key_windowBackgroundWhite);
+        tabsView.setDelegate(new ViewPagerFixed.TabsView.TabsViewDelegate() {
+            @Override
+            public void onPageSelected(int page, boolean forward) {
+                selectTab(page);
+            }
+        });
+        final android.text.TextPaint tabsTextPaint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        tabsContainer = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                tabsTextPaint.setTextSize(AndroidUtilities.dp(14));
+                tabsTextPaint.setTypeface(AndroidUtilities.bold());
+                int width = AndroidUtilities.dp(14);
+                for (int i = 0; i < shownTabs.size(); ++i) {
+                    width += (int) Math.ceil(tabsTextPaint.measureText(shownTabs.get(i).toString())) + AndroidUtilities.dp(24);
+                }
+                final int full = MeasureSpec.getSize(widthMeasureSpec);
+                width = Math.min(width, Math.max(0, full - AndroidUtilities.dp(32)));
+                final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) tabsView.getLayoutParams();
+                params.width = width;
+                params.leftMargin = (full - width) / 2;
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        tabsContainer.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, TABS_HEIGHT_DP, Gravity.TOP | Gravity.LEFT));
+        tabsContainer.setVisibility(View.GONE);
+        container.addView(tabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, TABS_HEIGHT_DP, Gravity.TOP));
+        AndroidUtilities.setViewLayoutMargins(tabsContainer, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
+
+        simpleActionBar = new SimpleActionBar(context, resourcesProvider);
+        simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setTitle(getTitle());
+        simpleActionBar.setTitlesAlpha(0);
+        simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) {
+                    dismiss();
+                }
+            }
+        });
+        glass.setViews(container, recyclerListView, simpleActionBar, resourcesProvider);
+        AndroidUtilities.setViewLayoutMargins(simpleActionBar, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
+        simpleActionBar.setBackground(null);
+
+        balanceView.setBackground(glass.factory.create(balanceView)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider))
+                .setRadius(AndroidUtilities.dp(23))
+                .setPadding(AndroidUtilities.dp(6)));
+        simpleActionBar.addView(balanceView, LayoutHelper.createFrame(
+                LayoutHelper.WRAP_CONTENT, 46 + AndroidUtilities.dp(12), Gravity.RIGHT));
+
+        glassEngine.setRoot(containerView);
+        adapter.update(false);
+    }
+
+    private void setTabs(ArrayList<CharSequence> tabs) {
+        if (tabsView == null) {
+            return;
+        }
+        if (!shownTabs.equals(tabs)) {
+            shownTabs.clear();
+            shownTabs.addAll(tabs);
+            tabsView.removeTabs();
+            for (int i = 0; i < tabs.size(); ++i) {
+                tabsView.addTab(i, tabs.get(i));
+            }
+            tabsView.finishAddingTabs();
+            tabsContainer.requestLayout();
+        }
+        if (selectedTab >= 0 && tabsView.getCurrentTabId() != selectedTab) {
+            tabsView.selectTabWithId(selectedTab, 1f);
+        }
+    }
+
+    @Override
+    protected void onPreDraw(Canvas canvas, int top, float progressToFullView) {
+        super.onPreDraw(canvas, top, progressToFullView);
+        updateHeader();
+    }
+
+    private float getFirstItemTop() {
+        float itemTop = Float.MAX_VALUE;
+        for (int i = 0; i < recyclerListView.getChildCount(); ++i) {
+            final View child = recyclerListView.getChildAt(i);
+            final int position = recyclerListView.getChildAdapterPosition(child);
+            if (position == 1) {
+                return child.getY() + recyclerListView.getY();
+            } else if (position > 1) {
+                itemTop = -Float.MAX_VALUE;
+            }
+        }
+        return itemTop == Float.MAX_VALUE ? recyclerListView.getHeight() : itemTop;
+    }
+
+    private float getBottomInSheet(View view) {
+        if (view == null || !view.isAttachedToWindow()) {
+            return Float.NaN;
+        }
+        float y = view.getHeight();
+        View v = view;
+        while (v != null && v != recyclerListView) {
+            y += v.getY();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return v == recyclerListView ? y + recyclerListView.getY() : Float.NaN;
+    }
+
+    private void updateHeader() {
+        if (simpleActionBar == null || tabsContainer == null || headerFadeView == null) {
+            return;
+        }
+        final int statusBar = AndroidUtilities.statusBarHeight;
+        final int rowHeight = ActionBar.getCurrentActionBarHeight();
+        final float headerTranslation = Math.max(0, getFirstItemTop() - statusBar);
+        simpleActionBar.setTranslationY(headerTranslation);
+        final float pinned = Utilities.clamp01(1f - headerTranslation / AndroidUtilities.dp(24));
+        final float headerBottom = headerTranslation + statusBar + rowHeight;
+
+        final TextView firstTitle = headerPremiumShown ? premiumTitleView : starsTitleView;
+        final float titleBottom = getBottomInSheet(firstTitle);
+        final boolean titleShown = Float.isNaN(titleBottom)
+                ? getFirstItemTop() == -Float.MAX_VALUE : titleBottom < headerBottom;
+        if (titleShown != headerTitleShown) {
+            headerTitleShown = titleShown;
+            simpleActionBar.setTitlesAlpha(titleShown ? 1f : 0f);
+        }
+
+        int fadeHeight = statusBar + rowHeight + AndroidUtilities.dp(6);
+        if (tabsShown) {
+            float tabsY = Float.NaN;
+            final View holder = tabsPlaceholder.getParent() instanceof View ? (View) tabsPlaceholder.getParent() : null;
+            if (holder != null && holder.getParent() == recyclerListView) {
+                tabsPosition = recyclerListView.getChildAdapterPosition(holder);
+                tabsY = holder.getY() + recyclerListView.getY() + AndroidUtilities.dp((TABS_ROW_DP - TABS_HEIGHT_DP) / 2f);
+            }
+            final float pinnedY = headerTranslation + BaseFragmentSimpleGlass.getPillGlassTop(statusBar);
+            if (Float.isNaN(tabsY)) {
+                final View first = recyclerListView.getChildCount() > 0 ? recyclerListView.getChildAt(0) : null;
+                final boolean scrolledAway = first != null && tabsPosition >= 0
+                        && recyclerListView.getChildAdapterPosition(first) > tabsPosition;
+                tabsY = scrolledAway ? pinnedY : containerView.getHeight();
+            }
+            final float y = Math.max(pinnedY, tabsY);
+            tabsContainer.setTranslationY(y);
+            tabsContainer.setVisibility(View.VISIBLE);
+            final float pinnedBottom = pinnedY + AndroidUtilities.dp(TABS_HEIGHT_DP + 6) - headerTranslation;
+            fadeHeight = Math.max(fadeHeight, Math.round(pinnedBottom - Math.max(0, y - pinnedY)));
+        } else {
+            tabsContainer.setVisibility(View.GONE);
+        }
+        headerFadeView.setTranslationY(headerTranslation);
+        headerFadeView.setAlpha(pinned);
+        if (headerFadeView.getLayoutParams().height != fadeHeight) {
+            headerFadeView.getLayoutParams().height = fadeHeight;
+            headerFadeView.requestLayout();
+        }
+    }
+
+    @Override
+    public void updateTitle() {
+        super.updateTitle();
+        if (simpleActionBar != null) {
+            simpleActionBar.setTitle(getTitle());
+        }
     }
 
     private boolean shownCollectiblesInfo;
@@ -925,10 +1141,14 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
     }
 
     public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        tabsShown = false;
+        tabsPosition = -1;
+        headerPremiumShown = false;
         boolean pushedTopView = false;
         if (!self && dialogId >= 0 && !(userSettings != null && userSettings.disallow_premium_gifts)) {
             items.add(UItem.asCustom(topView));
             pushedTopView = true;
+            headerPremiumShown = true;
             items.add(UItem.asCustom(premiumHeaderView));
             if (premiumTiers != null && !premiumTiers.isEmpty()) {
                 for (GiftPremiumBottomSheet.GiftTier tier : premiumTiers) {
@@ -1012,8 +1232,14 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
 
             TAB_COLLECTIBLES = tabs.size();
             tabs.add(getString(R.string.Gift2TabCollectibles));
+            if (browseCollectibles && !browseTabApplied) {
+                browseTabApplied = true;
+                selectedTab = TAB_COLLECTIBLES;
+            }
 
-            items.add(Tabs.Factory.asTabs(1, tabs, selectedTab, this::selectTab));
+            items.add(UItem.asCustomShadow(tabsPlaceholder, TABS_ROW_DP));
+            tabsShown = true;
+            setTabs(tabs);
             setShowCollectiblesInfo(selectedTab == TAB_COLLECTIBLES && !self && dialogId >= 0);
 
             final ArrayList<TL_stars.StarGift> finalGifts;
@@ -1063,15 +1289,33 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
     }
 
 
-    /** Aiqiyi/QrShare: opens on the Collectibles tab (QR screen's "Browse Gifts"). */
+    /** Opens on the Collectibles tab with gold glitter and a single centred paragraph. */
     public void setBrowseCollectibles() {
-        // Aiqiyi: upstream opens the Collectibles tab with gold particles; this fork has no
-        // subtitleStarsView2 field (it is a local in init()), so keep it a no-op for compilation.
+        if (browseCollectibles) return;
         browseCollectibles = true;
+        if (particlesView != null && particlesView.getParent() instanceof ViewGroup) {
+            final ViewGroup parent = (ViewGroup) particlesView.getParent();
+            final int index = parent.indexOfChild(particlesView);
+            parent.removeView(particlesView);
+            particlesView = StarsIntroActivity.makeParticlesView(getContext(), 250, 2);
+            parent.addView(particlesView, index, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+        if (subtitleStarsView2 != null) {
+            subtitleStarsView.setText(getString(R.string.Gift2StarsCollectibleInfo));
+            if (Build.VERSION.SDK_INT >= 23) {
+                subtitleStarsView.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+            }
+            subtitleStarsView2.setVisibility(View.GONE);
+        }
+        adapter.update(false);
     }
+
     private void selectTab(int tab) {
         if (selectedTab == tab) return;
         selectedTab = tab;
+        if (tabsView != null && tabsView.getCurrentTabId() != tab) {
+            tabsView.selectTabWithId(tab, 1f);
+        }
         itemAnimator.endAnimations();
         adapter.update(true);
     }
