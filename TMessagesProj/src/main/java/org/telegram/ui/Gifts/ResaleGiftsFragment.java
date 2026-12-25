@@ -83,7 +83,9 @@ import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
-import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.utils.glass.compat.BaseFragmentSimpleGlass;
+import org.telegram.utils.glass.compat.GlassEngine;
+import org.telegram.utils.glass.compat.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.blur3.source.BlurredBackgroundSourceColor;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stars.StarGiftSheet;
@@ -128,6 +130,8 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
     private BackDrawable backDrawable;
     private SimpleActionBar simpleActionBar;
+    private BaseFragmentSimpleGlass simpleGlass;
+    private final GlassEngine glassEngine = new GlassEngine();
     private View filtersDivider;
     private UniversalRecyclerView listView;
     private FrameLayout clearFiltersContainer;
@@ -151,18 +155,42 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
 
-        final int solidBg = 0xFF000000 | Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider);
-        final int solidText = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourceProvider);
-        final int solidPill = 0xFF000000 | Theme.blendOver(solidBg, Theme.multAlpha(solidText, 0.09f));
-        final int solidStroke = Theme.multAlpha(Theme.getColor(Theme.key_divider, resourceProvider), 0.7f);
-        final int headerHeight = ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight;
+        final int backgroundColor = Theme.blendOver(
+            Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider),
+            Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourceProvider), 0.04f)
+        );
+        final int statusBar = AndroidUtilities.statusBarHeight;
+        final int headerBase = statusBar + ActionBar.getCurrentActionBarHeight();
         final int filterRowHeight = 52;
+        final int filterTop = BaseFragmentSimpleGlass.getPillGlassTop(statusBar) - dp(6);
+        final int listPaddingTop = filterTop + filterRowHeight + dp(4);
 
-        final FrameLayout headerContainer = new FrameLayout(context);
-        headerContainer.setBackgroundColor(solidBg);
+        simpleGlass = new BaseFragmentSimpleGlass(glassEngine, () -> getThemedColor(Theme.key_windowBackgroundWhite));
+
+        SizeNotifierFrameLayout fragmentView = new SizeNotifierFrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                LayoutParams lp = (LayoutParams) filterScrollView.getLayoutParams();
+                lp.topMargin = filterTop;
+
+                lp = (LayoutParams) filtersDivider.getLayoutParams();
+                lp.topMargin = filterTop;
+
+                lp = (LayoutParams) listView.getLayoutParams();
+                lp.topMargin = 0;
+
+                lp = (LayoutParams) emptyView.getLayoutParams();
+                lp.topMargin = headerBase;
+
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        fragmentView.setBackgroundColor(backgroundColor);
+        this.fragmentView = fragmentView;
 
         simpleActionBar = new SimpleActionBar(context, resourceProvider);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setOccupyStatusBar(true);
         simpleActionBar.setTitle(gift_name);
         simpleActionBar.setSubtitle(list.getTotalCount() <= 0 ? getString(R.string.Gift2ResaleNoCount) : LocaleController.formatPluralStringComma("Gift2ListingsCount", list.getTotalCount()));
         simpleActionBar.setTitleColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourceProvider));
@@ -176,35 +204,12 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 }
             }
         });
-        View backButton = simpleActionBar.getBackButton();
-        if (backButton != null) {
-            backButton.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(44), solidPill, 0xFF000000 | Theme.blendOver(solidPill, Theme.multAlpha(solidText, 0.15f))));
-        }
-        headerContainer.addView(simpleActionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, ActionBar.getCurrentActionBarHeight(), Gravity.TOP, 0, AndroidUtilities.statusBarHeight, 0, 0));
-
-        SizeNotifierFrameLayout fragmentView = new SizeNotifierFrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                LayoutParams lp = (LayoutParams) filterScrollView.getLayoutParams();
-                lp.topMargin = headerHeight;
-
-                lp = (LayoutParams) filtersDivider.getLayoutParams();
-                lp.topMargin = headerHeight;
-
-                lp = (LayoutParams) listView.getLayoutParams();
-                lp.topMargin = headerHeight;
-
-                lp = (LayoutParams) emptyView.getLayoutParams();
-                lp.topMargin = headerHeight;
-
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
-        fragmentView.setBackgroundColor(solidBg);
-        this.fragmentView = fragmentView;
 
         final ResaleBalancePill balanceView = new ResaleBalancePill(context, currentAccount, resourceProvider);
-        balanceView.setBackground(solidRoundRect(solidPill, dp(23), solidStroke));
+        balanceView.setBackground(simpleGlass.factory.create(balanceView)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
+                .setRadius(dp(23))
+                .setPadding(dp(6)));
         ScaleStateListAnimator.apply(balanceView);
         balanceView.setOnClickListener(v -> {
             if (balanceView.lastBalance <= 0) return;
@@ -215,7 +220,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 simpleActionBar.setTitleMinSideInset((rr - l) + dp(10));
             }
         });
-        simpleActionBar.addView(balanceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, dp(46), Gravity.RIGHT, 0, 0, 8, 0));
+        simpleActionBar.addView(balanceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, dp(46) + dp(12), Gravity.RIGHT, 0, 0, 6, 0));
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, this::onItemLongClick) {
             @Override
@@ -238,10 +243,16 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                     .start();
             }
         });
-        listView.setPadding(0, dp(56), 0, dp(56 + 45));
+        listView.setPadding(0, listPaddingTop, 0, dp(56 + 56));
         listView.setClipToPadding(false);
         fragmentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 7.33f, 0, 7.33f, -45));
-        fragmentView.addView(headerContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, headerHeight, Gravity.TOP));
+        final View listTopOverlay = new View(context);
+        fragmentView.addView(listTopOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
+        simpleGlass.setViews(fragmentView, listView, simpleActionBar, resourceProvider);
+        simpleActionBar.setBackground(null);
+        listTopOverlay.setBackground(simpleGlass.createActionBarFadeDrawable(listTopOverlay));
+        listTopOverlay.getLayoutParams().height = filterTop + filterRowHeight + dp(6);
+        glassEngine.setRoot(fragmentView);
 
         emptyView = new LargeEmptyView(context, v -> {
             list.notSelectedBackdropAttributes.clear();
@@ -296,7 +307,10 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
         onlyStarsContainer = new FrameLayout(context);
         onlyStarsContainer.setPadding(dp(8), dp(8), dp(8), dp(8));
-        onlyStarsContainer.setBackground(solidRoundRect(solidPill, dp(26), solidStroke));
+        onlyStarsContainer.setBackground(simpleGlass.factory.create(onlyStarsContainer)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
+                .setPadding(dp(8))
+                .setRadius(dp(26)));
         onlyStarsContainer.setOnClickListener(v -> {
             if (list != null) {
                 list.starsOnly = !list.starsOnly;
@@ -316,7 +330,10 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
 
         clearFiltersContainer = new FrameLayout(context);
         clearFiltersContainer.setPadding(dp(8), dp(8), dp(8), dp(8));
-        clearFiltersContainer.setBackground(solidRoundRect(solidPill, dp(26), solidStroke));
+        clearFiltersContainer.setBackground(simpleGlass.factory.create(clearFiltersContainer)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
+                .setPadding(dp(8))
+                .setRadius(dp(22)));
         fragmentView.addView(clearFiltersContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44 + 8 + 8, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, AndroidUtilities.navigationBarHeight / AndroidUtilities.density));
 
         clearFiltersButton = new TextView(context);
@@ -727,10 +744,10 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         final int padding = dp(Filter.GLASS_PADDING_DP);
         final FrameLayout pill = new FrameLayout(getContext());
         pill.setPadding(padding, padding, padding, padding);
-        final int solidBg = 0xFF000000 | getThemedColor(Theme.key_windowBackgroundWhite);
-        final int solidText = getThemedColor(Theme.key_windowBackgroundWhiteBlackText);
-        final int solidPill = 0xFF000000 | Theme.blendOver(solidBg, Theme.multAlpha(solidText, 0.09f));
-        pill.setBackground(solidRoundRect(solidPill, dp(26), Theme.multAlpha(getThemedColor(Theme.key_divider), 0.7f)));
+        pill.setBackground(simpleGlass.factory.create(pill)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
+                .setRadius(dp(26))
+                .setPadding(padding));
         pill.addView(filter, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 40));
         pill.setOnClickListener(v -> filter.performClick());
         ScaleStateListAnimator.apply(pill);
