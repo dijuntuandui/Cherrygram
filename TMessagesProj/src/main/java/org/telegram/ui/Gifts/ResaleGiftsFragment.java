@@ -155,15 +155,12 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         iBlur3Factory = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
 
-        final int backgroundColor = Theme.blendOver(
-            Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider),
-            Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourceProvider), 0.04f)
-        );
+        final int backgroundColor = 0xFF000000 | Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider);
         final int statusBar = AndroidUtilities.statusBarHeight;
         final int headerBase = statusBar + ActionBar.getCurrentActionBarHeight();
         final int filterRowHeight = 52;
         final int filterTop = BaseFragmentSimpleGlass.getPillGlassTop(statusBar) - dp(6);
-        final int listPaddingTop = filterTop + filterRowHeight + dp(4);
+        final int listPaddingTop = filterTop + filterRowHeight - dp(6) + dp(4);
 
         simpleGlass = new BaseFragmentSimpleGlass(glassEngine, () -> getThemedColor(Theme.key_windowBackgroundWhite));
 
@@ -769,6 +766,8 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         private final int currentAccount;
         private final TextView starsView;
         private final TextView tonView;
+        private final ColoredImageSpan[] starRef = new ColoredImageSpan[1];
+        private final ColoredImageSpan[] tonRef = new ColoredImageSpan[1];
         public long lastBalance = -1;
 
         public ResaleBalancePill(Context context, int currentAccount, Theme.ResourcesProvider resourcesProvider) {
@@ -788,7 +787,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             addView(starsView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 18, Gravity.RIGHT));
 
             tonView = new TextView(context);
-            tonView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText3, resourcesProvider));
+            tonView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
             tonView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
             tonView.setTypeface(AndroidUtilities.bold());
             tonView.setGravity(Gravity.RIGHT);
@@ -829,14 +828,17 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
             }
             long balance = c.getBalance().amount;
             lastBalance = balance;
-            starsView.setText("\u2B50 " + LocaleController.formatNumber(balance, ' '));
+            starsView.setText(StarsIntroActivity.replaceStarsWithPlain("⭐️" + LocaleController.formatNumber(balance, ' '), 0.7f, starRef));
             AmountUtils.Amount ton = tc != null && tc.balanceAvailable()
                     ? tc.getBalanceAmount() : AmountUtils.Amount.fromNano(0, AmountUtils.Currency.TON);
             if (ton.isZero()) {
                 tonView.setVisibility(GONE);
             } else {
                 tonView.setVisibility(VISIBLE);
-                tonView.setText(ton.asFormatString());
+                tonView.setText(StarsIntroActivity.replaceStarsWithPlain(true, "⭐️" + ton.round(2).asFormatString(), 0.7f, tonRef));
+                if (tonRef[0] != null) {
+                    tonRef[0].setColorKey(Theme.key_telegram_color_text);
+                }
             }
         }
     }
