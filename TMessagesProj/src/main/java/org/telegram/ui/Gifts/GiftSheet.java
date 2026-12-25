@@ -33,6 +33,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
@@ -224,8 +225,9 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         this.self = UserConfig.getInstance(currentAccount).getClientUserId() == dialogId;
         this.options = options;
         this.closeParentSheet = closeParentSheet;
-        setBackgroundColor(Theme.getColor(Theme.key_dialogGiftsBackground));
-        fixNavigationBar(Theme.getColor(Theme.key_dialogGiftsBackground));
+        final int solidSheetBg = 0xFF000000 | Theme.getColor(Theme.key_dialogGiftsBackground, resourcesProvider);
+        setBackgroundColor(solidSheetBg);
+        fixNavigationBar(solidSheetBg);
         myGifts = StarsController.getInstance(currentAccount).getProfileGiftsList(UserConfig.getInstance(currentAccount).getClientUserId());
 
         StarsController.getInstance(currentAccount).loadStarGifts();
@@ -718,7 +720,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         headerFadeView = new View(context);
         container.addView(headerFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
         AndroidUtilities.setViewLayoutMargins(headerFadeView, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
-        headerFadeView.setBackground(glass.createActionBarFadeDrawable(headerFadeView));
+        headerFadeView.setBackgroundColor(0xFF000000 | getThemedColor(Theme.key_dialogGiftsBackground));
 
         tabsPlaceholder = new View(context);
         tabsView = new ViewPagerFixed.TabsView(context, true, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE, resourcesProvider);
@@ -728,6 +730,11 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
                 Theme.key_windowBackgroundWhiteGrayText2,
                 Theme.key_listSelector,
                 Theme.key_windowBackgroundWhite);
+        GradientDrawable tabsBg = new GradientDrawable();
+        tabsBg.setColor(0xFF000000 | getThemedColor(Theme.key_dialogGiftsBackground));
+        tabsBg.setCornerRadius(AndroidUtilities.dp(TABS_HEIGHT_DP / 2f));
+        tabsBg.setStroke(Math.max(1, AndroidUtilities.dp(0.6f)), Theme.multAlpha(getThemedColor(Theme.key_divider), 0.6f));
+        tabsView.setBackground(tabsBg);
         tabsView.setDelegate(new ViewPagerFixed.TabsView.TabsViewDelegate() {
             @Override
             public void onPageSelected(int page, boolean forward) {
@@ -771,12 +778,13 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
         });
         glass.setViews(container, recyclerListView, simpleActionBar, resourcesProvider);
         AndroidUtilities.setViewLayoutMargins(simpleActionBar, backgroundPaddingLeft, 0, backgroundPaddingLeft, 0);
-        simpleActionBar.setBackground(null);
+        simpleActionBar.setBackgroundColor(0xFF000000 | getThemedColor(Theme.key_dialogGiftsBackground));
 
-        balanceView.setBackground(glass.factory.create(balanceView)
-                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider))
-                .setRadius(AndroidUtilities.dp(23))
-                .setPadding(AndroidUtilities.dp(6)));
+        GradientDrawable balBg = new GradientDrawable();
+        balBg.setColor(0xFF000000 | Theme.blendOver(getThemedColor(Theme.key_dialogGiftsBackground), Theme.multAlpha(getThemedColor(Theme.key_dialogTextBlack), 0.08f)));
+        balBg.setCornerRadius(AndroidUtilities.dp(23));
+        balBg.setStroke(Math.max(1, AndroidUtilities.dp(0.6f)), Theme.multAlpha(getThemedColor(Theme.key_divider), 0.6f));
+        balanceView.setBackground(balBg);
         simpleActionBar.addView(balanceView, LayoutHelper.createFrame(
                 LayoutHelper.WRAP_CONTENT, 46 + AndroidUtilities.dp(12), Gravity.RIGHT));
 
@@ -880,7 +888,7 @@ public class GiftSheet extends BottomSheetWithRecyclerListView implements Notifi
             tabsContainer.setVisibility(View.GONE);
         }
         headerFadeView.setTranslationY(headerTranslation);
-        headerFadeView.setAlpha(pinned);
+        headerFadeView.setAlpha(1f);
         if (headerFadeView.getLayoutParams().height != fadeHeight) {
             headerFadeView.getLayoutParams().height = fadeHeight;
             headerFadeView.requestLayout();
