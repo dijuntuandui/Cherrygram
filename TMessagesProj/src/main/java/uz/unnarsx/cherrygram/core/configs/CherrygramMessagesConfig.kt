@@ -183,6 +183,12 @@ object CherrygramMessagesConfig {
     var translationTarget by sharedPreferences.string("translationTarget", "app")
     var translationTargetGemini by sharedPreferences.string("translationTargetGemini", LocaleController.getInstance().currentLocale.language)
     /** Translator finish */
+
+    /** Aiqiyi start */
+    /** 「顶栏常驻翻译」：开启后翻译条对所有人常驻，绕过会员限制 */
+    var aiqiyiTranslateBarAlways by sharedPreferences.boolean("CG_AiqiyiTranslateBarAlways", false)
+    /** Aiqiyi finish */
+
     /** Misc finish */
 
 }

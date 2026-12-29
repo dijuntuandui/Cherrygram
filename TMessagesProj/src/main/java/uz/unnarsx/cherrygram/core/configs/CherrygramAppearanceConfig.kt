@@ -117,4 +117,12 @@ object CherrygramAppearanceConfig {
     var marketPlaceDrawerButton by sharedPreferences.boolean("AP_MarketplaceDrawerButton", true)
     /** Drawer items finish */
 
+    /** Aiqiyi start */
+    /** 自定义顶栏标题（主列表与聊天页顶栏） */
+    var customAppTitle by sharedPreferences.string("AP_CustomAppTitle", "")
+    /** 自定义输入栏提示文字 */
+    var aiqiyiInputHintEnabled by sharedPreferences.boolean("AP_AiqiyiInputHintEnabled", false)
+    var aiqiyiInputHintText by sharedPreferences.string("AP_AiqiyiInputHintText", "")
+    /** Aiqiyi finish */
+
 }

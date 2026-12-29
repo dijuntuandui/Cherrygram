@@ -11827,7 +11827,31 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public final ColoredImageSpan[] spans = new ColoredImageSpan[1];
+
+    /** [Aiqiyi] 自定义输入栏提示文字：替换输入框占位符（返回 true 表示已接管） */
+    private boolean applyAiqiyiInputHint(boolean animated) {
+        if (messageEditText == null) {
+            return false;
+        }
+        boolean enabled = false;
+        String text = null;
+        try {
+            enabled = uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiInputHintEnabled();
+            text = uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiInputHintText();
+        } catch (Throwable ignored) {
+        }
+        if (!enabled || text == null || text.trim().isEmpty()) {
+            return false;
+        }
+        messageEditText.setHintText(text.trim(), animated);
+        return true;
+    }
+
     public void updateFieldHint(boolean animated) {
+        // [Aiqiyi] 自定义提示文字：开启时直接替换输入框占位符
+        if (applyAiqiyiInputHint(animated)) {
+            return;
+        }
         if (messageEditText == null) {
             return;
         }

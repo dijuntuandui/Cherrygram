@@ -68,6 +68,7 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
     private final int proxyRow = 9;
 
     private final int alternativeSupportRow = 10;
+    private final int contentZoneRow = 11;
 
     private static final int MENU_EXPORT = 1;
     private static final int MENU_IMPORT = 2;
@@ -182,6 +183,18 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
                 )
                 .slug(DeeplinkHelper.DeepLinksRepo.CG_General)
         );
+        // [Aiqiyi] 通用下方：自定义内容专区
+        items.add(
+                SettingsActivity.SettingCell.Factory.of(
+                        contentZoneRow,
+                        0xFF5AA9FF, 0xFF2E6BE6,
+                        R.drawable.settings_language,
+                        getString(R.string.AQY_ContentZone),
+                        getString(R.string.AQY_ContentZone_Desc),
+                        true
+                )
+                .slug("aqy_content_zone")
+        );
         Pair<Integer, Integer> colors = TelegramSettingsHelper.Helper.INSTANCE.getProfileButtonColor(getUserConfig().getCurrentUser(), true);
         items.add(
                 SettingsActivity.SettingCell.Factory.of(
@@ -282,6 +295,8 @@ public class CGPreferencesEntry extends BaseCGPreferencesEntry {
 
         if (item.id == generalRow) {
             CherrygramPreferencesNavigator.INSTANCE.createGeneral(this);
+        } else if (item.id == contentZoneRow) {
+            CherrygramPreferencesNavigator.INSTANCE.createAiqiyiContentZone(this);
         } else if (item.id == appearanceRow) {
             CherrygramPreferencesNavigator.INSTANCE.createAppearance(this);
         } else if (item.id == chatsRow) {

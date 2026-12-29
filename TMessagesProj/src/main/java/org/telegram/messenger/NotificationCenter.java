@@ -1304,6 +1304,8 @@ public class NotificationCenter {
     public static final int cgUpdateCenterTitle = totalEvents++;
     // [Aiqiyi] 本地虚拟礼物数据变更（args: dialogId）
     public static final int aiqiyiLocalGiftUpdated = totalEvents++;
+    // [Aiqiyi] 自定义顶栏标题变更
+    public static final int aiqiyiAppTitleChanged = totalEvents++;
     /** Cherrygram finish */
 
 }

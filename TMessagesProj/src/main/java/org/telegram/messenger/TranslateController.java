@@ -1,5 +1,6 @@
 package org.telegram.messenger;
 
+import uz.unnarsx.cherrygram.core.configs.CherrygramMessagesConfig;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
@@ -91,10 +92,14 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isFeatureAvailable() {
-        return isChatTranslateEnabled() && UserConfig.getInstance(currentAccount).isPremium();
+        // [Aiqiyi] 「顶栏常驻翻译」开启时绕过会员校验
+        return CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslateBarAlways() || isChatTranslateEnabled() && UserConfig.getInstance(currentAccount).isPremium();
     }
 
     public boolean isFeatureAvailable(long dialogId) {
+        if (CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslateBarAlways()) {
+            return true;
+        }
         if (!isChatTranslateEnabled()) {
             return false;
         }
@@ -192,6 +197,9 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isDialogTranslatable(long dialogId) {
+        if (CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslateBarAlways()) {
+            return !DialogObject.isEncryptedDialog(dialogId) && getUserConfig().getClientUserId() != dialogId;
+        }
         return (
             translatableDialogs.contains(dialogId) &&
             isFeatureAvailable(dialogId) &&
