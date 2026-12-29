@@ -9,7 +9,10 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public final class WalletLocalLedger {
     public static final long NANOS_PER_TON = 1_000_000_000L;
@@ -100,6 +103,14 @@ public final class WalletLocalLedger {
 
     public static String formatTon(long nanos) {
         return BigDecimal.valueOf(nanos, 9).stripTrailingZeros().toPlainString();
+    }
+
+    private static DecimalFormat gramsFormat;
+    public static String formatGrams(long amount) {
+        final long threshold = NANOS_PER_TON / 100;
+        if (amount > -threshold && amount < threshold) return formatTon(amount);
+        if (gramsFormat == null) gramsFormat = new DecimalFormat("0.##", new DecimalFormatSymbols(Locale.US));
+        return gramsFormat.format(amount / 1_000_000_000.0);
     }
 
     public static synchronized Entry topUp(int account, long amountNanos) {

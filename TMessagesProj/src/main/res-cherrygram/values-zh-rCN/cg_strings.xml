@@ -1057,4 +1057,5 @@
     <string name="AiqiyiLocalDeviceNameHint">输入名称</string>
     <string name="AiqiyiLocalDeviceReset">恢复原始显示</string>
     <string name="AiqiyiMarkAllRead">一键已读</string>
+    <string name="WalletAttachMoney">钱包</string>
 </resources>
