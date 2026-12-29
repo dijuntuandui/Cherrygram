@@ -9,6 +9,13 @@ apply plugin: 'org.telegram.build-app-plugin'
 
 apply plugin: 'com.google.firebase.crashlytics'
 
+// [Aiqiyi] 关掉 Crashlytics 的 mapping 上传：我们这套 google-services 里没有自己的 Crashlytics 工程，
+// 上传会在打包最后一步报 Unknown error while sending file 把整轮构建打红。
+firebaseCrashlytics {
+    mappingFileUploadEnabled false
+    nativeSymbolUploadEnabled false
+}
+
 /*repositories {
     mavenCentral()
     google()
