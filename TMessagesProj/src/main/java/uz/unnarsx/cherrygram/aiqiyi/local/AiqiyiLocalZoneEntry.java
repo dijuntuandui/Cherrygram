@@ -252,7 +252,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardEnabled(!AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardEnabled());
             listView.adapter.update(true);
         } else if (item.id == localWalletLedgerRow) {
-            presentFragment(new org.telegram.ui.Wallet.WalletActivity());
+            presentFragment(new AiqiyiLocalWalletActivity());
         } else if (item.id == localWalletCardAddressRow) {
             showWalletAddressInput();
         } else if (item.id == clearLocalGiftsRow) {

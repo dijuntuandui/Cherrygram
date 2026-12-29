@@ -445,11 +445,7 @@ class TelegramSettingsHelper(
             items.add(giftsItem)
         }
 
-        val aiqiyiWalletAccount = org.telegram.messenger.UserConfig.selectedAccount
-        val aiqiyiWalletBalance = org.telegram.ui.Wallet.WalletLocalLedger.mergedBalance(
-            aiqiyiWalletAccount,
-            org.telegram.ui.Wallet.GramWallet.getInstance(aiqiyiWalletAccount).balance
-        )
+        val aiqiyiWalletBalance = org.telegram.ui.Wallet.WalletLocalLedger.getBalance(org.telegram.messenger.UserConfig.selectedAccount)
         items.add(
             SettingsActivity.SettingCell.Factory.of(
                 1396,
@@ -457,7 +453,7 @@ class TelegramSettingsHelper(
                 if (org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()) R.drawable.settings_wallet_dark else R.drawable.settings_wallet,
                 org.telegram.ui.Cells.TextCell.applyNewSpan(getString(R.string.WalletAttachMoney)),
                 null,
-                if (aiqiyiWalletBalance > 0) org.telegram.ui.Wallet.GramWallet.formatGrams(aiqiyiWalletBalance) else null
+                if (aiqiyiWalletBalance > 0) org.telegram.ui.Wallet.WalletLocalLedger.formatGrams(aiqiyiWalletBalance) else null
             )
         )
 
@@ -467,7 +463,7 @@ class TelegramSettingsHelper(
     fun handleOnClick(item: UItem) {
         when (item.id) {
             1390 -> CherrygramPreferencesNavigator.createCherrySettings(fragment)
-            1396 -> fragment.presentFragment(org.telegram.ui.Wallet.WalletActivity())
+            1396 -> fragment.presentFragment(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalWalletActivity())
             1392 -> {
                 var freeAccounts = 0
                 var availableAccount: Int? = null
