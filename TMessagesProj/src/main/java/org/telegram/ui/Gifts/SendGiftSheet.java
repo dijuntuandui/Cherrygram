@@ -101,6 +101,9 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData;
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore;
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter;
 import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramFirebaseConfig;
 
@@ -516,6 +519,11 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
             }
             if (starGift != null) {
 
+                // Aiqiyi C4: 自购时绕开 SafeStars，否则点下去会直接关面板
+                if (self) {
+                    buyStarGift();
+                    return;
+                }
                 if (CherrygramFirebaseConfig.INSTANCE.getAllowSafeStars()) {
                     if (closeParentSheet != null) {
                         closeParentSheet.run();
@@ -718,6 +726,48 @@ public class SendGiftSheet extends BottomSheetWithRecyclerListView implements No
     }
 
     private void buyStarGift() {
+        // Aiqiyi: 分流。自己买 → 本地持有；送给别人且本地礼物开关开着 → 本地挂到对方主页。
+        // 开关关着时，给别人送礼仍走官方付费流程，不破坏正常送礼功能。
+        final boolean aiqiyiLocal = self
+                || uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled();
+        if (aiqiyiLocal) {
+            try {
+                // Aiqiyi 性能(C18): 只读一次缓存拿「买前数量」，不再额外触一发 gson。
+                final ArrayList<LocalGiftData> exist = LocalGiftStore.peekForUser(dialogId);
+                final int before = exist == null ? 0 : exist.size();
+                final LocalGiftData data =
+                    LocalGiftConverter.fromStarGift(
+                        starGift, dialogId, DialogObject.getName(currentAccount, dialogId));
+                if (data != null) {
+                    if (self) {
+                        // 自己持有：先入列表，等用户去礼物页点佩戴
+                        data.setPinned(false);
+                    } else {
+                        // 送给别人：直接挂上对方主页，送礼人写成自己
+                        final long myUid = UserConfig.getInstance(currentAccount).getClientUserId();
+                        data.setOriginalSenderId(myUid);
+                        data.setOriginalRecipientId(dialogId);
+                        data.setPinned(true);
+                    }
+                    LocalGiftStore.addLocalGift(dialogId, data);
+                    // Aiqiyi 性能(C18): 买完直接读缓存核对，不再触发第二发 gson
+                    final ArrayList<LocalGiftData> after = LocalGiftStore.peekForUser(dialogId);
+                    if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "C4 buy: self=" + self + " did=" + dialogId
+                        + " giftId=" + (starGift == null ? -1 : starGift.id)
+                        + " docId=" + (data.getDocumentId()) + " before=" + before
+                        + " after=" + (after == null ? -1 : after.size()));
+                }
+            } catch (Throwable t) {
+                FileLog.e("Aiqiyi C4 buyStarGift local failed", t);
+            }
+            if (closeParentSheet != null) {
+                closeParentSheet.run();
+            }
+            AndroidUtilities.hideKeyboard(messageEdit);
+            dismiss();
+            onGiftSuccess(false);
+            return;
+        }
         StarsController.getInstance(currentAccount).buyStarGift(
             this.starGift,
             anonymous,
