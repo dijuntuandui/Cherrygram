@@ -17,11 +17,12 @@ object Extra {
     // https://core.telegram.org/api/obtaining_api_id
 
     fun getAppID() : Int {
-        return 12345678
+        // [Aiqiyi] 自申请凭据，与 main 一致；上游仓库里是 12345678 占位，会导致 API_ID_INVALID
+        return 35307340
     }
 
     fun getAppHash() : String {
-        return "abcdefg"
+        return "0f55820ba35dc5baba6769deebdfdfb2"
     }
 
     // https://developers.google.com/identity/sms-retriever/verify#computing_your_apps_hash_string
