@@ -4568,6 +4568,8 @@ public void toggleWear() {
         public static class Attr {
             public String name;
             public int rarity_permille;
+            // [Aiqiyi][RARITY] 属性原始稀有度对象，set() 需要它做名称回查
+            public TL_stars.StarGiftAttributeRarity rarityObj;
             public boolean isLoaded() { return true; }
             public void attach() {}
             public void detach() {}
@@ -4581,6 +4583,7 @@ public void toggleWear() {
             public Sticker(View parentView, TL_stars.starGiftAttributeModel model) {
                 name = model.name;
                 rarity_permille = model.getRarityPermille();
+                rarityObj = model.rarity; // [Aiqiyi][RARITY]
 
                 mine = true;
                 imageReceiver = new ImageReceiver(parentView);
@@ -4590,6 +4593,7 @@ public void toggleWear() {
             public Sticker(BackupImageView fromView, TL_stars.starGiftAttributeModel model) {
                 name = model.name;
                 rarity_permille = model.getRarityPermille();
+                rarityObj = model.rarity; // [Aiqiyi][RARITY]
 
                 mine = false;
                 imageReceiver = fromView.getImageReceiver();
@@ -4616,6 +4620,7 @@ public void toggleWear() {
             public Symbol(TL_stars.starGiftAttributePattern pattern) {
                 name = pattern.name;
                 rarity_permille = pattern.getRarityPermille();
+                rarityObj = pattern.rarity; // [Aiqiyi][RARITY]
 
                 attr = pattern;
             }
@@ -4633,6 +4638,7 @@ public void toggleWear() {
             public Background(TL_stars.starGiftAttributeBackdrop backdrop) {
                 this.name = backdrop.name;
                 this.rarity_permille = backdrop.getRarityPermille();
+                this.rarityObj = backdrop.rarity; // [Aiqiyi][RARITY]
 
                 if (backdrop != null) {
                     backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -4762,11 +4768,13 @@ public void toggleWear() {
                 }
                 if (name == lastName && lastRarity == permille) return;
                 final SpannableStringBuilder ssb = new SpannableStringBuilder(Emoji.replaceEmoji(name, getPaint().getFontMetricsInt(), false));
-                ssb.append(" ").append(ButtonSpan.make(percents(rarity_permille), showHint != null ? () -> showHint.run(LocaleController.formatString(R.string.Gift2RarityHint, percents(rarity_permille)), this, false) : null, resourcesProvider));
+                final CharSequence FTXT = permille > 0 ? percents(permille) : getRarityName(rObj, null);
+                final CharSequence rShow = FTXT.length() == 0 ? "<0.1%" : FTXT;
+                ssb.append(" ").append(ButtonSpan.make(rShow, showHint != null ? () -> showHint.run(LocaleController.formatString(R.string.Gift2RarityHint, rShow), this, false) : null, resourcesProvider));
                 setText(ssb);
 
                 this.lastName = name;
-                this.lastRarity = rarity_permille;
+                this.lastRarity = permille;
             }
         }
 
@@ -4782,7 +4790,7 @@ public void toggleWear() {
                 }
                 final float tt = (t - 0.5f) / 1.5f;
                 this.prev.setVisibility(View.VISIBLE);
-                this.prev.set(prev.name, prev.rarity_permille, this.showHint);
+                this.prev.set(prev.name, prev.rarity_permille, prev.rarityObj, this.showHint);
                 this.prev.setTranslationY(dp(36) * tt);
             } else {
                 this.prev.setVisibility(View.INVISIBLE);
@@ -4795,7 +4803,7 @@ public void toggleWear() {
                 }
                 final float tt = (t - 0.5f) / 1.5f;
                 this.current.setVisibility(View.VISIBLE);
-                this.current.set(current.name, current.rarity_permille, this.showHint);
+                this.current.set(current.name, current.rarity_permille, current.rarityObj, this.showHint);
                 this.current.setTranslationY(dp(36) * tt);
 
                 if (isCurrentFinish && tt <= 0) {
@@ -4812,7 +4820,7 @@ public void toggleWear() {
                 }
                 final float tt = (t - 0.5f) / 1.5f;
                 this.next.setVisibility(View.VISIBLE);
-                this.next.set(next.name, next.rarity_permille, this.showHint);
+                this.next.set(next.name, next.rarity_permille, next.rarityObj, this.showHint);
                 this.next.setTranslationY(dp(36) * tt);
             } else {
                 this.next.setVisibility(View.INVISIBLE);
@@ -11322,9 +11330,9 @@ public void toggleWear() {
                     .start();
 
                 final ArrayList<TL_stars.starGiftAttributeModel> models = new ArrayList<>();
-                for (int i = 0; i < attrs.size(); ++i) {
-                    if (attrs.get(i) instanceof TL_stars.starGiftAttributeModel && !(attrs.get(i).rarity instanceof TL_stars.TL_starGiftAttributeRarity)) {
-                        models.add((TL_stars.starGiftAttributeModel) attrs.get(i));
+                for (int i = 0; i < safeAttrs.size(); ++i) {
+                    if (safeAttrs.get(i) instanceof TL_stars.starGiftAttributeModel && !(safeAttrs.get(i).rarity instanceof TL_stars.TL_starGiftAttributeRarity)) {
+                        models.add((TL_stars.starGiftAttributeModel) safeAttrs.get(i));
                         if (models.size() >= 3) break;
                     }
                 }

@@ -28,6 +28,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
@@ -229,7 +230,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.aiqiyiLocalGiftUpdated);
 
         for (Gift gift : gifts) {
-            gift.emojiDrawable.addView(this);
+            if (gift.emojiDrawable != null) gift.emojiDrawable.addView(this);
+            if (gift.patternDrawable != null) gift.patternDrawable.attach();
         }
 
         update();
@@ -256,7 +258,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             if (gift.patternDrawable != null) gift.patternDrawable.detach();
         }
         for (Gift gift : gifts) {
-            gift.emojiDrawable.removeView(this);
+            if (gift.emojiDrawable != null) gift.emojiDrawable.removeView(this);
+            // Aiqiyi: pattern 层解绑走 detach()，避免继续跑动画
+            if (gift.patternDrawable != null) gift.patternDrawable.detach();
         }
     }
 
@@ -305,6 +309,10 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             final TL_stars.starGiftAttributeBackdrop backdrop = findAttribute(gift.attributes, TL_stars.starGiftAttributeBackdrop.class);
             color = backdrop.center_color | 0xFF000000;
             edgeColor = backdrop.edge_color | 0xFF000000;
+            // Aiqiyi: 官方礼物的 pattern 层同样要能画（本地礼物走 injectLocalGifts 自己赋）
+            patternColor = backdrop.pattern_color | 0xFF000000;
+            final TL_stars.starGiftAttributePattern attrPattern = findAttribute(gift.attributes, TL_stars.starGiftAttributePattern.class);
+            patternDoc = attrPattern != null ? attrPattern.document : null;
             slug = gift.slug;
             initParticles();
         }
@@ -1104,7 +1112,7 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             }
             return;
         }
-        if (gifts.isEmpty() || expandProgress >= 1.0f || collapseProgress <= 0f) return;
+        if ((gifts.isEmpty() && localGifts.isEmpty()) || expandProgress >= 1.0f || collapseProgress <= 0f) return;
 
         final float realX = avatarContainer.getX();
         final float realY = avatarContainer.getY();
