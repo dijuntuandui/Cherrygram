@@ -3571,14 +3571,14 @@ public class StarsController {
                 updateIcon(id);
                 return;
             }
-            gifts = aiqiyiRemote;
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiTarget = aiqiyiRemote;
             final GiftsList list = getListById(id);
             if (list != null && !list.gifts.isEmpty()) {
                 for (int i = 0; i < list.gifts.size(); ++i) {
                     final TL_stars.SavedStarGift g = list.gifts.get(i);
                     boolean remove = false;
-                    for (int j = 0; j < gifts.size(); ++j) {
-                        if (eq(g, gifts.get(j))) {
+                    for (int j = 0; j < aiqiyiTarget.size(); ++j) {
+                        if (eq(g, aiqiyiTarget.get(j))) {
                             remove = true;
                             break;
                         }
@@ -3595,7 +3595,7 @@ public class StarsController {
             req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
             req.collection_id = id;
             req.flags |= 2;
-            for (TL_stars.SavedStarGift gift : gifts) {
+            for (TL_stars.SavedStarGift gift : aiqiyiTarget) {
                 updateGiftsCollections(gift, id, false);
                 if (gift.msg_id > 0) {
                     final TL_stars.TL_inputSavedStarGiftUser inputGift = new TL_stars.TL_inputSavedStarGiftUser();
