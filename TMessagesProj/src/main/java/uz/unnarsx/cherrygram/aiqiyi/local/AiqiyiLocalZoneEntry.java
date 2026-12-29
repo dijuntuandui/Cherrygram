@@ -74,6 +74,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     // Aiqiyi: 本地资料页 TON 钱包卡
     private final int localWalletCardEnabledRow = 340;
     private final int localWalletCardAddressRow = 341;
+    // Aiqiyi: 本地钱包账本入口
+    private final int localWalletLedgerRow = 342;
 
     @Override
     protected CharSequence getTitle() {
@@ -134,6 +136,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                         AiqiyiWalletCardHelper.formatAddress(AiqiyiWalletCardHelper.getAddress()))
                 .slug("aqy_local_wallet_card_address")
         );
+        items.add(SettingsHelper.asTextDetail(localWalletLedgerRow, 0, "本地钱包", "充值 / 发送 / 交易记录")
+                .slug("aqy_local_wallet_ledger"));
         items.add(UItem.asShadow(getString(R.string.AQY_LocalWalletCard_Note)));
 
         // ===== 本地高级版 =====
@@ -247,6 +251,8 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         } else if (item.id == localWalletCardEnabledRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalWalletCardEnabled(!AiqiyiLocalDataConfig.INSTANCE.getLocalWalletCardEnabled());
             listView.adapter.update(true);
+        } else if (item.id == localWalletLedgerRow) {
+            presentFragment(new AiqiyiLocalWalletActivity());
         } else if (item.id == localWalletCardAddressRow) {
             showWalletAddressInput();
         } else if (item.id == clearLocalGiftsRow) {
