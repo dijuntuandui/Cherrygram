@@ -111,6 +111,18 @@ jobs:
           : > secrets_for_ci.env
           echo "secrets_for_ci.env created (empty)"
 
+      # [Aiqiyi] 先只跑 Java/Kotlin 编译：不碰 NDK，出错 5 分钟内就能看到，
+      # 不用等三十多分钟的原生编译。这步绿了再进整包构建。
+      - name: Quick Java compile (fast fail)
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx6g :TMessagesProj:compileReleaseJavaWithJavac
+
       - name: Build Release APK
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}

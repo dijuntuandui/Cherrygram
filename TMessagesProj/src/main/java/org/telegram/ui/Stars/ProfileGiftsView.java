@@ -321,6 +321,8 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             id = status.collectible_id;
             document = null;
             documentId = status.document_id;
+            color = status.center_color | 0xFF000000;
+            edgeColor = status.edge_color | 0xFF000000;
             patternColor = status.pattern_color | 0xFF000000;
             slug = status.slug;
             initParticles();
@@ -336,7 +338,6 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             documentId = doc != null ? doc.id : status.document_id;
             color = status.center_color | 0xFF000000;
             patternColor = status.pattern_color | 0xFF000000;
-            color = status.center_color | 0xFF000000;
             edgeColor = status.edge_color | 0xFF000000;
             slug = status.slug;
             initParticles();
