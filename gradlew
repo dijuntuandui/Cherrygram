@@ -161,4 +161,10 @@ function splitJvmOpts() {
 eval splitJvmOpts $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS
 JVM_OPTS[${#JVM_OPTS[*]}]="-Dorg.gradle.appname=$APP_BASE_NAME"
 
+# [Aiqiyi] 镜像 init script 注入
+AIQIYI_INIT="$(dirname "$0")/gradle/aiqiyi-mirrors.init.gradle"
+if [ -f "$AIQIYI_INIT" ]; then
+    set -- -I "$AIQIYI_INIT" "$@"
+fi
+
 exec "$JAVACMD" "${JVM_OPTS[@]}" -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"

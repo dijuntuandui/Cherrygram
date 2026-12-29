@@ -1,0 +1,150 @@
+name: Build Aiqiyi APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ aiqiyi-13x, aiqiyi-ui, aiqiyi-local, aiqiyi-sync, main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    # [Aiqiyi] 默认 token 对 fork 仓库是只读，创建 Release 会被 403，必须显式开 contents: write
+    permissions:
+      contents: write
+
+    steps:
+      # [Aiqiyi] runner 磁盘不够，mergeReleaseNativeLibs 会报 No space left on device。
+      - name: Free disk space
+        run: |
+          echo "=== before ==="
+          df -h /
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk/26.* || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk/25.* || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk/24.* || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk/23.* || true
+          sudo rm -rf /usr/local/lib/android/sdk/platforms/android-2* || true
+          sudo rm -rf /usr/local/lib/android/sdk/system-images || true
+          sudo rm -rf /usr/local/lib/android/sdk/emulator || true
+          sudo rm -rf /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/8* || true
+          sudo rm -rf /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/11* || true
+          sudo rm -rf /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21* || true
+          sudo rm -rf /opt/ghc || true
+          sudo rm -rf /usr/local/share/chromium || true
+          sudo rm -rf /usr/local/share/powershell || true
+          sudo rm -rf /usr/local/aws-cli || true
+          sudo rm -rf /opt/microsoft || true
+          sudo rm -rf /usr/share/swift || true
+          sudo rm -rf /usr/local/.ghcup || true
+          sudo rm -rf /usr/local/lib/node_modules || true
+          sudo apt-get clean || true
+          docker image prune -af || true
+          docker system prune -af || true
+          echo "=== after ==="
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      # [Aiqiyi] 开跑前先自查：包名/子模块/CMake include/资源重名。
+      # 这几类错误在 configureCMake 阶段报错信息很长，先快速定位，省一轮编译。
+      - name: Preflight checks
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, glob
+          def die(m):
+              print('PREFLIGHT FAIL:', m); sys.exit(1)
+          gp = dict(l.strip().split('=',1) for l in open('gradle.properties') if '=' in l and not l.startswith('#'))
+          pkg = gp.get('APP_PACKAGE','').strip()
+          print('APP_PACKAGE =', pkg, '| TG', gp.get('APP_VERSION_NAME'), '| CG', gp.get('APP_VERSION_NAME_CHERRY'), '| code', gp.get('APP_VERSION_CODE'))
+          gs = json.load(open('TMessagesProj_App/google-services.json'))
+          pkgs = [c['client_info']['android_client_info']['package_name'] for c in gs['client']]
+          print('google-services packages =', pkgs)
+          if pkg not in pkgs: die('google-services.json 里没有这个包名: ' + pkg)
+          cm = open('TMessagesProj/jni/CMakeLists.txt', encoding='utf-8').read()
+          for m in re.findall(r'include\(\$\{CMAKE_HOME_DIRECTORY\}/([^)]*)\)', cm):
+              p = os.path.join('TMessagesProj/jni', m)
+              print('cmake include', m, os.path.exists(p))
+              if not os.path.exists(p): die('CMake include 缺失: ' + m)
+          for d in ['TMessagesProj/jni/third_party/libyuv', 'TMessagesProj/jni/third_party/libsrtp', 'TMessagesProj/jni/tgcalls', 'TMessagesProj/jni/td', 'TMessagesProj_Modules/media', 'TMessagesProj_Modules/webrtc']:
+              n = len(os.listdir(d)) if os.path.isdir(d) else 0
+              print('submodule', d, n)
+              if n == 0: die('submodule 没拉下来: ' + d)
+          a = open('TMessagesProj/src/main/res/values/strings.xml', encoding='utf-8', errors='ignore').read()
+          b = open('TMessagesProj/src/main/res-cherrygram/values/cg_strings.xml', encoding='utf-8', errors='ignore').read()
+          sa = set(re.findall(r'<string name="([^"]+)"', a))
+          sb = set(re.findall(r'<string name="([^"]+)"', b))
+          dup = sorted(sa & sb)
+          print('dup string names =', len(dup), dup[:8])
+          if dup: die('values/strings.xml 与 res-cherrygram/values/cg_strings.xml 重名: ' + str(dup[:5]))
+          print('PREFLIGHT OK')
+          PY
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK (with NDK 27.2)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 platform-tools cmake;3.22.1 ndk;27.2.12479018'
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > Your_Key.jks
+          ls -la Your_Key.jks
+
+      - name: Configure local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "ndk.dir=$ANDROID_HOME/ndk/27.2.12479018" >> local.properties
+          cat local.properties
+          : > secrets_for_ci.env
+          echo "secrets_for_ci.env created (empty)"
+
+      - name: Build Release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --parallel -Dorg.gradle.jvmargs=-Xmx6g :TMessagesProj_App:assembleAfatRelease
+
+      # [Aiqiyi] 只收 afat release 目录下的成品，避开中间产物里未签名的包
+      - name: Locate outputs
+        run: |
+          mkdir -p out
+          ls -lah TMessagesProj_App/build/outputs/apk/afat/release/ || true
+          find TMessagesProj_App/build/outputs/apk/afat/release -name '*.apk' -type f -exec cp {} out/ \; 2>/dev/null || true
+          ls -lah out/ || true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqy-apk
+          path: out/*.apk
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish to Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" out/*.apk \
+            --title "Aiqiyi build ${GITHUB_RUN_NUMBER}" \
+            --notes "Auto build from ${GITHUB_SHA}" \
+            --repo "$GITHUB_REPOSITORY"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name'
