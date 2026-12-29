@@ -11327,7 +11327,6 @@
 <string name="WalletAddComment">Add comment</string>
 <string name="WalletCommentOptionalMessage">Optional message</string>
 <string name="WalletMakeCommentPublic">Make comment public</string>
-<string name="WalletAttachMoney">Money</string>
 <string name="WalletRecoveryPhraseLearnTitle">Recovery Phrase</string>
 <string name="WalletRecoveryPhraseLearnButton">Show Recovery Phrase</string>
 <string name="WalletTonConnectRequestPending">Connected app requests a transaction. Tap to review.</string>
@@ -11657,4 +11656,16 @@
 <string name="WalletGiftColorOnlyOne">Only %1$s can be used to change the color of your card.</string>
 <string name="WalletGiftDragHint">Drag this collectible on a card to decorate it.</string>
 <string name="WalletGiftDragHere">Drag this collectible here.</string>
+    <string name="GiftOnchainErrorWalletCreating">Your wallet is still being created. Please try again in a moment.</string>
+    <string name="GiftOnchainRowBuyer">Buyer</string>
+    <string name="GiftOnchainRowSeller">Seller</string>
+    <string name="GiftOnchainRowPrice">Price</string>
+    <string name="GiftOnchainRowNewPrice">New price</string>
+    <string name="GiftOnchainRowOldPrice">Old price</string>
+    <string name="GiftOnchainRowExpiration">Expiration</string>
+    <string name="GiftOnchainRowCancellationFee">Cancellation fee</string>
+    <string name="GramCurrency">GRAM</string>
+    <string name="GramEarningsWithdrawButton">Withdraw</string>
+    <string name="Grams_other">%1$s Grams</string>
+    <string name="GramCapital_other">%1$s GRAM</string>
 </resources>
