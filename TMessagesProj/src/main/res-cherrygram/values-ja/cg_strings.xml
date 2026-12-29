@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">公式チャンネルを購読する</string>
-    <string name="CG_FollowChannelInfo">チャンネルに参加して、Cherrygramのニュースや機能の最新情報を入手!</string>
+    <string name="CG_FollowChannelInfo">チャンネルに参加して、Aiqiyiのニュースや機能の最新情報を入手!</string>
     <string name="CG_DoNotRemindAgain">今後は表示しない</string>
     <string name="CG_SwitchedToAccount">**%1$s** に切り替えました</string>
     <!--Telegram screens-->
@@ -14,15 +14,15 @@
     <string name="CG_RegistrationDateApproximately">approximately %s</string>
     <string name="CG_RegistrationDateFailed">登録日の取得に失敗しました。</string>
     <string name="CG_HiddenGifts">非表示のギフト</string>
-    <string name="CG_PrivacyAccept">**Cherrygram プライバシーポリシー**に同意します</string>
-    <string name="CG_PrivacyNotAccepted">続行するには Cherrygram プライバシーポリシーに同意してください</string>
+    <string name="CG_PrivacyAccept">**Aiqiyi プライバシーポリシー**に同意します</string>
+    <string name="CG_PrivacyNotAccepted">続行するには Aiqiyi プライバシーポリシーに同意してください</string>
     <!--Sign in screen-->
     <string name="CG_QRLoginTitle">QRログイン</string>
     <string name="CG_QRLoginMessage">別のデバイスでQRコードをスキャンしてログインします。</string>
     <string name="CG_OpenOfficialApp">公式アプリを開く</string>
     <string name="CG_DidNotGetTheCode">別の端末でコードを受け取れない場合や、別の端末で Telegram にログインしていない場合は、公式の Telegram アプリでコードを受け取ってください。\n\nTelegram はサードパーティアプリでの **SMS によるログインを無効化**しました。サードパーティアプリでログインするユーザーは、Telegram 経由でのみログインコードを受け取れます。\n\nこの件についてはサポートできません。ログインに問題がある場合は Telegram サポートにお問い合わせください。</string>
     <string name="CG_ChangePhoneNumber">Telegram はサードパーティアプリでの**電話番号の変更を無効化**しました。電話番号は Telegram でのみ変更できます。</string>
-    <string name="CG_AddAccountWarning">5 つ以上のアカウントを同時に使用すると、特に低性能な端末で動作が不安定になる場合があります (起動時のクラッシュを含む)。\n\n自己責任で続行してください。アカウントへのアクセスを失っても **Cherrygram は責任を負いません**。</string>
+    <string name="CG_AddAccountWarning">5 つ以上のアカウントを同時に使用すると、特に低性能な端末で動作が不安定になる場合があります (起動時のクラッシュを含む)。\n\n自己責任で続行してください。アカウントへのアクセスを失っても **Aiqiyi は責任を負いません**。</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">最後を確認したのはたった今です。</string>
@@ -76,8 +76,8 @@
     <string name="CG_CopyInlineQuery">インラインクエリをコピー</string>
     <string name="CG_CopyID">ユーザーIDをコピー</string>
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygramは、あなたの位置情報を友人と共有するために、位置情報へのアクセスを必要とします。位置情報の使用を許可するかどうかを確認します(アプリが開いている間)。</string>
-    <string name="CG_LocationPermission_Desc">ただし、Cherrygramを終了してバックグラウンドになっている間にあなたの位置情報を友人に知らせたい場合は、「ライブロケーション」機能にアクセスしてください。 ライブロケーション機能を使用することに同意するまでは、位置情報をバックグラウンドで送信しません。</string>
+    <string name="CG_LocationPermission">Aiqiyiは、あなたの位置情報を友人と共有するために、位置情報へのアクセスを必要とします。位置情報の使用を許可するかどうかを確認します(アプリが開いている間)。</string>
+    <string name="CG_LocationPermission_Desc">ただし、Aiqiyiを終了してバックグラウンドになっている間にあなたの位置情報を友人に知らせたい場合は、「ライブロケーション」機能にアクセスしてください。 ライブロケーション機能を使用することに同意するまでは、位置情報をバックグラウンドで送信しません。</string>
     <string name="CG_Copy_Coordinates">座標</string>
     <!--Location screen-->
     <!--Search filter-->
@@ -95,20 +95,20 @@
     <string name="CG_SafeStars_Desc">マルチチェーン &amp; KYC 不要</string>
     <string name="CG_SafeStars_BuyPremiumButton">ウェブサイトで確認</string>
     <string name="CG_SafeStars_buy_Telegram">Telegram でスターを購入</string>
-    <string name="CG_Stars_TOS">続行すると、**Telegram 利用規約**と **Cherrygram 利用規約**に自動的に同意したことになります。</string>
-    <string name="CG_SafeSurf_TOS">続行すると、**Cherrygram 利用規約**に自動的に同意したことになります。</string>
+    <string name="CG_Stars_TOS">続行すると、**Telegram 利用規約**と **Aiqiyi 利用規約**に自動的に同意したことになります。</string>
+    <string name="CG_SafeSurf_TOS">続行すると、**Aiqiyi 利用規約**に自動的に同意したことになります。</string>
     <!--Search filter-->
     <!--Chats screen-->
     <!--Misc-->
     <string name="CG_SortByDate">メッセージの日付順で並べ替え</string>
     <string name="CG_SortByUnread">未読順に並べ替え</string>
-    <string name="CG_UnknownCherrySettingsOption">Cherrygram の設定オプションにはありません。</string>
+    <string name="CG_UnknownCherrySettingsOption">Aiqiyi の設定オプションにはありません。</string>
     <string name="CG_Restart">アプリを再起動</string>
     <string name="CG_RestartToApply">アプリを再起動後に適用されます</string>
-    <string name="CG_PushService">Cherrygramプッシュサービス</string>
-    <string name="CG_Kaboom">この機能はシステムの設定を通じて、Cherrygramのパスワードなしでアクセスすることができます。この機能はローカル(Cherrygram)のデータを完全に消去します。緊急時に使用できます。</string>
+    <string name="CG_PushService">Aiqiyiプッシュサービス</string>
+    <string name="CG_Kaboom">この機能はシステムの設定を通じて、Aiqiyiのパスワードなしでアクセスすることができます。この機能はローカル(Aiqiyi)のデータを完全に消去します。緊急時に使用できます。</string>
     <string name="CG_AppCrashed">問題が発生しました</string>
-    <string name="CG_AppCrashedDesc">Cherrygramが動作しなくなりました。このバグをできるだけ早く修正できるよう、開発者にログを送信してください。</string>
+    <string name="CG_AppCrashedDesc">Aiqiyiが動作しなくなりました。このバグをできるだけ早く修正できるよう、開発者にログを送信してください。</string>
     <string name="CG_CopyReportDetails">レポートの詳細をコピー</string>
     <string name="CG_ReportDetailsCopied">レポートの詳細をクリップボードにコピーしました。</string>
     <string name="CG_TranslationLanguage">翻訳する言語</string>
@@ -128,7 +128,7 @@
     <string name="CG_ImportSettings">設定をインポート</string>
     <string name="CG_ImportSettingsAlert">設定を上書きしますか? 不明なソースから設定をインポートすると、アプリが動作しなくなる可能性があります。</string>
     <string name="CG_ResetSettings">設定をリセット</string>
-    <string name="CG_ResetSettingsAlert">Cherrygram のすべての設定がデフォルト値にリセットされます。この操作は元に戻せません。</string>
+    <string name="CG_ResetSettingsAlert">Aiqiyi のすべての設定がデフォルト値にリセットされます。この操作は元に戻せません。</string>
     <string name="CG_OpenStickerPack">タップでステッカーを入手</string>
     <string name="CG_OpenEmojiPack">タップで絵文字を入手</string>
     <string name="CG_ReplyContainsEmojiPack">この返信には **%s** 絵文字が含まれています。</string>
@@ -139,7 +139,7 @@
     <string name="CG_Sleep">スリープタイマー</string>
     <string name="CG_Sleep_Timer">スリープタイマーは **%s** に設定されています</string>
     <string name="CG_Sleep_Disabled">スリープタイマーは無効です</string>
-    <string name="CG_Sleep_Permission">スリープタイマーが正しく動作するように、Cherrygramが正確なアラームをスケジュールできるようにしてください。</string>
+    <string name="CG_Sleep_Permission">スリープタイマーが正しく動作するように、Aiqiyiが正確なアラームをスケジュールできるようにしてください。</string>
     <string name="CG_QR_Hint">これは QR コードのデジタルコピーです。タップでクリップボードにコピー、長押しでギャラリーに保存できます。</string>
     <string name="CG_WifiConnect">接続</string>
     <string name="CG_WifiSuccess">Wi-Fi に接続しました。</string>
@@ -153,8 +153,8 @@
     <!--Telegram screens-->
     <!--Cherrygram screens-->
     <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Cherrygramの設定</string>
-    <string name="CGP_Header_About">Cherrygramについて</string>
+    <string name="CGP_AdvancedSettings">Aiqiyiの設定</string>
+    <string name="CGP_Header_About">Aiqiyiについて</string>
     <string name="CGP_Header_About_Desc">更新とソースコード、その他</string>
     <string name="CGP_ToChannel">公式チャンネル</string>
     <string name="CGP_ToBetaChannel">ベータ版</string>
@@ -162,7 +162,7 @@
     <string name="CGP_ToOfftopicChat">雑談チャット</string>
     <string name="CGP_About_Project">プロジェクト</string>
     <string name="CGP_About_Website">ウェブサイト</string>
-    <string name="CGP_About_Credits">Telegram for Android をベースにしています。Cherrygram で使用されているコードのフォーク作者の皆さんに感謝します。</string>
+    <string name="CGP_About_Credits">Telegram for Android をベースにしています。Aiqiyi で使用されているコードのフォーク作者の皆さんに感謝します。</string>
     <string name="CGP_Source">ソースコード</string>
     <string name="CGP_Crowdin">翻訳を手伝う</string>
     <string name="CGP_General_Desc">特定のセクションに属さない、アプリの基本設定と機能</string>
@@ -258,7 +258,7 @@
     <string name="CP_Filters_Header">フォルダ</string>
     <string name="AP_FoldersAtBottom">フォルダーを下部に表示</string>
     <string name="AP_FolderNameInHeader">フォルダ名を変更</string>
-    <string name="AP_FolderNameInHeader_Desc">これにより、アクションバーの「Cherrygram」がフォルダの名前に変更されます (フォルダ名ではなくアイコンのみがある場合に便利です)</string>
+    <string name="AP_FolderNameInHeader_Desc">これにより、アクションバーの「Aiqiyi」がフォルダの名前に変更されます (フォルダ名ではなくアイコンのみがある場合に便利です)</string>
     <string name="CP_NewTabs_RemoveAllChats">「すべてのチャット」タブを非表示</string>
     <string name="AP_Tab_Style">タブのスタイル</string>
     <string name="AP_Tab_Style_Stroke">ストロークを追加</string>
@@ -397,7 +397,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">ボットを除外</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">グループを除外</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">チャンネルを除外</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">選択したチャットのメッセージは Cherrygram で**フィルタリングされません**。</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">選択したチャットのメッセージは Aiqiyi で**フィルタリングされません**。</string>
     <string name="CP_Message_Filtering_Entities">リンクエンティティフィルター</string>
     <string name="CP_Message_Filtering_EntitiesDesc">When enabled, this option extends filtering to links (entities) contained in messages. The system will scan the URLs for any of your configured filter keywords.
         If a match is found inside the link, the entire message will be automatically hidden under a spoiler, regardless of whether the keyword appears in the visible text or not.
@@ -510,7 +510,7 @@
     <string name="SP_LockedChats_Lock_Destination">ロックされた一覧を更新する</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">ロックされます</string>
     <string name="SP_HideArchive">チャット一覧からアーカイブを非表示</string>
-    <string name="SP_HideArchive_Desc">アーカイブはCherrygramチャンネルとしてマスクされます。\nドロワーからまたは検索ボタンを長押しでアーカイブを開くことができます。</string>
+    <string name="SP_HideArchive_Desc">アーカイブはAiqiyiチャンネルとしてマスクされます。\nドロワーからまたは検索ボタンを長押しでアーカイブを開くことができます。</string>
     <string name="CG_AccSwipeForArchive">下にスワイプしてチャンネルを開く</string>
     <string name="CG_AccReleaseForArchive">指を離してチャンネルを開く</string>
     <string name="SP_AskPin">パスワードを要求</string>
@@ -518,7 +518,7 @@
     <string name="SP_AskPinBeforeDelete">チャットを削除時に生体認証を要求</string>
     <string name="SP_AskPinBeforeDelete_Desc">チャットまたは履歴を削除する場合に指紋認証を要求します。パスコードと指紋認証を設定している必要があります。</string>
     <string name="SP_AllowUseSystemPasscode">PINまたはパターンの使用を許可する</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">指紋確認ダイアログの「キャンセル」ボタンが「PIN/パターン」ボタンに置​​き換えられ、システムパスワードを使用してCherrygramのロックを解除できるようになります。</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">指紋確認ダイアログの「キャンセル」ボタンが「PIN/パターン」ボタンに置​​き換えられ、システムパスワードを使用してAiqiyiのロックを解除できるようになります。</string>
     <string name="SP_TestFingerprint">指紋認証のテスト</string>
     <string name="SP_TestFingerprint_Desc">指紋認証がすでに有効化されている状態で、機能が表示されない場合は「指紋のテスト」ボタンを押して問題を解決してみてください。</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">指紋が正常に検出されました!</string>
@@ -540,16 +540,16 @@
     <string name="UP_Download">ダウンロード</string>
     <!--Updates Preferences-->
     <!--Donations-->
-    <string name="DP_EnjoyingUs">Cherrygram にご満足いただけていますか?</string>
+    <string name="DP_EnjoyingUs">Aiqiyi にご満足いただけていますか?</string>
     <string name="DP_RateUs">Google Play で評価してください!</string>
-    <string name="DP_DonatesMoreInfo">Want to help Cherrygram grow? Check out **Cherrygram Support** chat.</string>
+    <string name="DP_DonatesMoreInfo">Want to help Aiqiyi grow? Check out **Aiqiyi Support** chat.</string>
     <string name="DP_DonatesThanks">Thanks for your support! You made Cherry happy ❤️</string>
     <string name="DP_DonateBadge">寄付をしてボーナスを獲得</string>
     <string name="DP_Donate_Desc">When you donate $2 or more, you\'ll also get some bonus gifts:</string>
-    <string name="DP_Donate_Badge_desc">**Cherrygram badge** next to your name.</string>
+    <string name="DP_Donate_Badge_desc">**Aiqiyi badge** next to your name.</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">2. **メッセージメニュー**項目のコンパクト表示。</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. 画面下部の**フォルダーバー**。</string>
-    <string name="DP_Donate_EpicBadge_desc">1. An **epic Cherrygram badge** next to your name.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. An **epic Aiqiyi badge** next to your name.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. \"**Gift Market**\" button in the side menu.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. \"**Message filter**\" feature.</string>
     <string name="DP_Donate_MessageMenu_Desc">4. \"**iOS-styled**\" message menu.</string>
@@ -559,12 +559,12 @@
     <string name="DP_Donate_Counter_few">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
     <string name="DP_Donate_Counter_many">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
     <string name="DP_Donate_Counter_other">**%1$d** 人がすでにプロジェクトを支援し、特典を受け取りました</string>
-    <string name="DP_Donate_Bulletin">**%s**が**Cherrygram**の開発をサポートしました!</string>
-    <string name="DP_Support">Cherrygramを気に入ってますか? ならばご支援を!</string>
+    <string name="DP_Donate_Bulletin">**%s**が**Aiqiyi**の開発をサポートしました!</string>
+    <string name="DP_Support">Aiqiyiを気に入ってますか? ならばご支援を!</string>
     <string name="DP_SupportOptions">サポートオプション</string>
     <string name="DP_CameraCutoutHeader">ブランドスクリーンショット</string>
-    <string name="DP_CameraCutout">Cherrygramロゴを表示</string>
-    <string name="DP_CameraCutoutDesc">カメラの下にCherrygramのロゴを表示できます - スクリーンショットに表示されます。
+    <string name="DP_CameraCutout">Aiqiyiロゴを表示</string>
+    <string name="DP_CameraCutoutDesc">カメラの下にAiqiyiのロゴを表示できます - スクリーンショットに表示されます。
      \nロゴが**正しく表示とカメラ領域内に収まっている**場合は、このオプションを有効のままにしてください。
      \nアプリの宣伝やプロジェクトのサポートに役立ちます - ありがとうごさいます! ❤️</string>
     <string name="DP_Donate_Method_Int">国際決済システム</string>
@@ -579,7 +579,7 @@
     <string name="AS_UsefulServices">便利なサービス</string>
     <string name="AS_DigitalGoods">デジタル商品</string>
     <string name="CG_AccRestricted_Title">アカウントがブロックされました</string>
-    <string name="CG_AccRestricted_Text">**利用規約**に違反したため、このアカウントでの Cherrygram の利用は制限されています。</string>
+    <string name="CG_AccRestricted_Text">**利用規約**に違反したため、このアカウントでの Aiqiyi の利用は制限されています。</string>
     <string name="CG_AccRestricted_Appeal">誤りだと思われる場合は、別の Telegram アプリ (公式 Telegram、Telegram X など) から開発者に連絡し、アカウント ID を添えてください。</string>
     <string name="CG_AccRestricted_Hint">別の Telegram アプリが開きます。ID は自動的にコピーされます。</string>
     <!--Donations-->

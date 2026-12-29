@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">Rasmiy kanalga obuna boʻlish</string>
-    <string name="CG_FollowChannelInfo">Cherrygram yangiliklari va imkoniyatlaridan xabardor boʻlish uchun kanalga qoʻshiling!</string>
+    <string name="CG_FollowChannelInfo">Aiqiyi yangiliklari va imkoniyatlaridan xabardor boʻlish uchun kanalga qoʻshiling!</string>
     <string name="CG_DoNotRemindAgain">Boshqa eslatilmasin</string>
 
     <!--Telegram screens-->
@@ -18,8 +18,8 @@
 
     <string name="CG_HiddenGifts">Yashirin</string>
     <!--Sign in screen-->
-    <string name="CG_PrivacyAccept">Men **Cherrygram Maxfiylik siyosati**ni qabul qilaman</string>
-    <string name="CG_PrivacyNotAccepted">Davom etish uchun Cherrygram Maxfiylik siyosatini qabul qiling</string>
+    <string name="CG_PrivacyAccept">Men **Aiqiyi Maxfiylik siyosati**ni qabul qilaman</string>
+    <string name="CG_PrivacyNotAccepted">Davom etish uchun Aiqiyi Maxfiylik siyosatini qabul qiling</string>
 
     <string name="CG_QRLoginTitle">QR orqali kirish</string>
     <string name="CG_QRLoginMessage">Tizimga kirish uchun QR kodni boshqa qurilma bilan skanerlang.</string>
@@ -28,7 +28,7 @@
     <string name="CG_DidNotGetTheCode">Agar kodni olmagan boʻlsangiz yoki boshqa qurilmada Telegram hisobingizga kirmagan boʻlsangiz, kodni olish uchun rasmiy Telegram ilovasidan foydalaning.\n\nTelegram muqobil ilovalar uchun **SMS orqali avtorizatsiya imkoniyatini oʻchirib qoʻygan**. Yangi qoidalarga koʻra, muqobil mijozlar foydalanuvchilari endi avtorizatsiya uchun SMS-kod ola olmaydi. Endi kodni olish uchun rasmiy Telegram ilovasidan foydalanish talab qilinadi.\n\nAgar hisobingizga kirishda muammo yuzaga kelsa, iltimos, Telegram qoʻllab-quvvatlash xizmatiga murojaat qiling.</string>
     <string name="CG_ChangePhoneNumber">Telegram uchinchi tomon ilovalarida **raqamni oʻzgartirish imkoniyatini oʻchirib qoʻygan**. Foydalanuvchilar raqamni faqat Telegram orqali oʻzgartirishi mumkin.</string>
 
-    <string name="CG_AddAccountWarning">5 va undan ortiq hisobdan bir vaqtda foydalanish ilovaning, ayniqsa kuchsiz qurilmalarda, beqaror ishlashiga (hatto ishga tushmay qolishiga) olib kelishi mumkin.\n\nSiz oʻz xavf-xataringiz ostida davom etasiz. Hisoblarga kirish huquqi yoʻqolishi uchun **Cherrygram javobgar emas**.</string>
+    <string name="CG_AddAccountWarning">5 va undan ortiq hisobdan bir vaqtda foydalanish ilovaning, ayniqsa kuchsiz qurilmalarda, beqaror ishlashiga (hatto ishga tushmay qolishiga) olib kelishi mumkin.\n\nSiz oʻz xavf-xataringiz ostida davom etasiz. Hisoblarga kirish huquqi yoʻqolishi uchun **Aiqiyi javobgar emas**.</string>
     <!--Sign in screen-->
 
     <!--Last seen status-->
@@ -97,8 +97,8 @@
     <string name="CG_CopyID">Foydalanuvchi ID raqamini nusxalash</string>
 
     <!--Location screen-->
-    <string name="CG_LocationPermission">Joylashuvingizni doʻstlaringiz bilan ulasha olishingiz uchun Cherrygram unga ruxsat talab qiladi. Hozir joylashuvingizdan foydalanishga ruxsat soʻraladi (ilova ochiq boʻlgan vaqtda).</string>
-    <string name="CG_LocationPermission_Desc">Biroq, agar Cherrygram yopiq va fon rejimida boʻlganda ham joylashuvingiz doʻstlaringizga koʻrinib turishini istasangiz, \"Live Location\" funksiyasiga oʻting. Live Location funksiyasidan foydalanishga rozilik bermaguningizcha, joylashuvingiz fon rejimida mavjud boʻlmaydi.</string>
+    <string name="CG_LocationPermission">Joylashuvingizni doʻstlaringiz bilan ulasha olishingiz uchun Aiqiyi unga ruxsat talab qiladi. Hozir joylashuvingizdan foydalanishga ruxsat soʻraladi (ilova ochiq boʻlgan vaqtda).</string>
+    <string name="CG_LocationPermission_Desc">Biroq, agar Aiqiyi yopiq va fon rejimida boʻlganda ham joylashuvingiz doʻstlaringizga koʻrinib turishini istasangiz, \"Live Location\" funksiyasiga oʻting. Live Location funksiyasidan foydalanishga rozilik bermaguningizcha, joylashuvingiz fon rejimida mavjud boʻlmaydi.</string>
     <string name="CG_Copy_Coordinates">Koordinatalar</string>
     <!--Location screen-->
 
@@ -121,8 +121,8 @@
     <string name="CG_SafeStars_Desc">Multichain, KYC talab qilinmaydi</string>
     <string name="CG_SafeStars_BuyPremiumButton">Saytda tekshirish</string>
     <string name="CG_SafeStars_buy_Telegram">Telegram orqali yulduzlar sotib olish</string>
-    <string name="CG_Stars_TOS">Davom etish orqali siz avtomatik ravishda **Telegram xarid shartlari** va **Cherrygram foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
-    <string name="CG_SafeSurf_TOS">Davom etish orqali siz avtomatik ravishda **Cherrygram foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
+    <string name="CG_Stars_TOS">Davom etish orqali siz avtomatik ravishda **Telegram xarid shartlari** va **Aiqiyi foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
+    <string name="CG_SafeSurf_TOS">Davom etish orqali siz avtomatik ravishda **Aiqiyi foydalanuvchi kelishuvi**ni qabul qilasiz.</string>
 
     <string name="CG_SortByDate">Xabar sanasi boʻyicha saralash</string>
     <string name="CG_SortByUnread">Oʻqilmaganlar boʻyicha saralash</string>
@@ -130,10 +130,10 @@
     <string name="CG_UnknownCherrySettingsOption">Bunday Cherry parametri mavjud emas.</string>
     <string name="CG_Restart">Ilovani qayta ishga tushirish</string>
     <string name="CG_RestartToApply">Ilovani qayta ishga tushiring</string>
-    <string name="CG_PushService">Cherrygram bildirishnomalar xizmati.</string>
-    <string name="CG_Kaboom">Bu funksiyaga Cherrygram parolisiz, tizim sozlamalari orqali kirish mumkin. \n\nBu funksiya **ilovaning barcha maʼlumotlarini toʻliq oʻchirib tashlaydi**. Undan favqulodda vaziyatlarda foydalanish mumkin.</string>
+    <string name="CG_PushService">Aiqiyi bildirishnomalar xizmati.</string>
+    <string name="CG_Kaboom">Bu funksiyaga Aiqiyi parolisiz, tizim sozlamalari orqali kirish mumkin. \n\nBu funksiya **ilovaning barcha maʼlumotlarini toʻliq oʻchirib tashlaydi**. Undan favqulodda vaziyatlarda foydalanish mumkin.</string>
     <string name="CG_AppCrashed">Nimadir xato ketdi</string>
-    <string name="CG_AppCrashedDesc">Cherrygram ishlashdan toʻxtadi. Iltimos, xatoni imkon qadar tezroq tuzatishlari uchun loglarni dasturchilarga yuboring.</string>
+    <string name="CG_AppCrashedDesc">Aiqiyi ishlashdan toʻxtadi. Iltimos, xatoni imkon qadar tezroq tuzatishlari uchun loglarni dasturchilarga yuboring.</string>
     <string name="CG_CopyReportDetails">Hisobot tafsilotlarini nusxalash</string>
     <string name="CG_ReportDetailsCopied">Hisobot tafsilotlari buferga nusxalandi.</string>
     <string name="CG_TranslationLanguage">Tarjima tili</string>
@@ -153,7 +153,7 @@
     <string name="CG_ImportSettings">Sozlamalarni import qilish</string>
     <string name="CG_ImportSettingsAlert">Ilova sozlamalari qayta yozilsinmi\? Ishonchsiz manbalardan sozlamalarni import qilish ilovaning ishlamay qolishiga olib kelishi mumkin.</string>
     <string name="CG_ResetSettings">Sozlamalarni tiklash</string>
-    <string name="CG_ResetSettingsAlert">Barcha Cherrygram sozlamalari standart qiymatlarga qaytariladi. Bu amalni bekor qilib boʻlmaydi.</string>
+    <string name="CG_ResetSettingsAlert">Barcha Aiqiyi sozlamalari standart qiymatlarga qaytariladi. Bu amalni bekor qilib boʻlmaydi.</string>
     <string name="CG_OpenStickerPack">Stikerni ochish uchun bosing</string>
     <string name="CG_OpenEmojiPack">Emojini ochish uchun bosing</string>
 
@@ -166,7 +166,7 @@
     <string name="CG_Sleep">Uyqu taymeri</string>
     <string name="CG_Sleep_Timer">Uyqu taymeri **%s** ga oʻrnatildi</string>
     <string name="CG_Sleep_Disabled">Uyqu taymeri oʻchirildi</string>
-    <string name="CG_Sleep_Permission">Uyqu taymeri toʻgʻri ishlashi uchun Cherrygram ga aniq signallarni oʻrnatishga ruxsat bering.</string>
+    <string name="CG_Sleep_Permission">Uyqu taymeri toʻgʻri ishlashi uchun Aiqiyi ga aniq signallarni oʻrnatishga ruxsat bering.</string>
 
     <string name="CG_QR_Hint">Bu QR kodning raqamli nusxasi. Buferga nusxalash uchun bosing yoki galereyaga saqlash uchun bosib turing.</string>
     <string name="CG_WifiConnect">Ulanish</string>
@@ -183,7 +183,7 @@
 
     <!--Cherrygram screens-->
     <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Cherrygram sozlamalari</string>
+    <string name="CGP_AdvancedSettings">Aiqiyi sozlamalari</string>
     <string name="CGP_Header_About">Ilova haqida</string>
     <string name="CGP_Header_About_Desc">Yangilanishlar, manba kodi va boshqalar</string>
     <string name="CGP_ToChannel">Yangiliklar va yangilanishlar</string>
@@ -192,7 +192,7 @@
     <string name="CGP_ToOfftopicChat">Flud uchun chat</string>
     <string name="CGP_About_Project">Loyiha</string>
     <string name="CGP_About_Website">Sayt</string>
-    <string name="CGP_About_Credits">Android uchun Telegram asosida. Kodi Cherrygram da ishlatilgan forklar mualliflariga rahmat.</string>
+    <string name="CGP_About_Credits">Android uchun Telegram asosida. Kodi Aiqiyi da ishlatilgan forklar mualliflariga rahmat.</string>
     <string name="CGP_Source">Manba kodi</string>
     <string name="CGP_Crowdin">Tarjimada yordam bering</string>
 
@@ -296,8 +296,8 @@
 
     <string name="CP_Filters_Header">Jildlar</string>
     <string name="AP_FoldersAtBottom">Jildlarni pastda koʻrsatish</string>
-    <string name="AP_FolderNameInHeader">\"Cherrygram\" oʻrniga jild nomi</string>
-    <string name="AP_FolderNameInHeader_Desc">Bu yuqoridagi sarlavhadagi \"Cherrygram\"ni jildingiz nomiga oʻzgartiradi (jild nomlari oʻrniga ikonkalar koʻrsatilganda qulay)</string>
+    <string name="AP_FolderNameInHeader">\"Aiqiyi\" oʻrniga jild nomi</string>
+    <string name="AP_FolderNameInHeader_Desc">Bu yuqoridagi sarlavhadagi \"Aiqiyi\"ni jildingiz nomiga oʻzgartiradi (jild nomlari oʻrniga ikonkalar koʻrsatilganda qulay)</string>
     <string name="CP_NewTabs_RemoveAllChats">\"Barcha chatlar\" jildini yashirish</string>
     <string name="AP_Tab_Style">Jildlar uslubi</string>
     <string name="AP_Tab_Style_Stroke">Chegara qoʻshish</string>
@@ -439,7 +439,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">Botlarni istisno qilish</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">Guruhlarni istisno qilish</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">Kanallarni istisno qilish</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram tanlangan chatlardagi xabarlarni **filtrlamaydi**.</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Aiqiyi tanlangan chatlardagi xabarlarni **filtrlamaydi**.</string>
     <string name="CP_Message_Filtering_Entities">Havolalar boʻyicha filtr</string>
     <string name="CP_Message_Filtering_EntitiesDesc">Yoqilganda bu parametr filtrlashni xabarlar ichidagi havolalarga (entities) ham kengaytiradi. Tizim URL manzillarini belgilangan kalit soʻzlar bor-yoʻqligiga tekshiradi. Agar havolada moslik topilsa, soʻzning oʻzi matnda boʻlmasa ham butun xabar spoyler ostiga yashiriladi.\n\nBu oddiy matnli filtrni chetlab oʻtishi mumkin boʻlgan niqoblangan reklama, yashirin spam-havolalar va fishing domenlaridan himoyalanish imkonini beradi.</string>
     <string name="CP_Message_Filtering_FilterBlocked">Bloklangan foydalanuvchilarning xabarlarini filtrlash</string>
@@ -559,7 +559,7 @@
     <string name="SP_LockedChats_Lock_Destination">qulflanganlar roʻyxatiga qoʻshish uchun</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">qulflanadi</string>
     <string name="SP_HideArchive">Arxivni chatlar roʻyxatidan yashirish</string>
-    <string name="SP_HideArchive_Desc">Arxiv Cherrygram kanali sifatida niqoblanadi. \nArxivni yon menyudan yoki qidiruv tugmasini uzoq bosish orqali ochishingiz mumkin.</string>
+    <string name="SP_HideArchive_Desc">Arxiv Aiqiyi kanali sifatida niqoblanadi. \nArxivni yon menyudan yoki qidiruv tugmasini uzoq bosish orqali ochishingiz mumkin.</string>
     <string name="CG_AccSwipeForArchive">Kanalni ochish uchun pastga torting</string>
     <string name="CG_AccReleaseForArchive">Kanalni ochish uchun qoʻyib yuboring</string>
 
@@ -570,7 +570,7 @@
     <string name="SP_AskPinBeforeDelete_Desc">Agar chatni oʻchirmoqchi yoki tarixni tozalamoqchi boʻlsangiz, biometrik tasdiqlash talab qilinadi. Tizimda parol va biometrik tasdiqlash yoqilgan boʻlishi kerak.</string>
 
     <string name="SP_AllowUseSystemPasscode">Tizim PIN/grafik kalitidan foydalanish</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">Barmoq izini tekshirish oynasidagi \"Bekor qilish\" tugmasi \"PIN/Grafik kalit\" bilan almashtiriladi va Cherrygram ni tizim PIN/grafik kaliti yordamida ochishingiz mumkin boʻladi.</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Barmoq izini tekshirish oynasidagi \"Bekor qilish\" tugmasi \"PIN/Grafik kalit\" bilan almashtiriladi va Aiqiyi ni tizim PIN/grafik kaliti yordamida ochishingiz mumkin boʻladi.</string>
     <string name="SP_TestFingerprint">Barmoq izini sinash</string>
     <string name="SP_TestFingerprint_Desc">Agar barmoq izi orqali autentifikatsiya allaqachon yoqilgan boʻlsa-yu, tegishli funksiyalarni koʻrmasangiz, muammoni hal qilish uchun \"Barmoq izini sinash\" tugmasini bosib koʻring.</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">Barmoq izi muvaffaqiyatli aniqlandi!</string>
@@ -595,19 +595,19 @@
     <!--Updates Preferences-->
 
     <!--Donations-->
-    <string name="DP_EnjoyingUs">Cherrygram yoqdimi?</string>
+    <string name="DP_EnjoyingUs">Aiqiyi yoqdimi?</string>
     <string name="DP_RateUs">Google Play da sharh qoldiring!</string>
 
-    <string name="DP_DonatesMoreInfo">Cherrygram rivojiga yordam bermoqchimisiz? **Cherrygram Support** chatiga koʻz tashlang.</string>
+    <string name="DP_DonatesMoreInfo">Aiqiyi rivojiga yordam bermoqchimisiz? **Aiqiyi Support** chatiga koʻz tashlang.</string>
     <string name="DP_DonatesThanks">Qoʻllab-quvvatlaganingiz uchun rahmat! Gilos siz tufayli baxtli ❤️️</string>
 
     <string name="DP_DonateBadge">Loyihani qoʻllab-quvvatlang va bonuslarga ega boʻling</string>
     <string name="DP_Donate_Desc">3$ va undan koʻp miqdorda qoʻllab-quvvatlasangiz, kichik bonuslarni ham olasiz:</string>
 
-    <string name="DP_Donate_Badge_desc">1. Ismingiz yonida **Cherrygram belgisi**.</string>
+    <string name="DP_Donate_Badge_desc">1. Ismingiz yonida **Aiqiyi belgisi**.</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">2. **Xabar menyusi** elementlarining ixcham koʻrinishi.</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. Ekran pastida **jildlar paneli**.</string>
-    <string name="DP_Donate_EpicBadge_desc">1. Ismingiz yonida **epik Cherrygram belgisi**.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. Ismingiz yonida **epik Aiqiyi belgisi**.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. Yon menyuda \"**Sovgʻalar marketpleysi**\" tugmasi.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. \"**Xabarlar filtri**\" funksiyasi</string>
     <string name="DP_Donate_MessageMenu_Desc">4. \"**Telegram iOS uslubidagi**\" xabar menyusi. Planshetlarda qoʻllab-quvvatlanmaydi.</string>
@@ -619,14 +619,14 @@
     <string name="DP_Donate_Counter_many">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
     <string name="DP_Donate_Counter_other">**%1$d** kishi allaqachon loyihani qoʻllab-quvvatladi va bonuslar oldi</string>
 
-    <string name="DP_Donate_Bulletin">**%s** **Cherrygram** rivojini qoʻllab-quvvatladi!</string>
+    <string name="DP_Donate_Bulletin">**%s** **Aiqiyi** rivojini qoʻllab-quvvatladi!</string>
 
-    <string name="DP_Support">Cherrygram yoqdimi? Qoʻllab-quvvatlang!</string>
+    <string name="DP_Support">Aiqiyi yoqdimi? Qoʻllab-quvvatlang!</string>
     <string name="DP_SupportOptions">Qoʻllab-quvvatlash usullari</string>
 
     <string name="DP_CameraCutoutHeader">Brendli skrinshotlar</string>
-    <string name="DP_CameraCutout">Cherrygram logotipini koʻrsatish</string>
-    <string name="DP_CameraCutoutDesc">Cherrygram logotipini kamera ostida koʻrsatish mumkin - u skrinshotlarda koʻrinadi.
+    <string name="DP_CameraCutout">Aiqiyi logotipini koʻrsatish</string>
+    <string name="DP_CameraCutoutDesc">Aiqiyi logotipini kamera ostida koʻrsatish mumkin - u skrinshotlarda koʻrinadi.
     \nAgar logotip **toʻgʻri koʻrinsa va kamera hududidan chiqmasa**, iltimos, bu funksiyani yoqilgan holda qoldiring.
     \nBu ilovani targʻib qilishga va loyihani qoʻllab-quvvatlashga yordam beradi - men juda xursand boʻlaman! ❤️</string>
 
@@ -650,7 +650,7 @@
 
     <!--Account restricted-->
     <string name="CG_AccRestricted_Title">Akkaunt bloklangan</string>
-    <string name="CG_AccRestricted_Text">Ushbu akkaunt uchun Cherrygramdan foydalanish **foydalanish shartlari** buzilgani sababli cheklangan.</string>
+    <string name="CG_AccRestricted_Text">Ushbu akkaunt uchun Aiqiyidan foydalanish **foydalanish shartlari** buzilgani sababli cheklangan.</string>
     <string name="CG_AccRestricted_Appeal">Agar bu xato deb hisoblasangiz, boshqa Telegram ilovasidan (rasmiy Telegram, Telegram X va h.k.) dasturchiga yozing va akkaunt ID raqamini ko‘rsating.</string>
     <string name="CG_AccRestricted_Hint">Boshqa Telegram ilovasi ochiladi. ID avtomatik nusxalanadi.</string>
     <!--Account restricted-->

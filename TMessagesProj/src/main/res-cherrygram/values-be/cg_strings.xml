@@ -2,7 +2,7 @@
 <resources>
     <!-- by t.me/arsLan-->
     <string name="CG_FollowChannelTitle">Падпісацца на афіцыйны канал</string>
-    <string name="CG_FollowChannelInfo">Падключыцеся да нашага канала, каб быць у курсе ўсіх навін і функцый Cherrygram!</string>
+    <string name="CG_FollowChannelInfo">Падключыцеся да нашага канала, каб быць у курсе ўсіх навін і функцый Aiqiyi!</string>
     <string name="CG_DoNotRemindAgain">Больш не нагадваць</string>
     <string name="CG_SwitchedToAccount">Вы пераключыліся на **%1$s**</string>
     <string name="CG_JoinedDate">Вы далучыліся да **%1$s** **%2$s**</string>
@@ -14,15 +14,15 @@
     <string name="CG_RegistrationDateApproximately">Прыблізна %s</string>
     <string name="CG_RegistrationDateFailed">Памылка атрымання даты рэгістрацыі.</string>
     <string name="CG_HiddenGifts">Схаваныя падарункі</string>
-    <string name="CG_PrivacyAccept">Я прымаю **Палітыку прыватнасці Cherrygram**</string>
-    <string name="CG_PrivacyNotAccepted">Каб працягнуць, прыміце Палітыку прыватнасці Cherrygram</string>
+    <string name="CG_PrivacyAccept">Я прымаю **Палітыку прыватнасці Aiqiyi**</string>
+    <string name="CG_PrivacyNotAccepted">Каб працягнуць, прыміце Палітыку прыватнасці Aiqiyi</string>
     <!--Sign in screen-->
     <string name="CG_QRLoginTitle">QR логін</string>
     <string name="CG_QRLoginMessage">Сканіраванне QR-кода з іншага прылады для ўваходу ў сістэму.</string>
     <string name="CG_OpenOfficialApp">Адкрыць афіцыйную праграму</string>
     <string name="CG_DidNotGetTheCode">Калі вы не атрымалі код на іншай прыладзе або не ўвайшлі ў Telegram на іншай прыладзе, скарыстайцеся афіцыйнай праграмай Telegram, каб атрымаць код.\n\nTelegram **адключыў магчымасць уваходу праз SMS** у старонніх праграмах. Карыстальнікі старонніх праграм могуць атрымаць код уваходу толькі праз Telegram.\n\nМы не можам дапамагчы з гэтым. Калі ў вас узніклі праблемы з уваходам, звярніцеся ў службу падтрымкі Telegram.</string>
     <string name="CG_ChangePhoneNumber">Telegram **адключыў магчымасць змены нумара тэлефона** ў старонніх праграмах. Змяніць нумар можна толькі праз Telegram.</string>
-    <string name="CG_AddAccountWarning">Выкарыстанне 5 і больш акаўнтаў адначасова можа прывесці да нестабільнай працы, асабліва на слабых прыладах (аж да немагчымасці запуску).\n\nВы працягваеце на свой страх і рызыку. **Cherrygram не нясе адказнасці** за магчымую страту доступу да акаўнтаў.</string>
+    <string name="CG_AddAccountWarning">Выкарыстанне 5 і больш акаўнтаў адначасова можа прывесці да нестабільнай працы, асабліва на слабых прыладах (аж да немагчымасці запуску).\n\nВы працягваеце на свой страх і рызыку. **Aiqiyi не нясе адказнасці** за магчымую страту доступу да акаўнтаў.</string>
     <!--Sign in screen-->
     <!--Last seen status-->
     <string name="CG_LastSeenNow">apošni raz tolki što</string>
@@ -74,8 +74,8 @@
     <string name="CG_CopyInlineQuery">Скапіяваць inline-запыт</string>
     <string name="CG_CopyID">Скапіяваць ID карыстальніка</string>
     <!--Location screen-->
-    <string name="CG_LocationPermission">Cherrygram патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
-    <string name="CG_LocationPermission_Desc">Аднак, калі вы хаціце дзяліцца сваім месцазнаходжаннем, калі Cherrygram закрыты ці згорнуты, перайдзіце да \"Трансляцыя месцазнаходжання\". Пакуль вы не пагадзіцеся, па-за праграмай яно не будзе даступна.</string>
+    <string name="CG_LocationPermission">Aiqiyi патрабуецца ваша месцазнаходжанне, каб вы маглі дзяліцца ёй з сябрамі. У вас запытаюць доступ да месцазнаходжання (калі вы выкарыстоўваеце праграму).</string>
+    <string name="CG_LocationPermission_Desc">Аднак, калі вы хаціце дзяліцца сваім месцазнаходжаннем, калі Aiqiyi закрыты ці згорнуты, перайдзіце да \"Трансляцыя месцазнаходжання\". Пакуль вы не пагадзіцеся, па-за праграмай яно не будзе даступна.</string>
     <string name="CG_Copy_Coordinates">Каардынаты</string>
     <!--Location screen-->
     <!--Search filter-->
@@ -93,8 +93,8 @@
     <string name="CG_SafeStars_Desc">Мультычэйн і без KYC</string>
     <string name="CG_SafeStars_BuyPremiumButton">Праверыць на сайце</string>
     <string name="CG_SafeStars_buy_Telegram">Купіць зоркі праз Telegram</string>
-    <string name="CG_Stars_TOS">Працягваючы, вы аўтаматычна прымаеце **Умовы пакупкі Telegram** і **Карыстальніцкае пагадненне Cherrygram**.</string>
-    <string name="CG_SafeSurf_TOS">Працягваючы, вы аўтаматычна прымаеце **Карыстальніцкае пагадненне Cherrygram**.</string>
+    <string name="CG_Stars_TOS">Працягваючы, вы аўтаматычна прымаеце **Умовы пакупкі Telegram** і **Карыстальніцкае пагадненне Aiqiyi**.</string>
+    <string name="CG_SafeSurf_TOS">Працягваючы, вы аўтаматычна прымаеце **Карыстальніцкае пагадненне Aiqiyi**.</string>
     <string name="CG_SortByDate">Сартаваць па даце паведамлення</string>
     <string name="CG_SortByUnread">Спачатку непрачытаныя</string>
     <string name="CG_UnknownCherrySettingsOption">Такога параметра Cherry няма.</string>
@@ -103,10 +103,10 @@
     <!--Misc-->
     <string name="CG_Restart">Перазапусціць прыкладанне</string>
     <string name="CG_RestartToApply">Перазапусціце дадатак, каб прымяніць змены</string>
-    <string name="CG_PushService">Сэрвіс апавяшчэнняў Cherrygram.</string>
-    <string name="CG_Kaboom">Доступ да гэтай функцыі можна атрымаць без пароля Cherrygram, праз сістэмныя наладкі. Гэтая функцыя цалкам выдаляе ўсе дадзеныя прыкладання. Яе можна выкарыстоўваць у аварыйных сітуацыях.</string>
+    <string name="CG_PushService">Сэрвіс апавяшчэнняў Aiqiyi.</string>
+    <string name="CG_Kaboom">Доступ да гэтай функцыі можна атрымаць без пароля Aiqiyi, праз сістэмныя наладкі. Гэтая функцыя цалкам выдаляе ўсе дадзеныя прыкладання. Яе можна выкарыстоўваць у аварыйных сітуацыях.</string>
     <string name="CG_AppCrashed">Нешта пайшло не так</string>
-    <string name="CG_AppCrashedDesc">Cherrygram перастаў працаваць.  Калі ласка, адпраўце логі распрацоўкам, каб яны маглі як мага хутчэй выправіць гэтую памылку.</string>
+    <string name="CG_AppCrashedDesc">Aiqiyi перастаў працаваць.  Калі ласка, адпраўце логі распрацоўкам, каб яны маглі як мага хутчэй выправіць гэтую памылку.</string>
     <string name="CG_CopyReportDetails">Скапіяваць дэталі справаздачы</string>
     <string name="CG_ReportDetailsCopied">Дэталі справаздачы скапіяваныя ў буфер абмену.</string>
     <string name="CG_TranslationLanguage">Мова перакладу</string>
@@ -126,7 +126,7 @@
     <string name="CG_ImportSettings">Імпарт налад</string>
     <string name="CG_ImportSettingsAlert">Перазапісаць налады дадатку\? Імпарт налад з ненадзейных крыніц можа прывесці да непрацаздольнасці дадатку.</string>
     <string name="CG_ResetSettings">Скінуць налады</string>
-    <string name="CG_ResetSettingsAlert">Усе налады Cherrygram будуць скінуты да значэнняў па змаўчанні. Гэта дзеянне нельга адмяніць.</string>
+    <string name="CG_ResetSettingsAlert">Усе налады Aiqiyi будуць скінуты да значэнняў па змаўчанні. Гэта дзеянне нельга адмяніць.</string>
     <string name="CG_OpenStickerPack">Націсніце для адкрыцця стыкеру</string>
     <string name="CG_OpenEmojiPack">Націсніце для адкрыцця эмодзі</string>
     <string name="CG_ReplyContainsEmojiPack">Hety adkaz utrymvaje **%s** emodzi</string>
@@ -137,7 +137,7 @@
     <string name="CG_Sleep">Таймер сну</string>
     <string name="CG_Sleep_Timer">Таймер сну ўсталяваны на **%s**</string>
     <string name="CG_Sleep_Disabled">Таймер сну выключаны</string>
-    <string name="CG_Sleep_Permission">Дазвольце Cherrygram ставіць дакладныя будзільнікі, каб таймер сну працаваў карэктна.</string>
+    <string name="CG_Sleep_Permission">Дазвольце Aiqiyi ставіць дакладныя будзільнікі, каб таймер сну працаваў карэктна.</string>
     <string name="CG_QR_Hint">Гэта лічбавая копія QR-кода. Націсніце, каб скапіяваць яго ў буфер абмену, або ўтрымлівайце, каб захаваць у галерэю.</string>
     <string name="CG_WifiConnect">Падключыцца</string>
     <string name="CG_WifiSuccess">Падключана да Wi-Fi.</string>
@@ -151,8 +151,8 @@
     <!--Telegram screens-->
     <!--Cherrygram screens-->
     <!--Cherrygram Preferences-->
-    <string name="CGP_AdvancedSettings">Налады Cherrygram</string>
-    <string name="CGP_Header_About">Аб Cherrygram</string>
+    <string name="CGP_AdvancedSettings">Налады Aiqiyi</string>
+    <string name="CGP_Header_About">Аб Aiqiyi</string>
     <string name="CGP_Header_About_Desc">Абнаўлення, зыходны код і многае іншае</string>
     <string name="CGP_ToChannel">Афіцыйны канал</string>
     <string name="CGP_ToBetaChannel">Бэта-версіі</string>
@@ -160,7 +160,7 @@
     <string name="CGP_ToOfftopicChat">Чат для флуду</string>
     <string name="CGP_About_Project">Праект</string>
     <string name="CGP_About_Website">Сайт</string>
-    <string name="CGP_About_Credits">Заснавана на Telegram для Android. Дзякуй аўтарам форкаў, чый код выкарыстоўваецца ў Cherrygram.</string>
+    <string name="CGP_About_Credits">Заснавана на Telegram для Android. Дзякуй аўтарам форкаў, чый код выкарыстоўваецца ў Aiqiyi.</string>
     <string name="CGP_Source">Зыходны код</string>
     <string name="CGP_Crowdin">Дапамажы нам з перакладам</string>
     <string name="CGP_General_Desc">Асноўныя налады праграмы і функцыі, не звязаныя з асобнымі раздзеламі</string>
@@ -255,8 +255,8 @@
     <string name="CP_DisablePremStickAutoPlay_Desc">Premium анімацыя стыкераў не будзе прайграна аўтаматычна (функцыя не будзе працаваць калі Вы выключылі націскі на Premium стыкеры)</string>
     <string name="CP_Filters_Header">Папкі</string>
     <string name="AP_FoldersAtBottom">Паказваць папкі знізу</string>
-    <string name="AP_FolderNameInHeader">Назва папкі заміж \"Cherrygram\"</string>
-    <string name="AP_FolderNameInHeader_Desc">Гэта зменіць \"Cherrygram\" у загалоўку зверху на назву Вашай папкі (зручна пры адлюстраванні іконкаў замест назваў папкаў)</string>
+    <string name="AP_FolderNameInHeader">Назва папкі заміж \"Aiqiyi\"</string>
+    <string name="AP_FolderNameInHeader_Desc">Гэта зменіць \"Aiqiyi\" у загалоўку зверху на назву Вашай папкі (зручна пры адлюстраванні іконкаў замест назваў папкаў)</string>
     <string name="CP_NewTabs_RemoveAllChats">Схаваць ўкладку \"Усе чаты\"</string>
     <string name="AP_Tab_Style">Стыль укладкі</string>
     <string name="AP_Tab_Style_Stroke">Дадаць абвядзенне</string>
@@ -385,7 +385,7 @@
     <string name="CP_Message_Filtering_Exclusions_Bots">Выключыць ботаў</string>
     <string name="CP_Message_Filtering_Exclusions_Groups">Выключыць групы</string>
     <string name="CP_Message_Filtering_Exclusions_Channels">Выключыць каналы</string>
-    <string name="CP_Message_Filtering_Exclusions_Desc">Cherrygram **не будзе фільтраваць** паведамленні ў выбраных чатах.</string>
+    <string name="CP_Message_Filtering_Exclusions_Desc">Aiqiyi **не будзе фільтраваць** паведамленні ў выбраных чатах.</string>
     <string name="CP_Message_Filtering_Entities">Фільтр па спасылках</string>
     <string name="CP_Message_Filtering_EntitiesDesc">Калі ўключана, фільтрацыя распаўсюджваецца і на спасылкі (entities) у паведамленнях. Адрасы URL правяраюцца на наяўнасць зададзеных ключавых слоў. Калі супадзенне знойдзена ў спасылцы, пад спойлер будзе схавана ўсё паведамленне, нават калі самога слова няма ў тэксце.\n\nГэта дапамагае абараніцца ад замаскаванай рэкламы, схаваных спам-спасылак і фішынгавых даменаў, якія маглі б абысці звычайны фільтр па тэксце.</string>
     <string name="CP_Message_Filtering_FilterBlocked">Фільтраваць паведамленні ад заблакіраваных карыстальнікаў</string>
@@ -495,7 +495,7 @@
     <string name="SP_LockedChats_Lock_Destination">для дадання ў спіс заблакіраваных</string>
     <string name="SP_LockedChats_Lock_Destination_Sure">будзе заблакіраваны</string>
     <string name="SP_HideArchive">Схаваць архіў са спісу чатаў</string>
-    <string name="SP_HideArchive_Desc">Архіў будзе замаскіраваны пад канал Cherrygram. \nВы зможаце адкрыць архіў з бакавога меню або доўгім націсканнем на кнопку пошуку.</string>
+    <string name="SP_HideArchive_Desc">Архіў будзе замаскіраваны пад канал Aiqiyi. \nВы зможаце адкрыць архіў з бакавога меню або доўгім націсканнем на кнопку пошуку.</string>
     <string name="CG_AccSwipeForArchive">Пацягніце ўніз, каб адкрыць канал</string>
     <string name="CG_AccReleaseForArchive">Адпусціце, каб адкрыць канал</string>
     <string name="SP_AskPin">Запытваць пароль</string>
@@ -503,7 +503,7 @@
     <string name="SP_AskPinBeforeDelete">Пацвярждаць выдаленне біяметрыкай.</string>
     <string name="SP_AskPinBeforeDelete_Desc">Калі вы захаціце выдаліць чат ці гісторыю, будзе патрабавацца пацверджане біяметрыяй. Код і біяметрыка ў сістэме павінны быць уключаны.</string>
     <string name="SP_AllowUseSystemPasscode">Выкарыстоўваць сістэмны Код/Узор</string>
-    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Скасаваць\" пры праверцы адбітка, будзе заменена на \"Код/Узор\" і дасць магчымасць разблакіраваць Cherrygram.</string>
+    <string name="SP_AllowUseSystemPasscode_Desc">Кнопка \"Скасаваць\" пры праверцы адбітка, будзе заменена на \"Код/Узор\" і дасць магчымасць разблакіраваць Aiqiyi.</string>
     <string name="SP_TestFingerprint">Тэст адбітка</string>
     <string name="SP_TestFingerprint_Desc">Калі аўтэнтыфікацыя па адбітку пальца ўжо ўключана, але вы не бачыце адпаведныя функцыі, паспрабуйце націснуць кнопку \"Праверыць адбітак\", каб вырашыць праблему.</string>
     <string name="SP_BiometricUnavailable_Test_Fixed">Адбітак паспяхова выяўлены!</string>
@@ -523,18 +523,18 @@
     <string name="UP_UpdateAvailable">Даступна абнаўленне!</string>
     <string name="UP_Version">Версія</string>
     <string name="UP_Download">Спампаваць</string>
-    <string name="DP_EnjoyingUs">Падабаецца Cherrygram?</string>
+    <string name="DP_EnjoyingUs">Падабаецца Aiqiyi?</string>
     <!--Updates Preferences-->
     <!--Donations-->
-    <string name="DP_RateUs">Ацаніць Cherrygram</string>
-    <string name="DP_DonatesMoreInfo">Хочаце дапамагчы развіццю Cherrygram? Зазірніце ў чат **Cherrygram Support**.</string>
+    <string name="DP_RateUs">Ацаніць Aiqiyi</string>
+    <string name="DP_DonatesMoreInfo">Хочаце дапамагчы развіццю Aiqiyi? Зазірніце ў чат **Aiqiyi Support**.</string>
     <string name="DP_DonatesThanks">Дзякуй за падтрымку! Вішанька шчаслівая дзякуючы вам ❤️</string>
     <string name="DP_DonateBadge">Падтрымайце праект і атрымайце бонусы</string>
     <string name="DP_Donate_Desc">Пры падтрымцы ад 3$ вы таксама атрымаеце невялікія бонусы:</string>
-    <string name="DP_Donate_Badge_desc">1. **Значок Cherrygram** побач з вашым імем.</string>
+    <string name="DP_Donate_Badge_desc">1. **Значок Aiqiyi** побач з вашым імем.</string>
     <string name="DP_Donate_MsgMenuCompactView_Desc">2. Кампактны выгляд элементаў **меню паведамлення**.</string>
     <string name="DP_Donate_FoldersAtBottom_Desc">3. **Панэль папак** унізе экрана.</string>
-    <string name="DP_Donate_EpicBadge_desc">1. **Эпічны значок Cherrygram** побач з вашым імем.</string>
+    <string name="DP_Donate_EpicBadge_desc">1. **Эпічны значок Aiqiyi** побач з вашым імем.</string>
     <string name="DP_Donate_GiftMarket_Desc">2. Кнопка \"**Маркетплэйс падарункаў**\" у бакавым меню.</string>
     <string name="DP_Donate_MessageFilter_Desc">3. Функцыя \"**Фільтр паведамленняў**\".</string>
     <string name="DP_Donate_MessageMenu_Desc">4. Меню паведамлення \"**у стылі iOS**\". Не падтрымліваецца на планшэтах.</string>
@@ -544,12 +544,12 @@
     <string name="DP_Donate_Counter_few">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
     <string name="DP_Donate_Counter_many">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
     <string name="DP_Donate_Counter_other">**%1$d** чалавек ужо падтрымалі праект і атрымалі бонусы</string>
-    <string name="DP_Donate_Bulletin">**%s** падтрымаў(-ла) распрацоўку **Cherrygram**!</string>
-    <string name="DP_Support">Падабаецца Cherrygram? Падтрымайце!</string>
+    <string name="DP_Donate_Bulletin">**%s** падтрымаў(-ла) распрацоўку **Aiqiyi**!</string>
+    <string name="DP_Support">Падабаецца Aiqiyi? Падтрымайце!</string>
     <string name="DP_SupportOptions">Варыянты падтрымкі</string>
     <string name="DP_CameraCutoutHeader">Фірмовыя скрыншоты</string>
-    <string name="DP_CameraCutout">Паказваць лагатып Cherrygram</string>
-    <string name="DP_CameraCutoutDesc">Лагатып Cherrygram можна паказваць пад камерай - ён будзе бачны на скрыншотах.\nКалі лагатып **адлюстроўваецца карэктна і застаецца ў межах вобласці камеры**, калі ласка, пакіньце гэту функцыю ўключанай.\nГэта дапаможа прасоўваць праграму і падтрымаць праект - мне будзе вельмі прыемна! ❤️</string>
+    <string name="DP_CameraCutout">Паказваць лагатып Aiqiyi</string>
+    <string name="DP_CameraCutoutDesc">Лагатып Aiqiyi можна паказваць пад камерай - ён будзе бачны на скрыншотах.\nКалі лагатып **адлюстроўваецца карэктна і застаецца ў межах вобласці камеры**, калі ласка, пакіньце гэту функцыю ўключанай.\nГэта дапаможа прасоўваць праграму і падтрымаць праект - мне будзе вельмі прыемна! ❤️</string>
     <string name="DP_Donate_Method_Int">Міжнародныя плацежныя сістэмы</string>
     <string name="DP_Donate_Method_Rus">Для рэзідэнтаў РФ</string>
     <string name="DP_Donate_Method_Rus_Hint">Для адпраўкі выкарыстоўвайце пераводы ва Узбекістан у праграме вашага банка. Калі ў вас Сбер - спачатку напішыце **@arsLan**.</string>
@@ -562,7 +562,7 @@
     <string name="AS_UsefulServices">Карысныя сэрвісы</string>
     <string name="AS_DigitalGoods">Лічбавыя тавары</string>
     <string name="CG_AccRestricted_Title">Акаўнт заблакіраваны</string>
-    <string name="CG_AccRestricted_Text">Доступ да Cherrygram для гэтага акаўнта абмежаваны за парушэнне **ўмоў выкарыстання**.</string>
+    <string name="CG_AccRestricted_Text">Доступ да Aiqiyi для гэтага акаўнта абмежаваны за парушэнне **ўмоў выкарыстання**.</string>
     <string name="CG_AccRestricted_Appeal">Калі лічыце, што гэта памылка, напішыце распрацоўшчыку з іншага кліента Telegram (афіцыйны Telegram, Telegram X і г. д.) і пазначце ID акаўнта.</string>
     <string name="CG_AccRestricted_Hint">Адкрыецца іншы кліент Telegram. ID будзе скапіяваны аўтаматычна.</string>
     <!--Donations-->
