@@ -9,11 +9,14 @@ apply plugin: 'org.telegram.build-app-plugin'
 
 apply plugin: 'com.google.firebase.crashlytics'
 
-// [Aiqiyi] 关掉 Crashlytics 的 mapping 上传：我们这套 google-services 里没有自己的 Crashlytics 工程，
+// [Aiqiyi] 关掉 Crashlytics 的 mapping / 符号上传：我们这套 google-services 里没有自己的 Crashlytics 工程，
 // 上传会在打包最后一步报 Unknown error while sending file 把整轮构建打红。
-firebaseCrashlytics {
-    mappingFileUploadEnabled false
-    nativeSymbolUploadEnabled false
+// 用 tasks.configureEach 而不是 firebaseCrashlytics { } DSL：后者在 crashlytics-gradle 3.x 里
+// 脚本求值阶段还没注册扩展，会报 Could not find method firebaseCrashlytics()。
+tasks.configureEach { task ->
+    if (task.name.startsWith('uploadCrashlyticsMappingFile') || task.name.startsWith('uploadCrashlyticsSymbolFile')) {
+        task.onlyIf { false }
+    }
 }
 
 /*repositories {
