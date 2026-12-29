@@ -158,7 +158,8 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         final int backgroundColor = 0xFF000000 | Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider);
         final int statusBar = AndroidUtilities.statusBarHeight;
         final int headerBase = statusBar + ActionBar.getCurrentActionBarHeight();
-        final int filterRowHeight = 52;
+        final int filterRowHeightDp = 52;
+        final int filterRowHeight = dp(filterRowHeightDp);
         final int filterTop = BaseFragmentSimpleGlass.getPillGlassTop(statusBar) - dp(6);
         final int listPaddingTop = filterTop + filterRowHeight - dp(6) + dp(4);
 
@@ -188,6 +189,8 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         simpleActionBar = new SimpleActionBar(context, resourceProvider);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         simpleActionBar.setOccupyStatusBar(true);
+        simpleActionBar.setClipChildren(false);
+        simpleActionBar.setClipToPadding(false);
         simpleActionBar.setTitle(gift_name);
         simpleActionBar.setSubtitle(list.getTotalCount() <= 0 ? getString(R.string.Gift2ResaleNoCount) : LocaleController.formatPluralStringComma("Gift2ListingsCount", list.getTotalCount()));
         simpleActionBar.setTitleColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourceProvider));
@@ -217,7 +220,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
                 simpleActionBar.setTitleMinSideInset((rr - l) + dp(10));
             }
         });
-        simpleActionBar.addView(balanceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, dp(46) + dp(12), Gravity.RIGHT, 0, 0, 6, 0));
+        simpleActionBar.addView(balanceView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 46 + 6 * 2, Gravity.RIGHT, 0, 0, 6, 0));
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onItemClick, this::onItemLongClick) {
             @Override
@@ -273,7 +276,7 @@ public class ResaleGiftsFragment extends BaseFragment implements FactorAnimator.
         filterScrollView.addView(filtersContainer);
         filterScrollView.setBackgroundColor(0);
         filterScrollView.setClipChildren(false);
-        fragmentView.addView(filterScrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, filterRowHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL));
+        fragmentView.addView(filterScrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, filterRowHeightDp, Gravity.TOP | Gravity.FILL_HORIZONTAL));
 
         filtersDivider = new View(context);
         filtersDivider.setVisibility(View.GONE);
