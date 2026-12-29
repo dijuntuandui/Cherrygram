@@ -445,7 +445,11 @@ class TelegramSettingsHelper(
             items.add(giftsItem)
         }
 
-        val aiqiyiWalletBalance = org.telegram.ui.Wallet.WalletLocalLedger.getBalance(org.telegram.messenger.UserConfig.selectedAccount)
+        val aiqiyiWalletAccount = org.telegram.messenger.UserConfig.selectedAccount
+        val aiqiyiWalletBalance = org.telegram.ui.Wallet.WalletLocalLedger.mergedBalance(
+            aiqiyiWalletAccount,
+            org.telegram.ui.Wallet.GramWallet.getInstance(aiqiyiWalletAccount).balance
+        )
         items.add(
             SettingsActivity.SettingCell.Factory.of(
                 1396,
@@ -453,7 +457,7 @@ class TelegramSettingsHelper(
                 if (org.telegram.ui.ActionBar.Theme.isCurrentThemeDark()) R.drawable.settings_wallet_dark else R.drawable.settings_wallet,
                 org.telegram.ui.Cells.TextCell.applyNewSpan(getString(R.string.WalletAttachMoney)),
                 null,
-                if (aiqiyiWalletBalance > 0) org.telegram.ui.Wallet.WalletLocalLedger.formatGrams(aiqiyiWalletBalance) else null
+                if (aiqiyiWalletBalance > 0) org.telegram.ui.Wallet.GramWallet.formatGrams(aiqiyiWalletBalance) else null
             )
         )
 
