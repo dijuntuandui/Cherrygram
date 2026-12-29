@@ -271,6 +271,26 @@ public class StarsController {
             AmountUtils.Amount b = AmountUtils.Amount.ofSafe(balance);
             return AmountUtils.Amount.fromDecimal(Math.max(0, b.asDecimal() - minus), b.currency).toTl();
         }
+        // [Aiqiyi local] 本地功能专区：星星余额覆盖（仅本机显示，不污染真实字段）
+        try {
+            if (!ton && com.aiqiyi.local.AiqiyiLocalStarsHelper.isEnabled()) {
+                return TL_stars.StarsAmount.ofStars(com.aiqiyi.local.AiqiyiLocalStarsHelper.getBalance());
+            }
+        } catch (Throwable ignore) {
+            // 本地覆盖失败时回退真实余额
+        }
+        // [Aiqiyi local] 本地功能专区：Gram 余额覆盖（仅本机显示，不污染真实字段）
+        try {
+            if (ton && com.aiqiyi.local.AiqiyiLocalGramHelper.isEnabled()) {
+                // Gram 走 TL_starsTonAmount（nano 单位），本地余额按整数 TON 换算成 nano，
+                // 保证 formatStarsAmount 落整数分支，显示效果与星星页保持一致
+                TL_stars.TL_starsTonAmount localTon = new TL_stars.TL_starsTonAmount();
+                localTon.amount = com.aiqiyi.local.AiqiyiLocalGramHelper.getBalance() * 1_000_000_000L;
+                return localTon;
+            }
+        } catch (Throwable ignore) {
+            // 本地覆盖失败时回退真实余额
+        }
         return balance;
     }
 
@@ -2664,7 +2684,14 @@ public class StarsController {
         if (gift == null || context == null) {
             return;
         }
-
+        // Aiqiyi C5: 商店礼物购买走本地记账，整段跳过服务器。
+        //
+        // 官方流程是 getPaymentForm -> sendStarsForm -> 服务器发货，买回来的是什么完全
+        // 由服务端目录决定。商店礼物走这条路拿不到自定义礼物，只会掉成基础款。
+        // 这里在发请求之前就接管：写一条本地礼物记录，然后按成功回调，服务器全程不知情。
+        if (aiqiyiBuyStarGiftLocally(gift, dialogId, context, resourcesProvider, whenDone)) {
+            return;
+        }
         if (!balanceAvailable()) {
             getBalance(() -> {
                 if (!balanceAvailable()) {
@@ -2835,7 +2862,64 @@ public class StarsController {
             }));
         }));
     }
-
+    /**
+     * Aiqiyi C5: 商店礼物本地购买。
+     *
+     * 官方流程 getPaymentForm -> sendStarsForm -> 服务器发货，买到什么由服务端目录决定，
+     * 自建服务器上只有基础款，所以买回来永远是基础款。
+     *
+     * 这里直接接管：不扣星、不发任何网络请求，写一条本地礼物记录就算买到。
+     * 返回值 true 表示已经处理完，调用方直接 return。
+     */
+    private boolean aiqiyiBuyStarGiftLocally(TL_stars.StarGift gift, long dialogId,
+                                             Context context, Theme.ResourcesProvider resourcesProvider,
+                                             Utilities.Callback2<Boolean, String> whenDone) {
+        try {
+            if (gift == null) return false;
+            // 只在开启本地礼物开关时接管，关掉就退回官方付费流程
+            if (!uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()) {
+                return false;
+            }
+            final long to = dialogId != 0 ? dialogId : UserConfig.getInstance(currentAccount).getClientUserId();
+            final String name = DialogObject.getName(currentAccount, to);
+            final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData data =
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.fromStarGift(gift, to, name);
+            if (data == null) {
+                FileLog.e("Aiqiyi C5: converter returned null, giftId=" + gift.id);
+                return false;
+            }
+            // 自己买 → 入列表待佩戴；送别人 → 直接挂对方主页
+            final boolean self = to == UserConfig.getInstance(currentAccount).getClientUserId();
+            data.setPinned(!self);
+            if (!self) {
+                data.setOriginalSenderId(UserConfig.getInstance(currentAccount).getClientUserId());
+                data.setOriginalRecipientId(to);
+            }
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.preloadGiftFiles(data);
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.addLocalGift(to, data);
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.notifyChanged(to);
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "C5 shop buy local ok: giftId=" + gift.id
+                + " slug=" + gift.slug + " to=" + to + " self=" + self);
+            invalidateStarGifts();
+            invalidateProfileGifts(to);
+            if (whenDone != null) {
+                whenDone.run(true, null);
+            }
+            try {
+                final BaseFragment fragment = LaunchActivity.getLastFragment();
+                if (fragment != null && gift.sticker != null) {
+                    BulletinFactory.of(fragment)
+                        .createEmojiBulletin(gift.sticker, getString(R.string.StarsGiftCompleted), null)
+                        .show(false);
+                }
+            } catch (Throwable ignore) {
+            }
+            return true;
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi C5 shop buy failed", t);
+            return false;
+        }
+    }
     @Deprecated
     public void getResellingGiftForm(TL_stars.StarGift gift, long dialogId, Utilities.Callback<TLRPC.TL_payments_paymentFormStarGift> whenDone) {
         getResellingGiftForm(gift, dialogId, null, true, whenDone);
@@ -3389,6 +3473,34 @@ public class StarsController {
 
         public void addGifts(int id, ArrayList<TL_stars.SavedStarGift> gifts, boolean insert) {
             if (gifts.isEmpty()) return;
+            // [Aiqiyi] 本地礼物（saved_id<0 且无 msg_id）服务端不认识：
+            // 不进入服务端请求，改为写本地归属（LocalGiftData.collectionId），刷新页面即可。
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiLocal = new ArrayList<>();
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiRemote = new ArrayList<>();
+            for (TL_stars.SavedStarGift g : gifts) {
+                if (g == null) continue;
+                if (g.saved_id < 0 && g.msg_id == 0) {
+                    aiqiyiLocal.add(g);
+                } else {
+                    aiqiyiRemote.add(g);
+                }
+            }
+            if (!aiqiyiLocal.isEmpty()) {
+                for (TL_stars.SavedStarGift g : aiqiyiLocal) {
+                    try {
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE
+                                .setCollectionId(dialogId, g.saved_id, id);
+                    } catch (Throwable ignore) {}
+                }
+            }
+            if (aiqiyiRemote.isEmpty()) {
+                // 全是本地礼物，服务端无事可做：刷新一下页面即可
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        NotificationCenter.starUserGiftsLoaded, dialogId, getListById(id));
+                updateIcon(id);
+                return;
+            }
+            gifts = aiqiyiRemote;
             final GiftsList list = getListById(id);
             if (list != null && insert) {
                 list.gifts.addAll(0, gifts);
@@ -3434,6 +3546,32 @@ public class StarsController {
 
         public void removeGifts(int id, final ArrayList<TL_stars.SavedStarGift> gifts) {
             if (gifts.isEmpty()) return;
+            // [Aiqiyi] 本地礼物同 addGifts：只清本地归属，不发服务端请求
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiLocal = new ArrayList<>();
+            final ArrayList<TL_stars.SavedStarGift> aiqiyiRemote = new ArrayList<>();
+            for (TL_stars.SavedStarGift g : gifts) {
+                if (g == null) continue;
+                if (g.saved_id < 0 && g.msg_id == 0) {
+                    aiqiyiLocal.add(g);
+                } else {
+                    aiqiyiRemote.add(g);
+                }
+            }
+            if (!aiqiyiLocal.isEmpty()) {
+                for (TL_stars.SavedStarGift g : aiqiyiLocal) {
+                    try {
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE
+                                .setCollectionId(dialogId, g.saved_id, 0);
+                    } catch (Throwable ignore) {}
+                }
+            }
+            if (aiqiyiRemote.isEmpty()) {
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        NotificationCenter.starUserGiftsLoaded, dialogId, getListById(id));
+                updateIcon(id);
+                return;
+            }
+            gifts = aiqiyiRemote;
             final GiftsList list = getListById(id);
             if (list != null && !list.gifts.isEmpty()) {
                 for (int i = 0; i < list.gifts.size(); ++i) {
@@ -4080,6 +4218,21 @@ public class StarsController {
         }
 
         public boolean contains(final TL_stars.SavedStarGift gift) {
+            // [Aiqiyi] 本地礼物不在服务端列表里，归属关系看 LocalGiftData.collectionId
+            if (gift != null && gift.saved_id < 0 && gift.msg_id == 0) {
+                try {
+                    final ArrayList<uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData> aiqiyiCached =
+                            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.INSTANCE.peekForUser(dialogId);
+                    if (aiqiyiCached != null) {
+                        for (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d : aiqiyiCached) {
+                            if (d != null && d.getCollectibleId() == gift.saved_id) {
+                                return d.getCollectionId() == collectionId;
+                            }
+                        }
+                    }
+                } catch (Throwable ignore) {}
+                return false;
+            }
             for (final TL_stars.SavedStarGift g : gifts) {
                 if (StarsController.eq(g, gift)) {
                     return true;

@@ -1176,6 +1176,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             .addIf(canOfferOnchain(), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showOnchainOfferSheet)
             .addIf(walletTransaction == null && OnchainGiftOffers.canOfferOffchain(giftUnique), R.drawable.input_suggest_paid_24, getString(R.string.GiftOfferToBuyMenu), this::showGiftOfferSheet)
             .addIf(canSetAsTheme(), R.drawable.msg_colors, getString(R.string.GiftThemesSetIn), this::openSetAsTheme)
+            .addIf(aiqiyiIsLocalGiftId(giftUnique != null ? giftUnique.id : (savedStarGift != null && savedStarGift.gift != null ? savedStarGift.gift.id : 0L)), R.drawable.msg_delete, "删除本地礼物", this::aiqiyiDeleteLocalGift)
             .addIf(walletCollectible == null && myProfile && savedStarGift != null && isMine(currentAccount, dialogId), savedStarGift != null && !savedStarGift.unsaved ? R.drawable.menu_hide_from_profile : R.drawable.menu_show_on_profile, getString(savedStarGift != null && !savedStarGift.unsaved ? R.string.Gift2HideFromProfile : R.string.Gift2ShowOnProfile), this::toggleShow)
             .addIf(walletCollectible == null && canTransfer() && !OnchainGiftSale.isOnchainLot(giftUnique), R.drawable.menu_transfer, getString(R.string.Gift2TransferOption), this::openTransfer)
             // not for a lot on sale: its NFT is in the sale contract, the wallet can't send it until it is unlisted
@@ -1327,8 +1328,198 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         return this;
     }
 
+    /**
+     * Aiqiyi：判断某个 collectibleId 是否为本地虚拟礼物。
+     *
+     * LocalGiftStore.nextLocalGiftId() 从 -1 开始往下递减分配（-1, -2, -3...），
+     * 服务端真实礼物的 id 恒为正数，所以 id < 0 即为本地礼物。
+     */
+    public static boolean aiqiyiIsLocalGiftId(long collectibleId) {
+        if (collectibleId == 0L) return false;
+        // 新分配的本地礼物 id 恒为负数，快路径
+        if (collectibleId < 0L) return true;
+        // Aiqiyi: 老数据兜底——早期版本把服务端正数 id 直接存成了 collectibleId，
+        // 导致 id 不是负数。这里反查一遍库，存在即认为是本地礼物。
+        try {
+            final long uid = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+            if (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                    .findLocalGift(uid, collectibleId) != null) {
+                return true;
+            }
+            // 再扫一遍全部用户，防止旧数据归属账号不一致
+            return uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                    .existsAnyUser(collectibleId);
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi local gift id fallback failed", t);
+            return false;
+        }
+    }
+
+    /**
+     * Aiqiyi：本地礼物是否处于「已佩戴」状态（显示在名字下方）。
+     */
+    public static boolean aiqiyiIsLocalGiftPinned(long collectibleId, long dialogId) {
+        try {
+            if (!aiqiyiIsLocalGiftId(collectibleId)) return false;
+            final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d =
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(dialogId, collectibleId);
+            return d != null && d.getPinned();
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi local gift pinned check failed", t);
+            return false;
+        }
+    }
+
+    /**
+     * Aiqiyi：切换本地礼物的佩戴状态。
+     *
+     * @return true 表示这是本地礼物且已处理，调用方应直接 return，不再走官方 updateEmojiStatus。
+     */
+    private boolean aiqiyiToggleLocalGiftWear(TL_stars.TL_starGiftUnique gift) {
+        try {
+            if (gift == null || !aiqiyiIsLocalGiftId(gift.id)) return false;
+            long did = 0;
+            try { did = getDialogId(); } catch (Throwable ignore) {}
+            if (did == 0) did = dialogId;
+            if (did == 0 && savedStarGift != null && savedStarGift.gift != null
+                    && savedStarGift.gift.owner_id != null) {
+                try { did = DialogObject.getPeerDialogId(savedStarGift.gift.owner_id); } catch (Throwable ignore) {}
+            }
+            if (did == 0) did = UserConfig.getInstance(currentAccount).getClientUserId();
+            // 先按解析出的 did 找；找不到再全量扫一遍（本地礼物数量很少，开销可忽略）
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData d =
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(did, gift.id);
+            if (d == null && did != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                final long me = UserConfig.getInstance(currentAccount).getClientUserId();
+                d = uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(me, gift.id);
+                if (d != null) did = me;
+            }
+            if (d == null) {
+                FileLog.e("Aiqiyi local gift wear: data not found, id=" + gift.id + " did=" + did);
+                return false;
+            }
+            final boolean nowPinned = !d.getPinned();
+            // [Aiqiyi] 佩戴策略与官方一致：最多 6 个礼物同时环绕头像摆放。
+            // 戴 B 不清掉 A，六个槽位都能用。
+            // 「头部底纹只跟最后一个戴上的」由 wearOrder 顺序号解决，
+            // 不靠关闭其他礼物的 pinned 来实现，否则就只能摆一个了。
+            // [Aiqiyi DEBUG] 写入前后都打印，用于定位「点佩戴但读回来还是 0」。
+            int aiqiyiPinnedBefore = -1;
+            try {
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData aiqiyiBefore =
+                    uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(did, gift.id);
+                if (aiqiyiBefore != null) {
+                    aiqiyiPinnedBefore = aiqiyiBefore.getPinned() ? 1 : 0;
+                }
+            } catch (Throwable ignore) {}
+            boolean aiqiyiWriteOk =
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                    .setPinnedWithOrder(did, gift.id, nowPinned);
+            boolean aiqiyiReadBack = false;
+            try {
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData aiqiyiAfter =
+                    uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(did, gift.id);
+                aiqiyiReadBack = aiqiyiAfter != null && aiqiyiAfter.getPinned();
+            } catch (Throwable ignore) {}
+            // [Aiqiyi M4] 同步到第三套覆盖层（独立存储，与上面那套互不影响）
+            try {
+                if (nowPinned) {
+                    uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData aiqiyiOv =
+                        uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(did, gift.id);
+                    long aiqiyiOvBody = gift instanceof TL_stars.TL_starGiftUnique
+                        ? resolveAiqiyiOvDoc((TL_stars.TL_starGiftUnique) gift) : 0L;
+                    long aiqiyiOvPat = resolveAiqiyiOvPattern((TL_stars.TL_starGiftUnique) gift);
+                    int aiqiyiOvC = 0xFF363738, aiqiyiOvE = 0xFF0E0F0F, aiqiyiOvP = 0xFFFFFFFF, aiqiyiOvT = 0xFFFFFFFF;
+                    String aiqiyiOvTitle = gift.title == null ? "" : gift.title;
+                    int aiqiyiOvNum = gift.num;
+                    if (gift instanceof TL_stars.TL_starGiftUnique) {
+                        TL_stars.TL_starGiftUnique u = (TL_stars.TL_starGiftUnique) gift;
+                        for (int ai = 0; ai < u.attributes.size(); ai++) {
+                            Object at = u.attributes.get(ai);
+                            if (at instanceof TL_stars.starGiftAttributeBackdrop) {
+                                TL_stars.starGiftAttributeBackdrop bd = (TL_stars.starGiftAttributeBackdrop) at;
+                                aiqiyiOvC = bd.center_color | 0xFF000000;
+                                aiqiyiOvE = bd.edge_color | 0xFF000000;
+                                aiqiyiOvP = bd.pattern_color | 0xFF000000;
+                                aiqiyiOvT = bd.text_color | 0xFF000000;
+                            }
+                        }
+                    }
+                    if (aiqiyiOvBody == 0 && aiqiyiOv != null) aiqiyiOvBody = aiqiyiOv.getDocumentId();
+                    if (aiqiyiOvPat == 0 && aiqiyiOv != null) aiqiyiOvPat = aiqiyiOv.getPatternDocumentId();
+                    uz.unnarsx.cherrygram.aiqiyi.overlay.AiqiyiProfileGiftOverlay.Entry ov =
+                        uz.unnarsx.cherrygram.aiqiyi.overlay.AiqiyiProfileGiftOverlay.make(
+                            UserConfig.getInstance(currentAccount).getClientUserId(), gift.id,
+                            aiqiyiOvBody, aiqiyiOvPat, aiqiyiOvC, aiqiyiOvE, aiqiyiOvP, aiqiyiOvT,
+                            aiqiyiOvTitle, aiqiyiOvNum);
+                    uz.unnarsx.cherrygram.aiqiyi.overlay.AiqiyiProfileGiftOverlay.save(ov);
+                    if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_OVL", "wear sync body=" + aiqiyiOvBody + " pat=" + aiqiyiOvPat
+                        + " c=" + Integer.toHexString(aiqiyiOvC) + " e=" + Integer.toHexString(aiqiyiOvE));
+                } else {
+                    uz.unnarsx.cherrygram.aiqiyi.overlay.AiqiyiProfileGiftOverlay.clear(
+                        UserConfig.getInstance(currentAccount).getClientUserId());
+                }
+            } catch (Throwable ignore) {
+            }
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "toggleLocalWear id=" + gift.id
+                + " did=" + did + " wantPinned=" + nowPinned
+                + " beforePinned=" + aiqiyiPinnedBefore
+                + " writeOk=" + aiqiyiWriteOk + " readBack=" + aiqiyiReadBack
+                + " myId=" + UserConfig.getInstance(currentAccount).getClientUserId());
+
+            try {
+                if (topView != null && topView.buttons != null && topView.buttons.length > 1) {
+                    topView.buttons[1].set(
+                        nowPinned ? R.drawable.filled_crown_off : R.drawable.filled_crown_on,
+                        getString(nowPinned ? R.string.Gift2ActionWearOff : R.string.Gift2ActionWear),
+                        true);
+                }
+            } catch (Throwable ignore) {}
+
+            final Runnable showHint = () -> showHint(
+                AndroidUtilities.replaceTags(formatString(
+                    nowPinned ? R.string.Gift2ActionWearDone : R.string.Gift2ActionWearOffDone,
+                    getGiftName())),
+                ownerTextView, true);
+            if (currentPage.is(PAGE_INFO)) {
+                showHint.run();
+            } else {
+                switchPage(PAGE_INFO, true, showHint);
+            }
+            button.setText(getString(R.string.OK), !firstSet);
+            button.setSubText(null, !firstSet);
+            button.setOnClickListener(v -> onBackPressed());
+            return true;
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi toggleLocalWear failed", t);
+            return false;
+        }
+    }
+
     public static boolean isWorn(int currentAccount, TL_stars.TL_starGiftUnique gift) {
         if (gift == null) return false;
+        // Aiqiyi: 本地礼物不看服务端 emoji_status，看本地 pinned 标记。
+        // 注意：本地礼物的 owner_id 可能为空，先判空再用，避免 getPeerDialogId(null) 崩。
+        if (aiqiyiIsLocalGiftId(gift.id)) {
+            long did = 0;
+            try {
+                if (gift.owner_id != null) {
+                    did = DialogObject.getPeerDialogId(gift.owner_id);
+                } else if (gift.host_id != null) {
+                    did = DialogObject.getPeerDialogId(gift.host_id);
+                }
+            } catch (Throwable ignore) {}
+            if (did == 0) {
+                try { did = UserConfig.getInstance(currentAccount).getClientUserId(); } catch (Throwable ignore) {}
+            }
+            if (did != 0 && aiqiyiIsLocalGiftPinned(gift.id, did)) return true;
+            // 兜底：自己那份里再找一次（本地礼物通常挂在自己名下）
+            try {
+                final long me = UserConfig.getInstance(currentAccount).getClientUserId();
+                if (me != 0 && me != did && aiqiyiIsLocalGiftPinned(gift.id, me)) return true;
+            } catch (Throwable ignore) {}
+            return false;
+        }
         final long dialogId = gift.owner_id != null ? DialogObject.getPeerDialogId(gift.owner_id) : DialogObject.getPeerDialogId(gift.host_id);
         if (dialogId == 0) return false;
         if (dialogId > 0) {
@@ -1347,12 +1538,61 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         return false;
     }
 
-    public void toggleWear() {
+        /**
+     * Aiqiyi：长按菜单——删除本地礼物。
+     *
+     * 只会删除 LocalGiftStore 里的虚拟礼物，真实礼物走不到这里
+     * （addIf 的判定条件是 aiqiyiIsLocalGiftId）。
+     */
+    private void aiqiyiDeleteLocalGift() {
+        long cid = 0;
+        final TL_stars.TL_starGiftUnique ug = getUniqueGift();
+        if (ug != null) {
+            cid = ug.id;
+        } else if (savedStarGift != null && savedStarGift.gift != null) {
+            cid = savedStarGift.gift.id;
+        }
+        if (cid == 0L) return;
+        final long collectibleId = cid;
+        long did = 0;
+        try { did = getDialogId(); } catch (Throwable ignore) {}
+        if (did == 0) did = dialogId;
+        if (did == 0 && ug != null && ug.owner_id != null) {
+            try { did = DialogObject.getPeerDialogId(ug.owner_id); } catch (Throwable ignore) {}
+        }
+        final long me = UserConfig.getInstance(currentAccount).getClientUserId();
+        if (did == 0) did = me;
+        final long targetDid = (uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.findLocalGift(did, collectibleId) != null)
+                ? did : me;
+        final String name = getGiftName();
+        // Aiqiyi: 直接删除，不弹确认框。只删本机记录，点错了重新添加即可。
+        try {
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                    .removeLocalGift(targetDid, collectibleId);
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.resetPrefetchMarks();
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "deleted id=" + collectibleId + " did=" + targetDid);
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi delete local gift failed", t);
+        }
+        try {
+            getBulletinFactory()
+                    .createSimpleBulletin(R.raw.ic_delete, "已删除本地礼物")
+                    .show();
+        } catch (Throwable ignore) {}
+        try { dismiss(); } catch (Throwable ignore) {}
+    }
+
+public void toggleWear() {
         toggleWear(false);
     }
     public void toggleWear(boolean checkedLevel) {
         final TL_stars.TL_starGiftUnique gift = getUniqueGift();
         if (gift == null) return;
+        // Aiqiyi: 本地礼物独立分支 —— 只切 pinned，不碰服务端 updateEmojiStatus，
+        // 也不要求 Premium（本地礼物就是给非会员挂的）
+        if (aiqiyiToggleLocalGiftWear(gift)) {
+            return;
+        }
         MessagesController.getGlobalMainSettings().edit().putInt("statusgiftpage", 3).apply();
         final boolean worn = !isWorn(currentAccount, getUniqueGift());
         if (isWorn(currentAccount, getUniqueGift())) {
@@ -3546,6 +3786,19 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         return isMineWithActions(currentAccount, DialogObject.getPeerDialogId(gift.owner_id));
     }
 
+    // [Aiqiyi] attr.name 服务器可能不下发，为 null 时 addRow 会 NPE crash，这里统一兜底
+    public static CharSequence safeAttrName(TL_stars.StarGiftAttribute attr) {
+        if (attr == null) return "";
+        if (!android.text.TextUtils.isEmpty(attr.name)) return attr.name;
+        if (attr instanceof TL_stars.starGiftAttributeModel) {
+            return getString(R.string.Gift2AttributeModel);
+        } else if (attr instanceof TL_stars.starGiftAttributePattern) {
+            return getString(R.string.Gift2AttributeSymbol);
+        } else if (attr instanceof TL_stars.starGiftAttributeBackdrop) {
+            return getString(R.string.Gift2AttributeBackdrop);
+        }
+        return "";
+    }
     public static void addAttributeRow(TableView tableView, TL_stars.StarGiftAttribute attr) {
         String name;
         if (attr instanceof TL_stars.starGiftAttributeModel) {
@@ -3557,8 +3810,189 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         } else return;
 
         final Integer[] color = new Integer[1];
-        final CharSequence rarity = getRarityName(attr.rarity, color);
-        tableView.addRow(name, attr.name, rarity, null, color[0]);
+        // [Aiqiyi][RARITY] 百分比类属性按名回查真实 permille
+        final CharSequence rarity = getRarityName(attr.name, attr.rarity, color);
+        tableView.addRow(name, safeAttrName(attr), rarity, null, color[0]); // [Aiqiyi] null-safe
+    }
+
+    // ===== [Aiqiyi][RARITY] 稀有度真实值校正 =====
+    private static final java.util.HashMap<String, java.util.HashMap<String, Integer>> aiqiyiRarityPools = new java.util.HashMap<>();
+    private static final java.util.HashSet<Long> aiqiyiRarityLoading = new java.util.HashSet<>();
+    private static final java.util.HashSet<String> aiqiyiRarityFailed = new java.util.HashSet<>();
+
+    private static int aiqiyiStoreRarityPool(String key, ArrayList<TL_stars.StarGiftAttribute> attrs) {
+        if (attrs == null || attrs.isEmpty()) return 0;
+        java.util.HashMap<String, Integer> map = aiqiyiRarityPools.get(key);
+        if (map == null) map = new java.util.HashMap<>();
+        int usable = 0;
+        for (int i = 0; i < attrs.size(); i++) {
+            final TL_stars.StarGiftAttribute a = attrs.get(i);
+            if (a == null || a.name == null) continue;
+            final int p = a.getRarityPermille();
+            if (p > 0) {
+                map.put(a.name, p);
+                usable++;
+            }
+        }
+        if (!map.isEmpty()) aiqiyiRarityPools.put(key, map);
+        return usable;
+    }
+
+    // ===== [Aiqiyi][RARITY2] 无系列上下文时的全局按名反查 =====
+    // 属性名在系列内部唯一，跨系列可能重名；这里只接受「全池唯一命中」的情况，避免误配。
+    private static final java.util.HashMap<String, Integer> aiqiyiGlobalNamePool = new java.util.HashMap<>();
+    private static final java.util.HashSet<String> aiqiyiGlobalDup = new java.util.HashSet<>();
+    private static boolean aiqiyiGlobalPoolLoading = false;
+    private static boolean aiqiyiGlobalPoolReady = false;
+    private static final java.util.ArrayList<Runnable> aiqiyiPoolListeners = new java.util.ArrayList<>();
+
+    /** 池就绪时回调一次；已就绪则立即执行 */
+    public static void aiqiyiOnPoolReady(Runnable r) {
+        if (r == null) return;
+        if (aiqiyiGlobalPoolReady) {
+            r.run();
+        } else {
+            aiqiyiPoolListeners.add(r);
+            aiqiyiEnsureGlobalPool();
+        }
+    }
+
+    private static void aiqiyiEnsureGlobalPool() {
+        if (aiqiyiGlobalPoolReady || aiqiyiGlobalPoolLoading) return;
+        final StarsController sc;
+        try {
+            sc = StarsController.getInstance(0);
+        } catch (Throwable t) {
+            return;
+        }
+        if (sc == null || sc.gifts.isEmpty()) return;
+        aiqiyiGlobalPoolLoading = true;
+        final int total = sc.gifts.size();
+        final int[] remaining = new int[]{ total };
+        for (int i = 0; i < total; i++) {
+            final TL_stars.StarGift g = sc.gifts.get(i);
+            final TL_stars.getStarGiftUpgradePreview req = new TL_stars.getStarGiftUpgradePreview();
+            req.gift_id = g.id;
+            ConnectionsManager.getInstance(0).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+                if (res instanceof TL_stars.starGiftUpgradePreview) {
+                    final ArrayList<TL_stars.StarGiftAttribute> attrs =
+                            ((TL_stars.starGiftUpgradePreview) res).sample_attributes;
+                    if (attrs != null) {
+                        for (int k = 0; k < attrs.size(); k++) {
+                            final TL_stars.StarGiftAttribute a = attrs.get(k);
+                            if (a == null || a.name == null) continue;
+                            final int p = a.getRarityPermille();
+                            if (p <= 0) continue;
+                            final Integer old = aiqiyiGlobalNamePool.get(a.name);
+                            if (old == null) {
+                                aiqiyiGlobalNamePool.put(a.name, p);
+                            } else if (old != p) {
+                                aiqiyiGlobalDup.add(a.name);
+                            }
+                        }
+                    }
+                }
+                if (--remaining[0] <= 0) {
+                    aiqiyiGlobalPoolLoading = false;
+                    aiqiyiGlobalPoolReady = true;
+                    for (String d : aiqiyiGlobalDup) aiqiyiGlobalNamePool.remove(d);
+                    aiqiyiNotifyPoolReady();
+                }
+            }));
+        }
+    }
+
+    private static int aiqiyiCorrectByGlobalName(int permille, String attrName) {
+        if (permille > 0 || attrName == null) return permille;
+        // 1. 优先用当前页面的系列池（精确，不受跨系列重名影响）
+        final java.util.HashMap<String, Integer> seriesMap = aiqiyiRarityPools.get(aiqiyiCurrentKey);
+        if (seriesMap != null) {
+            final Integer p = seriesMap.get(attrName);
+            if (p != null) return p;
+        }
+        // 2. 回退到全局按名唯一匹配
+        aiqiyiEnsureGlobalPool();
+        final Integer p = aiqiyiGlobalNamePool.get(attrName);
+        return p != null ? p : permille;
+    }
+
+    // [Aiqiyi][RARITY] 当前打开页面的系列 key（"seriesId|title"）
+    private static volatile String aiqiyiCurrentKey = null;
+
+    /** [Aiqiyi] 把任意 StarGift 解析成「系列 id」；失败返回 0 */
+    private static long aiqiyiResolveSeriesId(TL_stars.StarGift gift) {
+        if (gift == null) return 0L;
+        if (!(gift instanceof TL_stars.TL_starGiftUnique)) {
+            return gift.id;
+        }
+        final TL_stars.TL_starGiftUnique uniq = (TL_stars.TL_starGiftUnique) gift;
+        // 本地虚拟礼物的 id 为负数，gift_id 是 LocalGiftConverter 写入的 catalogGiftId，可直接当系列 id。
+        if (uniq.id < 0 && uniq.gift_id != 0L) {
+            return uniq.gift_id;
+        }
+        // 服务端下发的 unique（id 正数）此版本 gift_id 也是实例 id，先按 title 反查商店系列。
+        final String title = uniq.title;
+        if (title != null && !title.isEmpty()) {
+            try {
+                final StarsController sc = StarsController.getInstance(0);
+                if (sc != null) {
+                    for (int i = 0; i < sc.gifts.size(); i++) {
+                        final TL_stars.StarGift g = sc.gifts.get(i);
+                        if (g != null && title.equals(g.title)) {
+                            return g.id;
+                        }
+                    }
+                }
+            } catch (Throwable ignore) {}
+        }
+        // 目录未加载时最后兜底试一次 gift_id（对本地/部分服务端数据可能有效）。
+        return uniq.gift_id != 0L ? uniq.gift_id : 0L;
+    }
+
+    /** 依据当前礼物预加载其系列属性池，并设为当前上下文 */
+    private static void aiqiyiPrefetchForGift(TL_stars.StarGift gift) {
+        if (gift == null) return;
+        final long seriesId = aiqiyiResolveSeriesId(gift);
+        final String title = gift.title;
+        if (seriesId == 0L) return;
+        aiqiyiCurrentKey = seriesId + "|" + title;
+        aiqiyiLoadSeriesPool(seriesId, title, aiqiyiCurrentKey);
+    }
+
+    /** 加载指定系列池并写入 key 对应槽位 */
+    private static void aiqiyiLoadSeriesPool(long seriesId, String title, String key) {
+        if (aiqiyiRarityPools.containsKey(key) || aiqiyiRarityLoading.contains(seriesId) || aiqiyiRarityFailed.contains(key))
+            return;
+        aiqiyiRarityLoading.add(seriesId);
+        final TL_stars.getStarGiftUpgradePreview req = new TL_stars.getStarGiftUpgradePreview();
+        req.gift_id = seriesId;
+        ConnectionsManager.getInstance(0).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            final ArrayList<TL_stars.StarGiftAttribute> attrs =
+                    res instanceof TL_stars.starGiftUpgradePreview ? ((TL_stars.starGiftUpgradePreview) res).sample_attributes : null;
+            final int previewUsable = aiqiyiStoreRarityPool(key, attrs);
+            // preview 的 sample_attributes 可能全是 permille=0，不能因为非空就提前 return；
+            // 继续查真正的升级属性池，两边都按名字合并取有效 permille。
+            final TL_stars.getStarGiftUpgradeAttributes req2 = new TL_stars.getStarGiftUpgradeAttributes();
+            req2.gift_id = seriesId;
+            ConnectionsManager.getInstance(0).sendRequest(req2, (res2, err2) -> AndroidUtilities.runOnUIThread(() -> {
+                final ArrayList<TL_stars.StarGiftAttribute> a2 =
+                        res2 instanceof TL_stars.starGiftUpgradeAttributes ? ((TL_stars.starGiftUpgradeAttributes) res2).attributes : null;
+                final int attrUsable = aiqiyiStoreRarityPool(key, a2);
+                if (previewUsable + attrUsable > 0) {
+                    aiqiyiNotifyPoolReady();
+                } else {
+                    aiqiyiRarityFailed.add(key);
+                }
+                aiqiyiRarityLoading.remove(seriesId);
+            }));
+        }));
+    }
+
+    private static void aiqiyiNotifyPoolReady() {
+        for (Runnable r : aiqiyiPoolListeners) {
+            try { r.run(); } catch (Throwable ignore) {}
+        }
+        aiqiyiPoolListeners.clear();
     }
 
     public static CharSequence getRarityName(TL_stars.StarGiftAttributeRarity rarity) {
@@ -3586,10 +4020,31 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         return "";
     }
 
+    /** [Aiqiyi][RARITY] 带属性名的稀有度显示：permille 为 0 时按名回查真实值 */
+    public static CharSequence getRarityName(String attrName, TL_stars.StarGiftAttributeRarity rarity, Integer[] color) {
+        if (rarity instanceof TL_stars.TL_starGiftAttributeRarity) {
+            final int raw = ((TL_stars.TL_starGiftAttributeRarity) rarity).permille;
+            if (raw <= 0) {
+                final int fixed = aiqiyiCorrectByGlobalName(raw, attrName);
+                if (fixed > 0) {
+                    if (color != null) color[0] = 0xFF2E7DD1;
+                    return percents(fixed);
+                }
+                // 池还没就绪：触发加载，本帧先显示占位
+                aiqiyiEnsureGlobalPool();
+                if (color != null) color[0] = 0xFF2E7DD1;
+                return "<0.1%";
+            }
+        }
+        return getRarityName(rarity, color);
+    }
+
     private void addAttributeRow(TL_stars.StarGiftAttribute attr) {
         int index;
         Class clazz;
         String name;
+        // [Aiqiyi][RARITY] 先用系列上下文预加载池
+        aiqiyiPrefetchForGift(getGift());
         if (attr instanceof TL_stars.starGiftAttributeModel) {
             index = 2;
             clazz = TL_stars.starGiftAttributeModel.class;
@@ -3626,26 +4081,65 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             final Integer[] color = new Integer[1];
             final CharSequence rarity = getRarityName(attr.rarity, color);
             final Runnable onClick;
-            if (attr.rarity instanceof TL_stars.TL_starGiftAttributeRarity) {
-                onClick = () -> {
+            // [Aiqiyi] 点击属性行 -> 打开该系列属性预览页
+            onClick = () -> {
                     if (loading[0]) {
                         return;
                     }
                     loading[0] = true;
                     final TL_stars.StarGift gift = getGift();
-                    GiftAuctionController.getInstance(currentAccount).requestAuctionUpgrades(gift.gift_id, attrs -> {
-                        if (attrs != null) {
-                            new StarGiftPreviewSheet(getContext(), resourcesProvider, currentAccount, gift.title, attrs, false).show();
-                        } else {
-                            showHint(LocaleController.formatString(R.string.Gift2RarityHint, percents(attr.getRarityPermille())), textViewArr[0], false);
+                    final String previewTitle = gift != null && gift.title != null ? gift.title : "";
+                    final long previewGiftId = gift != null ? gift.gift_id : 0L;
+                    if (gift instanceof TL_stars.TL_starGiftUnique) {
+                        final TL_stars.TL_starGiftUnique _u = (TL_stars.TL_starGiftUnique) gift;
+                        FileLog.d("[AiqiyiGiftId] req_gift_id=" + previewGiftId
+                                + " unique.id=" + _u.id
+                                + " unique.gift_id=" + _u.gift_id
+                                + " slug=" + _u.slug
+                                + " num=" + _u.num
+                                + " title=" + previewTitle
+                                + " attrs=" + (_u.attributes == null ? -1 : _u.attributes.size()));
+                    } else {
+                        FileLog.d("[AiqiyiGiftId] non-unique gift_id=" + previewGiftId + " cls=" + (gift == null ? "null" : gift.getClass().getSimpleName()));
+                    }
+                    // 本地池兜底：当前礼物自带的属性（至少能显示当前这三项）
+                    final ArrayList<TL_stars.StarGiftAttribute> localAttrs = new ArrayList<>();
+                    if (gift instanceof TL_stars.TL_starGiftUnique) {
+                        final TL_stars.TL_starGiftUnique uniq = (TL_stars.TL_starGiftUnique) gift;
+                        if (uniq.attributes != null && !uniq.attributes.isEmpty()) {
+                            localAttrs.addAll(uniq.attributes);
+                        }
+                    }
+                    if (previewGiftId == 0L && localAttrs.isEmpty()) {
+                        loading[0] = false;
+                        return;
+                    }
+                    // [Aiqiyi] 修正：必须传「系列 id」，实例 id 会被服务端判为 STARGIFT_INVALID
+                    final long seriesId = aiqiyiResolveSeriesId(gift);
+                    android.util.Log.d("AQY", "[AiqiyiSeries] raw=" + previewGiftId + " resolved=" + seriesId);
+                    if (seriesId == 0L) {
+                        loading[0] = false;
+                        return;
+                    }
+                    GiftAuctionController.getInstance(currentAccount).requestAuctionUpgrades(seriesId, attrs -> {
+                        ArrayList<TL_stars.StarGiftAttribute> use = null;
+                        if (attrs != null && !attrs.isEmpty()) {
+                            use = attrs;
+                        } else if (!localAttrs.isEmpty()) {
+                            use = localAttrs;
+                        }
+                        android.util.Log.d("AQY", "[AiqiyiUse] fromNet=" + (attrs != null && !attrs.isEmpty()) + " netN=" + (attrs == null ? -1 : attrs.size()) + " localN=" + localAttrs.size() + " total=" + (use == null ? -1 : use.size()));
+                        if (use != null && !use.isEmpty()) {
+                            try {
+                                new StarGiftPreviewSheet(getContext(), resourcesProvider, currentAccount, previewTitle, use, false).show();
+                            } catch (Throwable t) {
+                                FileLog.e(t);
+                            }
                         }
                         loading[0] = false;
                     });
-                };
-            } else {
-                onClick = null;
-            }
-            row = tableView.addRow(name, attr.name, rarity, onClick, color[0]);
+            };
+            row = tableView.addRow(name, safeAttrName(attr), rarity, onClick, color[0]); // [Aiqiyi] null-safe
             textViewArr[0] = (ButtonSpan.TextViewButtons) ((TableView.TableRowContent) row.getChildAt(1)).getChildAt(0);
         }
     }
@@ -4257,9 +4751,16 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             private String lastName;
             private int lastRarity;
 
-            public void set(String name, int rarity_permille, Utilities.Callback3<CharSequence, View, Boolean> showHint) {
-                if (name == lastName && lastRarity == rarity_permille) return;
-
+            public void set(String name, int rarity_permille, TL_stars.StarGiftAttributeRarity rObj, Utilities.Callback3<CharSequence, View, Boolean> showHint) {
+                final int rawPermille = rarity_permille;
+                final int permille = aiqiyiCorrectByGlobalName(rarity_permille, name); // [Aiqiyi][RARITY]
+                if (permille == rawPermille && rawPermille <= 0 && name != null && !aiqiyiGlobalPoolReady) {
+                    // 池未就绪，注册一次重绘（池已就绪则不注册，防止同步递归）
+                    aiqiyiOnPoolReady(() -> {
+                        try { set(name, rawPermille, rObj, showHint); } catch (Throwable ignore) {}
+                    });
+                }
+                if (name == lastName && lastRarity == permille) return;
                 final SpannableStringBuilder ssb = new SpannableStringBuilder(Emoji.replaceEmoji(name, getPaint().getFontMetricsInt(), false));
                 ssb.append(" ").append(ButtonSpan.make(percents(rarity_permille), showHint != null ? () -> showHint.run(LocaleController.formatString(R.string.Gift2RarityHint, percents(rarity_permille)), this, false) : null, resourcesProvider));
                 setText(ssb);
@@ -5082,7 +5583,10 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 button.setText(getString(R.string.Gift2ActionUnlist), !firstSet);
                 button.setSubText(null, !firstSet);
                 button.setOnClickListener(v -> openOnchainUnlist());
-            } else if (!isMine(currentAccount, DialogObject.getPeerDialogId(gift.owner_id)) && gift.resell_amount != null && !isHiddenOnchainLot(currentAccount, gift)) {
+            } else if (!aiqiyiIsLocalGiftId(gift.id) && !isMine(currentAccount, DialogObject.getPeerDialogId(gift.owner_id)) && gift.resell_amount != null && !isHiddenOnchainLot(currentAccount, gift)) {
+                // Aiqiyi: 本地礼物不得走转售购买分支。
+                // 旧数据的 owner_id / resell_amount 是从商店目录直接拷来的原值，
+                // 导致被误判成「他人在售」，底部出现「25,000 Gram 购买」。
                 button.setFilled(true);
                 setButtonTextResale(gift);
                 button.setOnClickListener(v -> onBuyPressed());
@@ -8701,6 +9205,13 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             giftMessageBottomSheet.setLoading(true);
         }
 
+        // Aiqiyi C4: unique-gift local purchase.
+        // Server never issues a resale payment form when buyer == receiver, so
+        // getResellingGiftForm returns null and the whole flow silently returns.
+        // Take over here: write a local gift record and skip the server entirely.
+        if (aiqiyiBuyUniqueLocally(gift, to, giftMessageBottomSheet)) {
+            return;
+        }
         StarsController.getInstance(currentAccount, currency).getResellingGiftForm(gift, to, message, hideMyName, form -> {
             button.setLoading(false);
             if (giftMessageBottomSheet != null) {
@@ -8730,6 +9241,61 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             }
             alert.show();
         });
+    }
+
+    /**
+     * Aiqiyi C4: unique gift local purchase.
+     *
+     * Official flow asks the server for a payment form first. When the buyer is the
+     * receiver the server does not produce one, form is null, and the flow returns
+     * without any feedback. This bypasses the server and stores a local record so
+     * the profile page wear/display path keeps working.
+     *
+     * @return true when the purchase was handled locally; caller should return.
+     */
+    private boolean aiqiyiBuyUniqueLocally(TL_stars.TL_starGiftUnique gift, long to,
+                                           GiftMessageBottomSheet giftMessageBottomSheet) {
+        try {
+            if (gift == null) return false;
+            final uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData data =
+                uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.fromStarGift(gift, to, DialogObject.getName(currentAccount, to));
+            if (data == null) {
+                FileLog.e("Aiqiyi C4 unique: converter returned null, giftId=" + gift.id);
+                return false;
+            }
+            // 爱琦艺：购买入列表，pinned=false —— 由用户在礼物页点「佩戴」后才显示在名字下方
+            data.setPinned(false);
+            // Aiqiyi: 购买这一秒就把贴纸和底图「真的下到磁盘」。
+            // FileLoader 的缓存文件名天然是 dc_id_id，document.id 就是哈希，
+            // 之后渲染直接按哈希到父目录取文件，不再依赖内存里的文档缓存。
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter.preloadGiftFiles(data);
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.addLocalGift(to, data);
+            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.notifyChanged(to);
+            if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", "C4 unique buy ok: giftId=" + gift.id
+                + " slug=" + gift.slug + " to=" + to);
+
+            button.setLoading(false);
+            if (giftMessageBottomSheet != null) {
+                giftMessageBottomSheet.setLoading(false);
+            }
+            if (boughtGift != null) {
+                boughtGift.onBoughtGift(gift, to, giftMessageBottomSheet != null);
+            }
+            // [Aiqiyi] 购买成功后先让宿主的刷新/重建跑完这一帧，再关闭面板。
+            // 直接在回调后同步 dismiss() 会让 profile 礼物页在刷新时拿到已销毁的 sheet，
+            // 表现为「买完主页那个礼物页打不开」。挪到下一帧再关即可。
+            AndroidUtilities.runOnUIThread(() -> {
+                if (giftMessageBottomSheet != null) {
+                    giftMessageBottomSheet.dismiss();
+                    skipDismissAnimation();
+                }
+                dismiss();
+            });
+            return true;
+        } catch (Throwable t) {
+            FileLog.e("Aiqiyi C4 unique buy failed", t);
+            return false;
+        }
     }
 
     /**
@@ -10745,7 +11311,10 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             final long giftId = gift_id;
             GiftAuctionController.getInstance(currentAccount).requestAuctionUpgrades(gift_id, attrs -> {
                 if (giftId != gift_id) return;
-                previewAttributes = attrs;
+                // [Aiqiyi] 接口可能返回 null，避免下面 attrs.size() 空指针
+                final ArrayList<TL_stars.StarGiftAttribute> safeAttrs =
+                        attrs != null ? attrs : new ArrayList<>();
+                previewAttributes = safeAttrs;
                 variantsButton.animate()
                     .alpha(attributesTwoLines ? 0.0f : previewAttributes != null ? 1.0f : 0.25f)
                     .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
@@ -12609,5 +13178,112 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         public int getOpacity() {
             return PixelFormat.TRANSPARENT;
         }
+    }
+
+    /**
+     * [Aiqiyi M4] 本体文档 id，四层兜底：
+     *   ① attributes 里的 starGiftAttributeModel.document
+     *   ② attributes 里的 starGiftAttributePattern.document（有些礼物本体就是 pattern）
+     *   ③ TL_starGiftUnique.sticker
+     *   ④ 从 catalog（StarGiftsController）按 id / 标题反查，拿 model 或 sticker
+     */
+    private static long resolveAiqiyiOvDoc(TL_stars.TL_starGiftUnique u) {
+        if (u == null) return 0L;
+        try {
+            for (int i = 0; i < u.attributes.size(); i++) {
+                Object at = u.attributes.get(i);
+                if (at instanceof TL_stars.starGiftAttributeModel) {
+                    TL_stars.starGiftAttributeModel m = (TL_stars.starGiftAttributeModel) at;
+                    if (m.document != null && m.document.id != 0) return m.document.id;
+                }
+            }
+            for (int i = 0; i < u.attributes.size(); i++) {
+                Object at = u.attributes.get(i);
+                if (at instanceof TL_stars.starGiftAttributePattern) {
+                    TL_stars.starGiftAttributePattern pt = (TL_stars.starGiftAttributePattern) at;
+                    if (pt.document != null && pt.document.id != 0) return pt.document.id;
+                }
+            }
+            if (u.sticker != null && u.sticker.id != 0) return u.sticker.id;
+        } catch (Throwable ignore) {
+        }
+        // ④ catalog 反查
+        try {
+            TL_stars.StarGift cat = findAiqiyiOvCatalog(u);
+            if (cat != null) {
+                if (cat.sticker != null && cat.sticker.id != 0) return cat.sticker.id;
+            }
+        } catch (Throwable ignore) {
+        }
+        return 0L;
+    }
+
+    /**
+     * [Aiqiyi M4] 底纹文档 id，三层兜底：
+     *   ① attributes 里的 starGiftAttributePattern.document
+     *   ② attributes 里的任何 document（有些礼物只有 model）
+     *   ③ catalog 里的 pattern 属性
+     */
+    private static long resolveAiqiyiOvPattern(TL_stars.TL_starGiftUnique u) {
+        if (u == null) return 0L;
+        try {
+            for (int i = 0; i < u.attributes.size(); i++) {
+                Object at = u.attributes.get(i);
+                if (at instanceof TL_stars.starGiftAttributePattern) {
+                    TL_stars.starGiftAttributePattern pt = (TL_stars.starGiftAttributePattern) at;
+                    if (pt.document != null && pt.document.id != 0) return pt.document.id;
+                }
+            }
+            for (int i = 0; i < u.attributes.size(); i++) {
+                Object at = u.attributes.get(i);
+                if (at instanceof TL_stars.starGiftAttributeModel) {
+                    TL_stars.starGiftAttributeModel m = (TL_stars.starGiftAttributeModel) at;
+                    if (m.document != null && m.document.id != 0) return m.document.id;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        try {
+            TL_stars.StarGift cat = findAiqiyiOvCatalog(u);
+            if (cat != null) {
+                for (int i = 0; i < cat.attributes.size(); i++) {
+                    Object at = cat.attributes.get(i);
+                    if (at instanceof TL_stars.starGiftAttributePattern) {
+                        TL_stars.starGiftAttributePattern pt = (TL_stars.starGiftAttributePattern) at;
+                        if (pt.document != null && pt.document.id != 0) return pt.document.id;
+                    }
+                }
+                if (cat.sticker != null && cat.sticker.id != 0) return cat.sticker.id;
+            }
+        } catch (Throwable ignore) {
+        }
+        return 0L;
+    }
+
+    /** [Aiqiyi M4] 按 catalogGiftId / 标题到礼品目录里反查基础款定义 */
+    private static TL_stars.StarGift findAiqiyiOvCatalog(TL_stars.TL_starGiftUnique u) {
+        try {
+            if (u == null) return null;
+            final org.telegram.ui.Stars.StarsController ctl =
+                    org.telegram.ui.Stars.StarsController.getInstance(UserConfig.selectedAccount);
+            if (ctl == null) return null;
+            // ① 按 catalog gift_id 精确查
+            if (u.gift_id != 0) {
+                TL_stars.StarGift g = ctl.getStarGift(u.gift_id);
+                if (g != null) return g;
+            }
+            // ② 按标题在目录里扫一遍
+            if (u.title != null && !u.title.isEmpty()) {
+                java.util.ArrayList<TL_stars.StarGift> all = ctl.gifts;
+                if (all != null) {
+                    for (int i = 0; i < all.size(); i++) {
+                        TL_stars.StarGift g = all.get(i);
+                        if (g != null && u.title.equals(g.title)) return g;
+                    }
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return null;
     }
 }

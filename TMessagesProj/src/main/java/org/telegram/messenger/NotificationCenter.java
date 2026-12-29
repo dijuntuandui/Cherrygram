@@ -1302,6 +1302,8 @@ public class NotificationCenter {
     public static final int cgUpdateSearchFiledVisibility = totalEvents++;
     public static final int cgUnreadCounterChanged = totalEvents++;
     public static final int cgUpdateCenterTitle = totalEvents++;
+    // [Aiqiyi] 本地虚拟礼物数据变更（args: dialogId）
+    public static final int aiqiyiLocalGiftUpdated = totalEvents++;
     /** Cherrygram finish */
 
 }

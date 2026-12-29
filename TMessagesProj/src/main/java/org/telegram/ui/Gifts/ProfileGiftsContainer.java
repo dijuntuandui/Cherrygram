@@ -119,6 +119,10 @@ import java.util.HashSet;
 import java.util.Objects;
 
 import me.vkryl.android.animator.BoolAnimator;
+import uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig;
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftConverter;
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftData;
+import uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore;
 
 public class ProfileGiftsContainer extends FrameLayout implements NotificationCenter.NotificationCenterDelegate {
 
@@ -463,16 +467,34 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.starUserGiftsLoaded);
+            // Aiqiyi: 本地礼物增删后要重拼列表。本地删除只发 aiqiyiLocalGiftUpdated，
+            // 只监听 starUserGiftsLoaded 的话删完还留在屏幕上。
+            NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.aiqiyiLocalGiftUpdated);
         }
 
         @Override
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.starUserGiftsLoaded);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.aiqiyiLocalGiftUpdated);
         }
 
         @Override
         public void didReceivedNotification(int id, int account, Object... args) {
+            if (id == NotificationCenter.aiqiyiLocalGiftUpdated) {
+                // Aiqiyi: 只关心当前这个资料页的本地数据变动
+                final long changed = (args != null && args.length > 0) ? (long) args[0] : 0L;
+                final long pageOwner = parent == null ? 0L : parent.dialogId;
+                if (changed != 0L && changed != pageOwner) {
+                    return;
+                }
+                // 数据变了，转换缓存作废
+                aiqiyiBuildCache.clear();
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
+                return;
+            }
             if (id == NotificationCenter.starUserGiftsLoaded) {
                 if (args[1] != list)
                     return;
@@ -689,11 +711,187 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
             return reordering;
         }
 
+        private void aiqiyiDbg(String msg) {
+            try {
+                if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiDebug.LOG) android.util.Log.d("AQY_LOCAL_GIFT", msg);
+            } catch (Throwable ignored) {}
+        }
+
+        // ===================== Aiqiyi 性能(C18) =====================
+        /** 正在后台加载的 userId，防重复调度 */
+        private final java.util.HashSet<Long> aiqiyiLoadingUsers = new java.util.HashSet<>();
+        /** aiqiyiBuildLocalGifts 的结果缓存：key=userId, value=[数据版本号, 转换结果] */
+        private final java.util.HashMap<Long, Object[]> aiqiyiBuildCache = new java.util.HashMap<>();
+
+        /**
+         * 本地礼物转换结果的缓存版本号。
+         *
+         * toSavedGiftList 里每条都要走 resolveStickerDocument（含可能的目录扫描），
+         * 9 件礼物就是 9 次，而且 fillItems 会被反复调用。
+         * 用「用户礼物 id 拼接」当版本号，数据一变版本号就变，缓存自动失效。
+         */
+        private String aiqiyiGiftSignature(java.util.ArrayList<LocalGiftData> data) {
+            final StringBuilder sb = new StringBuilder(data.size() * 12 + 8);
+            for (int i = 0; i < data.size(); i++) {
+                final LocalGiftData d = data.get(i);
+                if (d == null) {
+                    sb.append("n,");
+                    continue;
+                }
+                final String patData = d.getPatternDocumentData();
+                final String stickerData = d.getStickerDocumentData();
+                sb.append(d.getCollectibleId()).append(':')
+                        .append(d.getDocumentId()).append(':')
+                        .append(d.getCollectionId()).append(':')
+                        .append(d.getPatternDocumentId()).append(':')
+                        .append(patData == null ? 0 : patData.hashCode()).append(':')
+                        .append(d.getModelName() == null ? "" : d.getModelName()).append(':')
+                        .append(stickerData == null ? 0 : stickerData.hashCode()).append(',');
+            }
+            return sb.toString();
+        }
+
+        /**
+         * Aiqiyi 性能(C18): 后台把某用户的本地礼物读进内存。
+         *
+         * fillItems 跑在 UI 线程，绝不能让它触发 prefs.getString + gson.fromJson。
+         * 缓存缺失时就在后台读，读完发通知回来重绘。
+         */
+        /**
+         * Aiqiyi 性能(C18): 不触发 IO 的「有没有本地礼物」判定。
+         *
+         * LocalGiftStore.hasLocalGifts() 内部走 getDataForUser()，首次会同步 gson，
+         * 而 fillItems 在 UI 线程。这里改成读内存缓存，未加载就顺手丢后台加载。
+         */
+        private boolean aiqiyiHasLocalGiftsNoIo(long ownerId) {
+            final ArrayList<LocalGiftData> cached = LocalGiftStore.peekForUser(ownerId);
+            if (cached == null) {
+                aiqiyiEnsureLoaded(ownerId);
+                return false;
+            }
+            return !cached.isEmpty();
+        }
+
+        private void aiqiyiEnsureLoaded(final long ownerId) {
+            if (LocalGiftStore.isLoadedForUser(ownerId)) return;
+            if (!aiqiyiLoadingUsers.add(ownerId)) return;
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                try {
+                    LocalGiftStore.getDataForUser(ownerId);
+                } catch (Throwable ignore) {
+                }
+                aiqiyiLoadingUsers.remove(ownerId);
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                    try {
+                        if (listView != null && listView.adapter != null) {
+                            listView.adapter.notifyDataSetChanged();
+                        }
+                    } catch (Throwable ignore) {
+                    }
+                });
+            });
+        }
+
+        // ===================== Aiqiyi: 本地礼物条目 =====================
+
+        /**
+         * 收集当前列表需要展示的本地礼物。
+         * 只在「本人礼物列表 + 非收藏夹」时生效，避免污染别人的资料页。
+         */
+        private ArrayList<TL_stars.SavedStarGift> aiqiyiBuildLocalGifts(StarsController.GiftsList targetList) {
+            try {
+                if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()) { aiqiyiDbg("skip: enabled=false"); return null; }
+                if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowInList()) { aiqiyiDbg("skip: showInList=false"); return null; }
+                if (targetList == null) { aiqiyiDbg("skip: null"); return null; }
+                // Aiqiyi: 收藏集页也展示本地礼物——按 LocalGiftData.collectionId 过滤
+                if (parent == null || (!isCollection && targetList != parent.list)) { aiqiyiDbg("skip: list mismatch"); return null; }
+                // Aiqiyi C6: 不再限定只读自己。资料页主人是谁就读谁的本地礼物，
+                // 这样送给别人的礼物才会出现在对方主页上。
+                final long ownerId = parent.dialogId;
+                if (ownerId == 0) { aiqiyiDbg("skip: ownerId=0"); return null; }
+                // Aiqiyi 性能(C18): 这里跑在 UI 线程，只读内存缓存。
+                // 以前是 hasLocalGifts() + getDataForUser() 两次同步 gson，
+                // 首次进某人的礼物页会整页卡住。现在缓存缺失就丢后台，
+                // 这一帧先不注入本地礼物，加载完 notifyDataSetChanged 再补上。
+                final ArrayList<LocalGiftData> data = LocalGiftStore.peekForUser(ownerId);
+                if (data == null) {
+                    aiqiyiEnsureLoaded(ownerId);
+                    aiqiyiDbg("skip: not loaded yet, ownerId=" + ownerId);
+                    return null;
+                }
+                if (data.isEmpty()) { aiqiyiDbg("skip: no local gifts, ownerId=" + ownerId); return null; }
+                // Aiqiyi: 收藏集页只看属于这个收藏集的本地礼物
+                if (isCollection) {
+                    final int aiqiyiCid = targetList.collectionId;
+                    final ArrayList<LocalGiftData> aiqiyiFiltered = new ArrayList<>();
+                    for (int i = 0; i < data.size(); i++) {
+                        final LocalGiftData d = data.get(i);
+                        if (d != null && d.getCollectionId() == aiqiyiCid) aiqiyiFiltered.add(d);
+                    }
+                    if (aiqiyiFiltered.isEmpty()) { aiqiyiDbg("skip: no local gifts in collection " + aiqiyiCid); return null; }
+                    return aiqiyiConvertLocal(ownerId, isCollection ? targetList.collectionId : 0, aiqiyiFiltered);
+                }
+                return aiqiyiConvertLocal(ownerId, 0, data);
+            } catch (Throwable t) {
+                org.telegram.messenger.FileLog.e("Aiqiyi aiqiyiBuildLocalGifts failed", t);
+                return null;
+            }
+        }
+
+        /** Aiqiyi: 本地礼物转 SavedStarGift，带版本号缓存（缓存键含收藏集 id） */
+        private ArrayList<TL_stars.SavedStarGift> aiqiyiConvertLocal(long ownerId, int aiqiyiCid, ArrayList<LocalGiftData> data) {
+            try {
+                aiqiyiDbg("INJECT count=" + data.size() + " first=" + (data.get(0) == null ? "null" : data.get(0).getTitle()) + " catalogId=" + (data.get(0) == null ? -1 : data.get(0).getCatalogGiftId()));
+                // Aiqiyi 性能(C18): 转换结果按数据版本号缓存。
+                // toSavedGiftList 每条都要 resolveStickerDocument，而 fillItems 会被反复调用，
+                // 不缓存的话等于每次重绘都重新做一遍文档解析。
+                final String aiqiyiSig = aiqiyiGiftSignature(data);
+                final long aiqiyiCacheKey = ownerId * 1000003L + aiqiyiCid;
+                final Object[] aiqiyiCached = aiqiyiBuildCache.get(aiqiyiCacheKey);
+                if (aiqiyiCached != null && aiqiyiSig.equals(aiqiyiCached[0])) {
+                    @SuppressWarnings("unchecked")
+                    final ArrayList<TL_stars.SavedStarGift> hit = (ArrayList<TL_stars.SavedStarGift>) aiqiyiCached[1];
+                    return hit;
+                }
+                // 本地记录直接转成 SavedStarGift，saved_id 为负作为本地标记
+                // Aiqiyi C7: isMine 按当前资料页主人判定，别人主页要拿 originalRecipientId 当 from_id
+                final boolean aiqiyiIsMine = ownerId == UserConfig.getInstance(currentAccount).getClientUserId();
+                final ArrayList<TL_stars.SavedStarGift> aiqiyiConverted = LocalGiftConverter.toSavedGiftList(data, aiqiyiIsMine);
+                aiqiyiBuildCache.put(aiqiyiCacheKey, new Object[] { aiqiyiSig, aiqiyiConverted });
+                return aiqiyiConverted;
+            } catch (Throwable t) {
+                org.telegram.messenger.FileLog.e("Aiqiyi aiqiyiBuildLocalGifts failed", t);
+                return null;
+            }
+        }
+
+        /**
+         * Aiqiyi: 原先这里会接管长按菜单、只塞一个「删除」然后 return true，
+         * 结果本人资料页反而丢掉了佩带/修改编号/修复旧数据/分享等全部入口。
+         * 现在原版分支（onItemLongPress）已内置 aiqiyiIsLocalGiftId 判断，
+         * 本地礼物走原版就能拿到完整菜单，这里只保留入口、不再接管。
+         */
+        private boolean aiqiyiShowLocalGiftMenu(TL_stars.SavedStarGift savedStarGift, View view) {
+            return false;
+        }
         public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             if (list == null)
                 return;
-            if (list.hasFilters() && list.gifts.size() <= 0 && list.endReached && !list.loading)
-                return;
+            if (list.hasFilters() && list.gifts.size() <= 0 && list.endReached && !list.loading) {
+                // Aiqiyi: 服务器没有礼物但本地有，仍然要渲染本地礼物，不能提前返回
+                boolean aiqiyiHasLocal = false;
+                try {
+                    final long aiqiyiOwnerId = parent == null ? 0L : parent.dialogId;
+                    aiqiyiHasLocal = aiqiyiOwnerId != 0
+                            && (isCollection || list == parent.list)
+                            && AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()
+                            && AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowInList()
+                            && aiqiyiHasLocalGiftsNoIo(aiqiyiOwnerId);
+                } catch (Throwable ignore) {}
+                if (!aiqiyiHasLocal) {
+                    return;
+                }
+            }
             final int spanCount = Math.max(1, list == null || list.totalCount == 0 ? 3 : Math.min(3, list.totalCount));
             if (list != null) {
                 int spanCountLeft = 3;
@@ -705,6 +903,15 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     spanCountLeft--;
                     if (spanCountLeft == 0) {
                         spanCountLeft = 3;
+                    }
+                }
+                // Aiqiyi: 注入本地礼物条目（只对本人礼物列表生效）
+                final ArrayList<TL_stars.SavedStarGift> aiqiyiLocal = aiqiyiBuildLocalGifts(list);
+                if (aiqiyiLocal != null && !aiqiyiLocal.isEmpty()) {
+                    for (TL_stars.SavedStarGift localGift : aiqiyiLocal) {
+                        items.add(
+                            GiftSheet.GiftCell.Factory.asStarGift(0, localGift, true, false, isCollection)
+                        );
                     }
                 }
                 if (list.loading || !list.endReached) {
@@ -802,6 +1009,11 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
 
         public boolean onItemLongPress(UItem item, View view, int position, float x, float y) {
             if (list == null) return false;
+            // Aiqiyi C7: 本地礼物优先接管，否则原版菜单按 saved_id 去服务器找找不到，点了没反应
+            if (view instanceof GiftSheet.GiftCell && item.object instanceof TL_stars.SavedStarGift
+                    && aiqiyiShowLocalGiftMenu((TL_stars.SavedStarGift) item.object, view)) {
+                return true;
+            }
             if (view instanceof GiftSheet.GiftCell && item.object instanceof TL_stars.SavedStarGift) {
                 final GiftSheet.GiftCell cell = (GiftSheet.GiftCell) view;
                 final TL_stars.SavedStarGift savedStarGift = (TL_stars.SavedStarGift) item.object;
@@ -911,7 +1123,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     o.addGap();
                 }
                 if (savedStarGift.gift instanceof TL_stars.TL_starGiftUnique) {
-                    if (parent.canReorder() && !isCollection && (!savedStarGift.unsaved || !savedStarGift.pinned_to_top)) {
+                    // Aiqiyi: 本地礼物不显示「置顶」——togglePinned 会走服务器，找不到记录必失败
+                    final boolean aiqiyiLocalGift = StarGiftSheet.aiqiyiIsLocalGiftId(((TL_stars.TL_starGiftUnique) savedStarGift.gift).id);
+                    if (!aiqiyiLocalGift && parent.canReorder() && !isCollection && (!savedStarGift.unsaved || !savedStarGift.pinned_to_top)) {
                         o.add(savedStarGift.pinned_to_top ? R.drawable.msg_unpin : R.drawable.msg_pin, savedStarGift.pinned_to_top ? getString(R.string.Gift2Unpin) : getString(R.string.Gift2Pin), () -> {
                             if (savedStarGift.unsaved) {
                                 savedStarGift.unsaved = false;
@@ -959,7 +1173,9 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                     } else {
                         link = null;
                     }
-                    if (isMineWithActions(currentAccount, DialogObject.getPeerDialogId(gift.owner_id))) {
+                    // Aiqiyi: 本地礼物 owner_id 缺失也要出「佩戴」入口
+                    final boolean aiqiyiWearLocal = StarGiftSheet.aiqiyiIsLocalGiftId(gift.id);
+                    if (aiqiyiWearLocal || isMineWithActions(currentAccount, DialogObject.getPeerDialogId(gift.owner_id))) {
                         final boolean worn = StarGiftSheet.isWorn(currentAccount, gift);
                         o.add(worn ? R.drawable.menu_takeoff : R.drawable.menu_wear, getString(worn ? R.string.Gift2Unwear : R.string.Gift2Wear), () -> {
                             new StarGiftSheet(getContext(), currentAccount, parent.dialogId, parent.getDialogsResourcesProvider()) {
@@ -972,6 +1188,64 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
                                 .toggleWear(false);
                         });
                     }
+                    // Aiqiyi: 本地礼物支持自定义典藏编号
+                    if (StarGiftSheet.aiqiyiIsLocalGiftId(gift.id)) {
+                        o.add(R.drawable.msg_edit, "修改编号", () -> {
+                            o.dismiss();
+                            openEditGiftNumberAlert(parent, resourcesProvider, gift);
+                        });
+                        // Aiqiyi: 列表里也要能删。之前只有详情页有删除，
+                        // 用户在列表长按找不到，只能进详情页绕一圈。
+                        o.add(R.drawable.msg_delete, "删除本地礼物", () -> {
+                            o.dismiss();
+                            // Aiqiyi 修复: 删除时必须按「当前资料页主人」定位存储 key。
+                            //
+                            // 旧实现优先用 gift.owner_id 反推，但 buildUniqueGift() 把
+                            // 所有本地礼物的 owner_id 统一写成了「当前登录用户」，
+                            // 于是在别人资料页送礼时，targetDid 算成自己的 id，
+                            // removeLocalGift 就会去自己列表里找一个只存在于对方列表的记录，
+                            // 必然删不掉。自己资料页因为两者恰好相等，所以一直是好的。
+                            //
+                            // 存储位置只由 parent.dialogId 决定（写入时就是按它存的），
+                            // 这里直接用它，不再受 owner_id 干扰。
+                            final long targetDid = parent != null
+                                    ? parent.dialogId
+                                    : DialogObject.getPeerDialogId(gift.owner_id);
+                            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore.showDeleteLocalGiftDialog(
+                                    getContext(),
+                                    targetDid,
+                                    gift.id,
+                                    gift.title,
+                                    () -> {
+                                        try {
+                                            if (parent != null && parent.fragment != null) {
+                                                BulletinFactory.of(parent.fragment)
+                                                        .createSimpleBulletin(R.raw.ic_delete, "已删除本地礼物")
+                                                        .show();
+                                            }
+                                        } catch (Throwable ignore) {}
+                                        // 本地礼物是「注入」进列表的，服务端 load() 有 loaded 守卫刷不出来，
+                                        // 走 notifyChanged 让 ProfileGiftsView 重新拼一次本地数据即可。
+                                        try {
+                                            uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                                                    .notifyChanged(targetDid);
+                                        } catch (Throwable ignore) {}
+                                    }
+                            );
+                        });
+                    }
+                    // Aiqiyi: 修复旧数据（正数 id 重分配为负数）
+                    o.add(R.drawable.msg_settings, "修复旧礼物数据", () -> {
+                        o.dismiss();
+                        final int n = uz.unnarsx.cherrygram.core.helpers.localdata.LocalGiftStore
+                                .repairPositiveCollectibleIds();
+                        final String msg = n > 0
+                                ? "已修复 " + n + " 条礼物数据，请重进个人资料页查看"
+                                : "没有需要修复的数据";
+                        BulletinFactory.of(parent.fragment)
+                                .createSimpleBulletin(R.raw.contact_check, msg)
+                                .show();
+                    });
                     o.addIf(link != null, R.drawable.msg_link2, getString(R.string.CopyLink), () -> {
                         AndroidUtilities.addToClipboard(link);
                         BulletinFactory.of(parent.fragment)
@@ -1827,18 +2101,34 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
     }
 
     public int getGiftsCount() {
+        // Aiqiyi C7: 礼物数量要把本地礼物算进去，否则永远显示服务器那个 0
+        final int aiqiyiLocalCount = aiqiyiLocalGiftCount();
         final Page page = getCurrentPage();
         if (page == null || page.list == list) {
-            if (list != null && list.totalCount > 0) return list.totalCount;
+            if (list != null && list.totalCount > 0) return list.totalCount + aiqiyiLocalCount;
         } else {
-            if (page.list != null && page.list.totalCount > 0) return page.list.totalCount;
+            if (page.list != null && page.list.totalCount > 0) return page.list.totalCount + aiqiyiLocalCount;
         }
         if (dialogId >= 0) {
             final TLRPC.UserFull userFull = MessagesController.getInstance(currentAccount).getUserFull(dialogId);
-            return userFull != null ? userFull.stargifts_count : 0;
+            return (userFull != null ? userFull.stargifts_count : 0) + aiqiyiLocalCount;
         } else {
             final TLRPC.ChatFull chatFull = MessagesController.getInstance(currentAccount).getChatFull(-dialogId);
-            return chatFull != null ? chatFull.stargifts_count : 0;
+            return (chatFull != null ? chatFull.stargifts_count : 0) + aiqiyiLocalCount;
+        }
+    }
+    /** Aiqiyi C7: 当前资料页主人持有的本地礼物条数 */
+    private int aiqiyiLocalGiftCount() {
+        try {
+            if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftEnabled()) return 0;
+            if (!AiqiyiLocalDataConfig.INSTANCE.getLocalGiftShowInList()) return 0;
+            if (dialogId == 0) return 0;
+            if (!LocalGiftStore.hasLocalGifts(dialogId)) return 0;
+            final ArrayList<LocalGiftData> data = LocalGiftStore.getDataForUser(dialogId);
+            return data == null ? 0 : data.size();
+        } catch (Throwable t) {
+            org.telegram.messenger.FileLog.e("Aiqiyi aiqiyiLocalGiftCount failed", t);
+            return 0;
         }
     }
 
@@ -2080,6 +2370,90 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
 
             setCustomView(layout);
         }
+    }
+
+    /**
+     * Aiqiyi: 修改本地礼物的典藏编号。
+     * 输入留空 / 0 = 恢复原编号；输入正整数 = 覆盖显示。
+     * 只影响本机渲染，不落库到服务器。
+     */
+    private static void openEditGiftNumberAlert(ProfileGiftsContainer container, Theme.ResourcesProvider resourcesProvider, TL_stars.TL_starGiftUnique gift) {
+        final Context context = container.getContext();
+        // Aiqiyi C8: 编号属于礼物持有者。在别人主页改编号，要落到对方的本地记录上，
+        // 写死 getClientUserId() 会导致改了没效果（写进了自己的记录）。
+        final long uid = container.dialogId != 0
+                ? container.dialogId
+                : UserConfig.getInstance(container.currentAccount).getClientUserId();
+        final LocalGiftData data = LocalGiftStore.findLocalGift(uid, gift.id);
+        final int oldCustom = data != null ? data.getCustomNum() : 0;
+        final int oldOriginal = gift.num;
+
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, resourcesProvider);
+        builder.setTitle("修改典藏编号");
+        builder.setMessage("当前编号：#" + LocaleController.formatNumber(oldOriginal, ',')
+            + (oldCustom > 0 ? "（已自定义为 #" + LocaleController.formatNumber(oldCustom, ',') + "）" : "")
+            + "\n留空或填 0 可恢复原编号。仅本机生效。");
+
+        final EditTextCaption editText = new EditTextCaption(context, resourcesProvider);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        editText.setHintColor(Theme.getColor(Theme.key_groupcreate_hintText, resourcesProvider));
+        editText.setHintText("输入编号，如 888888");
+        editText.setFocusable(true);
+        editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+        editText.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        editText.setBackgroundDrawable(null);
+        editText.setPadding(0, dp(6), 0, dp(6));
+        if (oldCustom > 0) {
+            editText.setText(String.valueOf(oldCustom));
+            editText.setSelection(editText.getText().length());
+        }
+
+        final LinearLayout contentView = new LinearLayout(context);
+        contentView.setOrientation(LinearLayout.VERTICAL);
+        contentView.addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 0, 24, 10));
+        builder.setView(contentView);
+        builder.setWidth(dp(292));
+
+        final Runnable apply = () -> {
+            final String text = editText.getText().toString().trim();
+            int value = 0;
+            if (!TextUtils.isEmpty(text)) {
+                try {
+                    value = Integer.parseInt(text);
+                } catch (Exception ignore) {
+                    value = -1;
+                }
+            }
+            if (value < 0) {
+                AndroidUtilities.shakeView(editText);
+                return;
+            }
+            LocalGiftStore.setCustomNum(uid, gift.id, value);
+            // 同步内存里的副本，让当前列表立即变化（不靠通知链路）
+            gift.num = (value > 0) ? value : oldOriginal;
+            BulletinFactory.of(container.fragment)
+                .createSimpleBulletin(R.raw.done,
+                    value > 0
+                        ? "编号已改为 #" + LocaleController.formatNumber(value, ',')
+                        : "已恢复原编号 #" + LocaleController.formatNumber(oldOriginal, ','))
+                .show();
+            notifyGiftChanged(container, uid);
+            try {
+                // 强制当前容器重新渲染
+                container.updateTabsShown(false);
+            } catch (Exception ignore) {}
+        };
+
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> apply.run());
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.show();
+    }
+
+    private static void notifyGiftChanged(ProfileGiftsContainer container, long uid) {
+        try {
+            LocalGiftStore.notifyChanged(uid);
+        } catch (Exception ignore) {}
     }
 
     private void openEnterNameAlert(String editing, Utilities.Callback<String> whenDone) {
