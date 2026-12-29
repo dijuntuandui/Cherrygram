@@ -463,7 +463,7 @@ class TelegramSettingsHelper(
     fun handleOnClick(item: UItem) {
         when (item.id) {
             1390 -> CherrygramPreferencesNavigator.createCherrySettings(fragment)
-            1396 -> fragment.presentFragment(uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalWalletActivity())
+            1396 -> fragment.presentFragment(org.telegram.ui.Wallet.WalletActivity())
             1392 -> {
                 var freeAccounts = 0
                 var availableAccount: Int? = null
