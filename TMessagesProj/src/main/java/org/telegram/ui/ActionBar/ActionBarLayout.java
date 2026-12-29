@@ -450,6 +450,25 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             aiqiyiOwnBarCache.put(v, r);
             return r;
         }
+        // [Aiqiyi] 自带 SimpleActionBar 的页面（礼物商城转售页等）已经按 statusBar + 玻璃头手工排版，
+        // 不能再叠加一次沉浸 paddingTop，否则列表内容整体被顶栏高度顶下去，筛选栏和首行卡片之间出现长空白。
+        private boolean aiqiyiHasSimpleActionBar(View v, int depth) {
+            if (v == null || depth > 4) {
+                return false;
+            }
+            if ("org.telegram.ui.ActionBar.SimpleActionBar".equals(v.getClass().getName())) {
+                return true;
+            }
+            if (v instanceof ViewGroup) {
+                final ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    if (aiqiyiHasSimpleActionBar(g.getChildAt(i), depth + 1)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
         private boolean aiqiyiHasOwnActionBar(View v, int depth) {
             if (v == null || depth > 4) {
                 return false;
@@ -501,7 +520,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         // 内容容器只让出 paddingTop，可视高度与原来一致
                         final View scroll = aiqiyiFindScrollable(child);
                         final View padTarget = scroll != null ? scroll : child;
-                        if (padTarget instanceof ViewGroup) {
+                        final boolean aiqiyiSkipImmersivePadding = aiqiyiHasSimpleActionBar(child, 0);
+                        if (!aiqiyiSkipImmersivePadding && padTarget instanceof ViewGroup) {
                             int[] base = aiqiyiBasePadding.get(padTarget);
                             if (base == null) {
                                 base = new int[]{padTarget.getPaddingLeft(), padTarget.getPaddingTop(), padTarget.getPaddingRight(), padTarget.getPaddingBottom()};
