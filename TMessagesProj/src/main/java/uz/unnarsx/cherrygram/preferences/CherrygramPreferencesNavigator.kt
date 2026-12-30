@@ -26,10 +26,6 @@ object CherrygramPreferencesNavigator {
     fun createGeneral(fragment: BaseFragment): BaseFragment =
         GeneralPreferencesEntry().also(fragment::presentFragment)
 
-    // [Aiqiyi] 自定义内容专区
-    fun createAiqiyiContentZone(fragment: BaseFragment): BaseFragment =
-        AiqiyiContentZoneEntry().also(fragment::presentFragment)
-
     fun createAppearance(fragment: BaseFragment): BaseFragment =
         AppearancePreferencesEntry().also(fragment::presentFragment)
 
