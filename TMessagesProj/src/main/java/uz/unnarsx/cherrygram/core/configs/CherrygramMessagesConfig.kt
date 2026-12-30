@@ -195,6 +195,10 @@ object CherrygramMessagesConfig {
     var aiqiyiUseDeletedIcon by sharedPreferences.boolean("CG_AiqiyiUseDeletedIcon", false)
     /** 自定义已删除消息标记 */
     var aiqiyiCustomDeletedMark by sharedPreferences.string("CG_AiqiyiCustomDeletedMark", "")
+    /** 幽灵模式：拦截已读/输入状态包 */
+    var aiqiyiGhostMode by sharedPreferences.boolean("CG_AiqiyiGhostMode", false)
+    /** 隐藏在线状态：服务端 last-seen 隐私置为所有人不可见 */
+    var aiqiyiHideOnline by sharedPreferences.boolean("CG_AiqiyiHideOnline", false)
     /** Aiqiyi finish */
 
     /** Misc finish */

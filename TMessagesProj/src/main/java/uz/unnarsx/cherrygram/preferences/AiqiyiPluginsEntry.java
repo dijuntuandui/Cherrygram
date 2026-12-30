@@ -51,6 +51,9 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int useDeletedIconRow = 7;
     private final int customDeletedMarkRow = 8;
 
+    private final int ghostModeRow = 9;
+    private final int hideOnlineRow = 10;
+
     @Override
     protected CharSequence getTitle() {
         return getString(R.string.AQY_Plugins);
@@ -95,6 +98,16 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asTextDetail(customDeletedMarkRow, 0, getString(R.string.AQY_CustomDeletedMark), getCustomDeletedMarkText())
                 .slug("aiqiyi_custom_deleted_mark")
         );
+
+        items.add(UItem.asHeader(getString(R.string.AQY_GhostZone)));
+        items.add(SettingsHelper.asSwitchCG(ghostModeRow, getString(R.string.AQY_GhostMode), getString(R.string.AQY_GhostMode_Desc))
+                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiGhostMode())
+                .slug("aiqiyi_ghost_mode")
+        );
+        items.add(SettingsHelper.asSwitchCG(hideOnlineRow, getString(R.string.AQY_HideOnline), getString(R.string.AQY_HideOnline_Desc))
+                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline())
+                .slug("aiqiyi_hide_online")
+        );
     }
 
     @Override
@@ -120,6 +133,13 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiUseDeletedIcon());
         } else if (item.id == customDeletedMarkRow) {
             showCustomDeletedMarkDialog();
+        } else if (item.id == ghostModeRow) {
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiGhostMode(!CherrygramMessagesConfig.INSTANCE.getAiqiyiGhostMode());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiGhostMode());
+        } else if (item.id == hideOnlineRow) {
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiHideOnline(!CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline());
+            uz.unnarsx.cherrygram.aiqiyi.AiqiyiGhostUtils.syncPrivacy(UserConfig.selectedAccount);
         }
     }
 

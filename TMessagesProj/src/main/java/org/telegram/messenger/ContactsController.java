@@ -2791,6 +2791,12 @@ public class ContactsController extends BaseController {
                     switch (num) {
                         case PRIVACY_RULES_TYPE_LASTSEEN:
                             lastseenPrivacyRules = rules.rules;
+                            // [Aiqiyi] 幽灵模式：每次拉到 last-seen 规则后校正一次
+                            try {
+                                uz.unnarsx.cherrygram.aiqiyi.AiqiyiGhostUtils.syncPrivacy(currentAccount);
+                            } catch (Throwable e) {
+                                FileLog.e(e);
+                            }
                             break;
                         case PRIVACY_RULES_TYPE_INVITE:
                             groupPrivacyRules = rules.rules;

@@ -74,6 +74,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiGhostUtils;
 import uz.unnarsx.cherrygram.core.configs.CherrygramCoreConfig;
 import uz.unnarsx.cherrygram.core.configs.CherrygramDebugConfig;
 import uz.unnarsx.cherrygram.core.helpers.ErrorDatabaseHelper;
@@ -419,6 +420,13 @@ public class ConnectionsManager extends BaseController {
     }
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        // [Aiqiyi] 幽灵模式：拦住已读/输入/在线包，不让它们离开本机
+        if (AiqiyiGhostUtils.isEnabled()) {
+            AiqiyiGhostUtils.InterceptResult ghostResult = AiqiyiGhostUtils.interceptRequest(object, onComplete);
+            if (ghostResult != null && ghostResult.blocked) {
+                return;
+            }
+        }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }

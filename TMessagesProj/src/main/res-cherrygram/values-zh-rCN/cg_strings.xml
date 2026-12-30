@@ -614,4 +614,9 @@
     <string name="AQY_CustomDeletedMark">自定义已删除消息标记</string>
     <string name="AQY_CustomDeletedMark_Desc">留空则使用默认文字“已删除”</string>
     <string name="AQY_CustomDeletedMark_Hint">输入标记文字</string>
+    <string name="AQY_GhostZone">幽灵模式专区</string>
+    <string name="AQY_GhostMode">幽灵模式</string>
+    <string name="AQY_GhostMode_Desc">不发送已读回执，隐身在线状态</string>
+    <string name="AQY_HideOnline">隐藏在线状态</string>
+    <string name="AQY_HideOnline_Desc">服务端最后上线隐私。别人看你只能看到「最近上线」，你也看不到别人的精确在线时间</string>
 </resources>
