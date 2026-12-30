@@ -709,4 +709,6 @@
     <string name="AQY_UnlimitedChannelJoin_Desc">Remove the channel count limit</string>
     <string name="AQY_UnlimitedDialogFilters">Bypass Folder Limit</string>
     <string name="AQY_UnlimitedDialogFilters_Desc">Remove per-folder chat and pin limits</string>
+    <string name="AQY_ForceForward">Force Forward</string>
+    <string name="AQY_ForceForward_Desc">Forward protected (no-forward) content by resending it; the original source will be lost</string>
 </resources>

@@ -59,6 +59,7 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int unlimitedFavedStickersRow = 13;
     private final int unlimitedChannelJoinRow = 14;
     private final int unlimitedDialogFiltersRow = 15;
+    private final int forceForwardRow = 16;
 
     @Override
     protected CharSequence getTitle() {
@@ -136,6 +137,10 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters())
                 .slug("aiqiyi_unlimited_dialog_filters")
         );
+        items.add(SettingsHelper.asSwitchCG(forceForwardRow, getString(R.string.AQY_ForceForward), getString(R.string.AQY_ForceForward_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward())
+                .slug("aiqiyi_force_forward")
+        );
     }
 
     @Override
@@ -184,6 +189,9 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         } else if (item.id == unlimitedDialogFiltersRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedDialogFilters(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters());
+        } else if (item.id == forceForwardRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceForward(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
         }
     }
 

@@ -13452,6 +13452,10 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean hasSelectedNoforwardsMessage() {
+        // [Aiqiyi] 强制破解转发：开关打开时，受保护消息不再被拦截，允许进入转发流程
+        if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled()) {
+            return false;
+        }
         try {
             for (int i = 0; i < selectedMessagesIds.length; ++i) {
                 for (int j = 0; j < selectedMessagesIds[i].size(); ++j) {
@@ -13512,7 +13516,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void openForward(boolean fromActionBar) {
-        if (isPeerNoForwards() || hasSelectedNoforwardsMessage()) {
+        if ((isPeerNoForwards() || hasSelectedNoforwardsMessage()) && !uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled()) {
             // We should update text if user changed locale without re-opening chat activity
             String str;
             if (isPeerNoForwards()) {
@@ -20989,7 +20993,7 @@ public class ChatActivity extends BaseFragment implements
                     if (!messageObject.canDeleteMessage(chatMode == MODE_SCHEDULED, currentChat)) {
                         cantDeleteMessagesCount--;
                     }
-                    boolean noforwards = isPeerNoForwards();
+                    boolean noforwards = isPeerNoForwards() && !uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled();
                     if (chatMode == MODE_SCHEDULED || !messageObject.canForwardMessage() || noforwards) {
                         cantForwardMessagesCount--;
                     } else {
@@ -21028,7 +21032,7 @@ public class ChatActivity extends BaseFragment implements
                     if (!messageObject.canDeleteMessage(chatMode == MODE_SCHEDULED, currentChat)) {
                         cantDeleteMessagesCount++;
                     }
-                    boolean noforwards = isPeerNoForwards();
+                    boolean noforwards = isPeerNoForwards() && !uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled();
                     if (chatMode == MODE_SCHEDULED || !messageObject.canForwardMessage() || noforwards) {
                         cantForwardMessagesCount++;
                     } else {
@@ -48866,7 +48870,7 @@ public class ChatActivity extends BaseFragment implements
                     && (!selectedObject.needDrawBluredPreview() || selectedObject.hasExtendedMediaPreview())
                     && !selectedObject.isLiveLocation()
                     && selectedObject.type != MessageObject.TYPE_PHONE_CALL
-                    && !noforwardsOrPaidMedia && selectedObject.type != MessageObject.TYPE_SHARING_OFFER
+                    && (!noforwardsOrPaidMedia || (uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled() && selectedObject.type != MessageObject.TYPE_PAID_MEDIA)) && selectedObject.type != MessageObject.TYPE_SHARING_OFFER
                     && selectedObject.type != MessageObject.TYPE_GIFT_PREMIUM
                     && selectedObject.type != MessageObject.TYPE_GIFT_OFFER
                     && selectedObject.type != MessageObject.TYPE_COMMUNITY_CHANGED
@@ -48882,7 +48886,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_FORWARD);
                     icons.add(R.drawable.msg_forward);
                 }
-                allowForward = !noforwardsOrPaidMedia;
+                allowForward = (!noforwardsOrPaidMedia || (uz.unnarsx.cherrygram.aiqiyi.AiqiyiForceForwardHelper.isEnabled() && selectedObject.type != MessageObject.TYPE_PAID_MEDIA));
 
                 if (!noforwardsOrPaidMedia) CGMessageMenuInjector.INSTANCE.injectForwardWoAuthorship(selectedObject, chatMode, items, options, icons);
                 if (CG_AllowViewHistory) CGMessageMenuInjector.INSTANCE.injectViewHistory(items, options, icons);

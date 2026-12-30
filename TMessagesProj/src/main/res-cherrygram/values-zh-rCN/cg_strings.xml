@@ -630,4 +630,6 @@
     <string name="AQY_UnlimitedChannelJoin_Desc">频道数量上限顶成无限</string>
     <string name="AQY_UnlimitedDialogFilters">突破分组限制</string>
     <string name="AQY_UnlimitedDialogFilters_Desc">分组内的会话数与置顶数上限全部顶掉</string>
+    <string name="AQY_ForceForward">强制突破转发</string>
+    <string name="AQY_ForceForward_Desc">受保护（禁止转发）的内容也能转发，以重新发送方式发出，会丢失「转发自」来源</string>
 </resources>
