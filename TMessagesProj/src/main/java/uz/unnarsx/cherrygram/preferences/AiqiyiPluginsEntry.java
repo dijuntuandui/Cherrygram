@@ -66,6 +66,11 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int selfCertBadgeRow = 20;
     private final int verifiedLineRow = 21;
     private final int verifiedOrgRow = 22;
+    private final int fullscreenWallpaperRow = 23;
+    private final int specialAttentionRow = 24;
+    private final int syntaxHighlightRow = 25;
+    private final int hideReactionRow = 26;
+    private final int revealSpoilersRow = 27;
 
     @Override
     protected CharSequence getTitle() {
@@ -170,6 +175,28 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asTextDetail(verifiedOrgRow, 0, getString(R.string.AQY_VerifiedOrg), getVerifiedOrgText())
                 .slug("aiqiyi_verified_org")
         );
+
+        items.add(UItem.asHeader(getString(R.string.AQY_MiscZone)));
+        items.add(SettingsHelper.asSwitchCG(fullscreenWallpaperRow, getString(R.string.AQY_FullscreenWallpaper), getString(R.string.AQY_FullscreenWallpaper_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper())
+                .slug("aiqiyi_fullscreen_wallpaper")
+        );
+        items.add(SettingsHelper.asSwitchCG(specialAttentionRow, getString(R.string.AQY_SpecialAttention), getString(R.string.AQY_SpecialAttention_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention())
+                .slug("aiqiyi_special_attention")
+        );
+        items.add(SettingsHelper.asSwitchCG(syntaxHighlightRow, getString(R.string.AQY_SyntaxHighlight), getString(R.string.AQY_SyntaxHighlight_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight())
+                .slug("aiqiyi_syntax_highlight")
+        );
+        items.add(SettingsHelper.asSwitchCG(hideReactionRow, getString(R.string.AQY_HideReaction), getString(R.string.AQY_HideReaction_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiHideReactionButton())
+                .slug("aiqiyi_hide_reaction")
+        );
+        items.add(SettingsHelper.asSwitchCG(revealSpoilersRow, getString(R.string.AQY_RevealSpoilers), getString(R.string.AQY_RevealSpoilers_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers())
+                .slug("aiqiyi_reveal_spoilers")
+        );
     }
 
     @Override
@@ -238,6 +265,24 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
         } else if (item.id == verifiedOrgRow) {
             showVerifiedOrgDialog();
+        } else if (item.id == fullscreenWallpaperRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiFullscreenWallpaper(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper());
+            Theme.invalidateAiqiyiFullscreenWallpaperCache();
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.didSetNewWallpapper);
+        } else if (item.id == specialAttentionRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiSpecialAttention(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());
+        } else if (item.id == syntaxHighlightRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiSyntaxHighlight(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSyntaxHighlight());
+        } else if (item.id == hideReactionRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiHideReactionButton(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiHideReactionButton());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiHideReactionButton());
+        } else if (item.id == revealSpoilersRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiRevealSpoilers(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
         }
     }
 

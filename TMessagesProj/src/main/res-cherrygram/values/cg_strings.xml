@@ -748,4 +748,19 @@
     <string name="AQY_VerifiedOrg_Desc">Organization name used in the note line, defaults to Hold</string>
     <string name="AQY_VerifiedOrg_Hint">Enter organization name</string>
     <string name="AQY_VerifyZone">Local Verification Zone</string>
+    <string name="AQY_MiscZone">Misc Plugins</string>
+    <string name="AQY_FullscreenWallpaper">Fullscreen wallpaper</string>
+    <string name="AQY_FullscreenWallpaper_Desc">Show chat wallpaper on all pages. Profile page stays plain.</string>
+    <string name="AQY_SpecialAttention">Special Attention</string>
+    <string name="AQY_SpecialAttention_Desc">Get a separate alert when a specially-watched person messages you</string>
+    <string name="AQY_AttentionAdded">Added to special attention</string>
+    <string name="AQY_AttentionRemoved">Removed from special attention</string>
+    <string name="AQY_AttentionAddAction">Add to special attention</string>
+    <string name="AQY_AttentionRemoveAction">Remove from special attention</string>
+    <string name="AQY_SyntaxHighlight">Syntax Highlighting</string>
+    <string name="AQY_SyntaxHighlight_Desc">Automatically colorize code messages by language</string>
+    <string name="AQY_HideReaction">Hide Reaction Button</string>
+    <string name="AQY_HideReaction_Desc">Hide the reaction button when long-pressing a message</string>
+    <string name="AQY_RevealSpoilers">Always Show Spoilers</string>
+    <string name="AQY_RevealSpoilers_Desc">Automatically reveal spoiler-covered text and media</string>
 </resources>

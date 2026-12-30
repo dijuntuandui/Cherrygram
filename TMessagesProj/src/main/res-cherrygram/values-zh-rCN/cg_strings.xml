@@ -669,4 +669,19 @@
     <string name="AQY_VerifiedOrg_Desc">说明行里填入的组织名称，留空则用 Hold</string>
     <string name="AQY_VerifiedOrg_Hint">输入组织名称</string>
     <string name="AQY_VerifyZone">本地认证专区</string>
+    <string name="AQY_MiscZone">杂项插件</string>
+    <string name="AQY_FullscreenWallpaper">全屏壁纸</string>
+    <string name="AQY_FullscreenWallpaper_Desc">在所有页面显示聊天壁纸作为背景，支持静态与动态壁纸。个人资料页保持纯色不显示壁纸。</string>
+    <string name="AQY_SpecialAttention">特别关注</string>
+    <string name="AQY_SpecialAttention_Desc">被特别关注的人发消息时单独提醒，不混在普通消息里</string>
+    <string name="AQY_AttentionAdded">已加入特别关注</string>
+    <string name="AQY_AttentionRemoved">已移出特别关注</string>
+    <string name="AQY_AttentionAddAction">加入特别关注</string>
+    <string name="AQY_AttentionRemoveAction">移出特别关注</string>
+    <string name="AQY_SyntaxHighlight">语法高亮</string>
+    <string name="AQY_SyntaxHighlight_Desc">代码消息自动上色，按语言高亮关键字</string>
+    <string name="AQY_HideReaction">屏蔽表情回应</string>
+    <string name="AQY_HideReaction_Desc">隐藏长按消息时的表情回应按钮</string>
+    <string name="AQY_RevealSpoilers">始终显示剧透内容</string>
+    <string name="AQY_RevealSpoilers_Desc">自动显示文字和媒体的剧透遮罩内容</string>
 </resources>
