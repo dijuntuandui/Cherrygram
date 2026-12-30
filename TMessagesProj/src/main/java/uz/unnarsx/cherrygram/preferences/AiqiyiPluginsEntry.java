@@ -60,6 +60,9 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int unlimitedChannelJoinRow = 14;
     private final int unlimitedDialogFiltersRow = 15;
     private final int forceForwardRow = 16;
+    private final int forceSaveRow = 17;
+    private final int quickReplyRow = 18;
+    private final int sttRow = 19;
 
     @Override
     protected CharSequence getTitle() {
@@ -141,6 +144,16 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward())
                 .slug("aiqiyi_force_forward")
         );
+        items.add(SettingsHelper.asSwitchCG(forceSaveRow, getString(R.string.AQY_ForceSave), getString(R.string.AQY_ForceSave_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave())
+                .slug("aiqiyi_force_save")
+        );
+        items.add(SettingsHelper.asTextDetail(quickReplyRow, 0, getString(R.string.AQY_QuickReply), getString(R.string.AQY_QuickReply_Desc))
+                .slug("aiqiyi_quick_reply_entry")
+        );
+        items.add(SettingsHelper.asTextDetail(sttRow, 0, getString(R.string.AQY_Stt), getString(R.string.AQY_Stt_Desc))
+                .slug("aiqiyi_stt_entry")
+        );
     }
 
     @Override
@@ -192,6 +205,13 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         } else if (item.id == forceForwardRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceForward(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceForward());
+        } else if (item.id == forceSaveRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiForceSave(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiForceSave());
+        } else if (item.id == quickReplyRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyEntry());
+        } else if (item.id == sttRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.stt.AiqiyiSttEntry());
         }
     }
 

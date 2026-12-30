@@ -135,6 +135,13 @@ object CherrygramAppearanceConfig {
     var aiqiyiUnlimitedDialogFilters by sharedPreferences.boolean("AP_AiqiyiUnlimitedDialogFilters", true)
     /** 破解专区：强制突破转发 */
     var aiqiyiForceForward by sharedPreferences.boolean("AP_AiqiyiForceForward", true)
+/** 强制突破下载限制 */
+var aiqiyiForceSave by sharedPreferences.boolean("AP_AiqiyiForceSave", true)
+/** 突破语音转文字限制 */
+var aiqiyiStt by sharedPreferences.boolean("AP_AiqiyiStt", false)
+var aiqiyiSttEndpoint by sharedPreferences.string("AP_AiqiyiSttEndpoint", "https://api.siliconflow.cn/v1/audio/transcriptions")
+var aiqiyiSttApiKey by sharedPreferences.string("AP_AiqiyiSttApiKey", "")
+var aiqiyiSttModel by sharedPreferences.string("AP_AiqiyiSttModel", "FunAudioLLM/SenseVoiceSmall")
     /** Aiqiyi finish */
 
 }

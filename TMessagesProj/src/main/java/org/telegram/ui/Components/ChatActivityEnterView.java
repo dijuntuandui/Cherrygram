@@ -12877,6 +12877,16 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public boolean processSendingText(CharSequence text, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+        // [Aiqiyi] 输入框直接发 /字母：替换为用户配置的快捷回复内容再走原发送链路
+        if (text != null) {
+            try {
+                final String aqyQuickText = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore.resolveMessage(currentAccount, text.toString());
+                if (aqyQuickText != null) {
+                    text = aqyQuickText;
+                }
+            } catch (Throwable ignore) {
+            }
+        }
         if (replyingQuote != null && parentFragment != null && replyingQuote.outdated) {
             parentFragment.showQuoteMessageUpdate();
             return false;

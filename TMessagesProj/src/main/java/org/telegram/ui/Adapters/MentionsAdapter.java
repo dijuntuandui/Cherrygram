@@ -72,6 +72,7 @@ import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.EmojiView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -1217,7 +1218,7 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
 //                            delegate.needChangePanelVisibility(false);
                             return;
                         }
-                    } else if (a == 0 && botInfo != null && ch == '/') {
+                    } else if (a == 0 && (botInfo != null || uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyStore.hasReplies(currentAccount)) && ch == '/') {
                         foundType = 2;
                         resultStartPosition = a;
                         resultLength = result.length() + 1;
@@ -1573,6 +1574,20 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                     }
                 }
             }
+            // [Aiqiyi] 本地快捷回复：/字母 后面直接显示用户配置的回复内容
+            try {
+                final java.util.ArrayList<AiqiyiQuickReplyStore.Item> aqyReplies =
+                        AiqiyiQuickReplyStore.search(currentAccount, command);
+                final TLRPC.User aqySelf = messagesController.getUser(UserConfig.getInstance(currentAccount).getClientUserId());
+                for (int a = 0; a < aqyReplies.size(); a++) {
+                    final AiqiyiQuickReplyStore.Item item = aqyReplies.get(a);
+                    newResult.add("/" + item.command);
+                    newResultHelp.add(item.text);
+                    newResultUsers.add(aqySelf);
+                    newResultEphemeral.add(false);
+                }
+            } catch (Throwable ignore) {
+            }
             if (parentFragment != null && !DialogObject.isEncryptedDialog(dialog_id) && parentFragment.getChatMode() == 0 && parentFragment.getCurrentUser() != null && !parentFragment.getCurrentUser().bot && !UserObject.isReplyUser(parentFragment.getCurrentUser()) && !UserObject.isService(parentFragment.getCurrentUser().id)) {
                 final QuickRepliesController quickRepliesController = QuickRepliesController.getInstance(currentAccount);
                 quickRepliesController.load();
@@ -1861,6 +1876,10 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                     return null;
                 }
 
+                // [Aiqiyi] 本地快捷回复不拼 @username，避免发送时匹不到 /字母
+                if (AiqiyiQuickReplyStore.find(currentAccount, searchResultCommands.get(i)) != null) {
+                    return searchResultCommands.get(i);
+                }
                 final String result;
                 TLRPC.User searchUser = null;
                 if (searchResultCommandsUsers != null && (botsCount != 1 || info instanceof TLRPC.TL_channelFull)) {
