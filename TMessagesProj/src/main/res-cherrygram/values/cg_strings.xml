@@ -682,4 +682,5 @@
     <string name="AQY_ContentZone">Custom Content Zone</string>
     <string name="AQY_CustomTitle_Cleared">Title cleared</string>
     <string name="AQY_ContentZone_Desc">Aiqiyi custom content: title, translate bar, input hint</string>
+    <string name="AQY_Plugins_Desc">Aiqiyi plugins: translate bar, custom title, input hint</string>
 </resources>

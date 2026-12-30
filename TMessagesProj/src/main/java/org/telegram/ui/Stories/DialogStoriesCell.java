@@ -637,20 +637,18 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 LocaleController.formatPluralString("Stories", totalCount);
         }
 
-        if (!hasOverlayText) {
-            // [Aiqiyi] 自定义标题最高优先级，动态/我的动态 不得覆盖
-            String aiqiyiCustomTitle = null;
-            try {
-                aiqiyiCustomTitle = uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getCustomAppTitle();
-            } catch (Throwable ignored) {
-            }
-            if (aiqiyiCustomTitle != null && !aiqiyiCustomTitle.trim().isEmpty()) {
-                titleView.setText(aiqiyiCustomTitle.trim(), animated && !LocaleController.isRTL);
-                hasOverlayText = true;
-                animatorHasTitleText.setValue(true, animated);
-            } else {
-                titleView.setText(currentTitle, animated && !LocaleController.isRTL);
-            }
+        // [Aiqiyi] 自定义标题最高优先级：不管是否有 overlay 文字都强制显示
+        String aiqiyiCustomTitle = null;
+        try {
+            aiqiyiCustomTitle = uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getCustomAppTitle();
+        } catch (Throwable ignored) {
+        }
+        if (aiqiyiCustomTitle != null && !aiqiyiCustomTitle.trim().isEmpty()) {
+            titleView.setText(aiqiyiCustomTitle.trim(), animated && !LocaleController.isRTL);
+            hasOverlayText = true;
+            animatorHasTitleText.setValue(true, animated);
+        } else if (!hasOverlayText) {
+            titleView.setText(currentTitle, animated && !LocaleController.isRTL);
         }
 
         animatorHasTitleText.setValue(!TextUtils.isEmpty(currentTitle) || hasOverlayText, animated);
