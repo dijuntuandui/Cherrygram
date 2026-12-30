@@ -158,6 +158,8 @@ import uz.unnarsx.cherrygram.donates.adsgram.AdsGramApi;
 import uz.unnarsx.cherrygram.donates.adsgram.AdsGramCell;
 import uz.unnarsx.cherrygram.donates.adsgram.AdsGramResponse;
 import uz.unnarsx.cherrygram.donates.adsgram.AdsScreen;
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiLimits;
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiPinnedHelper;
 
 import me.vkryl.core.BitwiseUtils;
 
@@ -1660,6 +1662,7 @@ public class MessagesController extends BaseController implements NotificationCe
         updateCheckDelay = mainPreferences.getInt("updateCheckDelay", 24 * 60 * 60);
         maxFolderPinnedDialogsCountDefault = mainPreferences.getInt("maxFolderPinnedDialogsCountDefault", 100);
         maxFolderPinnedDialogsCountPremium = mainPreferences.getInt("maxFolderPinnedDialogsCountPremium", 100);
+        uz.unnarsx.cherrygram.aiqiyi.AiqiyiLimits.applyFolderPinLimits(this);
         maxMessageLength = mainPreferences.getInt("maxMessageLength", 4096);
         maxCaptionLength = mainPreferences.getInt("maxCaptionLength", 1024);
         mapProvider = mainPreferences.getInt("mapProvider", 0);
@@ -15528,6 +15531,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
         TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
+        // [Aiqiyi] 无限置顶：服务端只认 5 条，超出的单独记账，冷启动再贴回去
+        if (dialog != null && AiqiyiLimits.isUnlimitedPins()) {
+            AiqiyiPinnedHelper.record(currentAccount, dialogId, pin);
+        }
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
         }
@@ -15798,6 +15805,10 @@ public class MessagesController extends BaseController implements NotificationCe
                     getMessagesStorage().putDialogs(toCache, 1);
                     getUserConfig().setPinnedDialogsLoaded(folderId, true);
                     getUserConfig().saveConfig(false);
+                    // [Aiqiyi] 补回本地多出来的置顶（服务端只返回 5 条）
+                    if (AiqiyiLimits.isUnlimitedPins()) {
+                        AiqiyiPinnedHelper.restoreExtras(this, currentAccount, folderId);
+                    }
                 }));
             }
         });

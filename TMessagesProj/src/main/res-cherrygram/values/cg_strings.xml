@@ -698,4 +698,15 @@
     <string name="AQY_GhostMode_Desc">Do not send read receipts, stay invisible</string>
     <string name="AQY_HideOnline">Hide Online Status</string>
     <string name="AQY_HideOnline_Desc">Server-side last-seen privacy. Others only see a fuzzy timestamp, and you lose exact timestamps of others too</string>
+    <string name="AQY_CrackZone">Crack Zone</string>
+    <string name="AQY_UnlimitedPins">Unlimited Pinned Chats</string>
+    <string name="AQY_UnlimitedPins_Desc">Pin as many chats as you want</string>
+    <string name="AQY_UnlimitedFolders">Unlimited Folders</string>
+    <string name="AQY_UnlimitedFolders_Desc">Create as many folders as you want</string>
+    <string name="AQY_UnlimitedFavedStickers">Unlimited Saved Stickers</string>
+    <string name="AQY_UnlimitedFavedStickers_Desc">Save as many stickers as you want</string>
+    <string name="AQY_UnlimitedChannelJoin">Bypass Channel Limit</string>
+    <string name="AQY_UnlimitedChannelJoin_Desc">Remove the channel count limit</string>
+    <string name="AQY_UnlimitedDialogFilters">Bypass Folder Limit</string>
+    <string name="AQY_UnlimitedDialogFilters_Desc">Remove per-folder chat and pin limits</string>
 </resources>

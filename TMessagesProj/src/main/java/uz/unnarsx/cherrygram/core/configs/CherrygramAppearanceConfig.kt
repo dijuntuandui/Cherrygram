@@ -123,6 +123,18 @@ object CherrygramAppearanceConfig {
     /** 自定义输入栏提示文字 */
     var aiqiyiInputHintEnabled by sharedPreferences.boolean("AP_AiqiyiInputHintEnabled", false)
     var aiqiyiInputHintText by sharedPreferences.string("AP_AiqiyiInputHintText", "")
+    /** 破解专区：无限置顶 */
+    var aiqiyiUnlimitedPins by sharedPreferences.boolean("AP_AiqiyiUnlimitedPins", true)
+    /** 破解专区：无限文件夹 */
+    var aiqiyiUnlimitedFolders by sharedPreferences.boolean("AP_AiqiyiUnlimitedFolders", true)
+    /** 破解专区：无限收藏贴纸 */
+    var aiqiyiUnlimitedFavedStickers by sharedPreferences.boolean("AP_AiqiyiUnlimitedFavedStickers", true)
+    /** 破解专区：突破加入频道上限 */
+    var aiqiyiUnlimitedChannelJoin by sharedPreferences.boolean("AP_AiqiyiUnlimitedChannelJoin", false)
+    /** 破解专区：突破分组限制 */
+    var aiqiyiUnlimitedDialogFilters by sharedPreferences.boolean("AP_AiqiyiUnlimitedDialogFilters", true)
+    /** 破解专区：强制突破转发 */
+    var aiqiyiForceForward by sharedPreferences.boolean("AP_AiqiyiForceForward", true)
     /** Aiqiyi finish */
 
 }

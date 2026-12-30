@@ -35,6 +35,11 @@ final class ConfigIntImpl extends ConfigEntry implements ConfigInt {
 
     @Override
     public int get() {
+        // [Aiqiyi] 破解专区：开关开着时直接把上限顶成 MAX_VALUE，遮开服务端下发值
+        Integer aiqiyiOverride = uz.unnarsx.cherrygram.aiqiyi.AiqiyiLimits.override(key());
+        if (aiqiyiOverride != null) {
+            return aiqiyiOverride;
+        }
         return hasValue ? value : clamp(defaultValue.getAsInt());
     }
 

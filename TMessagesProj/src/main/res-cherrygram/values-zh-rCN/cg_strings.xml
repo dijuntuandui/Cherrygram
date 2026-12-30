@@ -619,4 +619,15 @@
     <string name="AQY_GhostMode_Desc">不发送已读回执，隐身在线状态</string>
     <string name="AQY_HideOnline">隐藏在线状态</string>
     <string name="AQY_HideOnline_Desc">服务端最后上线隐私。别人看你只能看到「最近上线」，你也看不到别人的精确在线时间</string>
+    <string name="AQY_CrackZone">破解专区</string>
+    <string name="AQY_UnlimitedPins">无限置顶</string>
+    <string name="AQY_UnlimitedPins_Desc">置顶会话不再受 5 条上限限制</string>
+    <string name="AQY_UnlimitedFolders">无限文件夹</string>
+    <string name="AQY_UnlimitedFolders_Desc">分组（文件夹）数量不再受限</string>
+    <string name="AQY_UnlimitedFavedStickers">无限收藏贴纸</string>
+    <string name="AQY_UnlimitedFavedStickers_Desc">收藏贴纸不再受 5 / 200 条限制</string>
+    <string name="AQY_UnlimitedChannelJoin">突破加入频道上限</string>
+    <string name="AQY_UnlimitedChannelJoin_Desc">频道数量上限顶成无限</string>
+    <string name="AQY_UnlimitedDialogFilters">突破分组限制</string>
+    <string name="AQY_UnlimitedDialogFilters_Desc">分组内的会话数与置顶数上限全部顶掉</string>
 </resources>

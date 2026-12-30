@@ -54,6 +54,12 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int ghostModeRow = 9;
     private final int hideOnlineRow = 10;
 
+    private final int unlimitedPinsRow = 11;
+    private final int unlimitedFoldersRow = 12;
+    private final int unlimitedFavedStickersRow = 13;
+    private final int unlimitedChannelJoinRow = 14;
+    private final int unlimitedDialogFiltersRow = 15;
+
     @Override
     protected CharSequence getTitle() {
         return getString(R.string.AQY_Plugins);
@@ -108,6 +114,28 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline())
                 .slug("aiqiyi_hide_online")
         );
+
+        items.add(UItem.asHeader(getString(R.string.AQY_CrackZone)));
+        items.add(SettingsHelper.asSwitchCG(unlimitedPinsRow, getString(R.string.AQY_UnlimitedPins), getString(R.string.AQY_UnlimitedPins_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedPins())
+                .slug("aiqiyi_unlimited_pins")
+        );
+        items.add(SettingsHelper.asSwitchCG(unlimitedFoldersRow, getString(R.string.AQY_UnlimitedFolders), getString(R.string.AQY_UnlimitedFolders_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFolders())
+                .slug("aiqiyi_unlimited_folders")
+        );
+        items.add(SettingsHelper.asSwitchCG(unlimitedFavedStickersRow, getString(R.string.AQY_UnlimitedFavedStickers), getString(R.string.AQY_UnlimitedFavedStickers_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFavedStickers())
+                .slug("aiqiyi_unlimited_faved_stickers")
+        );
+        items.add(SettingsHelper.asSwitchCG(unlimitedChannelJoinRow, getString(R.string.AQY_UnlimitedChannelJoin), getString(R.string.AQY_UnlimitedChannelJoin_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedChannelJoin())
+                .slug("aiqiyi_unlimited_channel_join")
+        );
+        items.add(SettingsHelper.asSwitchCG(unlimitedDialogFiltersRow, getString(R.string.AQY_UnlimitedDialogFilters), getString(R.string.AQY_UnlimitedDialogFilters_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters())
+                .slug("aiqiyi_unlimited_dialog_filters")
+        );
     }
 
     @Override
@@ -140,6 +168,22 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             CherrygramMessagesConfig.INSTANCE.setAiqiyiHideOnline(!CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline());
             SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiHideOnline());
             uz.unnarsx.cherrygram.aiqiyi.AiqiyiGhostUtils.syncPrivacy(UserConfig.selectedAccount);
+        } else if (item.id == unlimitedPinsRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedPins(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedPins());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedPins());
+            uz.unnarsx.cherrygram.aiqiyi.AiqiyiLimits.applyFolderPinLimits(org.telegram.messenger.MessagesController.getInstance(UserConfig.selectedAccount));
+        } else if (item.id == unlimitedFoldersRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedFolders(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFolders());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFolders());
+        } else if (item.id == unlimitedFavedStickersRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedFavedStickers(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFavedStickers());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedFavedStickers());
+        } else if (item.id == unlimitedChannelJoinRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedChannelJoin(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedChannelJoin());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedChannelJoin());
+        } else if (item.id == unlimitedDialogFiltersRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiUnlimitedDialogFilters(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiUnlimitedDialogFilters());
         }
     }
 
