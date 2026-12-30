@@ -142,6 +142,12 @@ var aiqiyiStt by sharedPreferences.boolean("AP_AiqiyiStt", false)
 var aiqiyiSttEndpoint by sharedPreferences.string("AP_AiqiyiSttEndpoint", "https://api.siliconflow.cn/v1/audio/transcriptions")
 var aiqiyiSttApiKey by sharedPreferences.string("AP_AiqiyiSttApiKey", "")
 var aiqiyiSttModel by sharedPreferences.string("AP_AiqiyiSttModel", "FunAudioLLM/SenseVoiceSmall")
+/** 本地认证专区：本人资料页名字左侧认证角标 */
+var aiqiyiSelfCertBadge by sharedPreferences.boolean("AP_AiqiyiSelfCertBadge", true)
+/** 本地认证专区：二代认证说明行 */
+var aiqiyiVerifiedLine by sharedPreferences.boolean("AP_AiqiyiVerifiedLine", true)
+/** 本地认证专区：说明行里的组织名称 */
+var aiqiyiVerifiedOrg by sharedPreferences.string("AP_AiqiyiVerifiedOrg", "Hold")
     /** Aiqiyi finish */
 
 }

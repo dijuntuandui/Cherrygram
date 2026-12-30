@@ -660,4 +660,13 @@
     <string name="AQY_Stt_NoKey">未填密钥</string>
     <string name="AQY_QuickReply">本地快捷回复</string>
     <string name="AQY_QuickReply_Desc">自定义 /字母 快捷回复，输入时自动替换为预设内容</string>
+    <string name="AQY_SelfCert">本地认证角标</string>
+    <string name="AQY_SelfCert_Desc">在本人资料页名字左侧显示认证角标（仅本地生效，不同步服务器）</string>
+    <string name="AQY_VerifiedLine">二代认证说明行</string>
+    <string name="AQY_VerifiedLine_Desc">在资料页 ID/DC 下方显示官方认证说明行（仅本地可见，不同步服务器）</string>
+    <string name="AQY_VerifiedLine_Text">此机器人已由组织「%1$s」验证。</string>
+    <string name="AQY_VerifiedOrg">认证组织名称</string>
+    <string name="AQY_VerifiedOrg_Desc">说明行里填入的组织名称，留空则用 Hold</string>
+    <string name="AQY_VerifiedOrg_Hint">输入组织名称</string>
+    <string name="AQY_VerifyZone">本地认证专区</string>
 </resources>

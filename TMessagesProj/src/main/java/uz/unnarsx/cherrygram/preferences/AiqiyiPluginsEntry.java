@@ -63,6 +63,9 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int forceSaveRow = 17;
     private final int quickReplyRow = 18;
     private final int sttRow = 19;
+    private final int selfCertBadgeRow = 20;
+    private final int verifiedLineRow = 21;
+    private final int verifiedOrgRow = 22;
 
     @Override
     protected CharSequence getTitle() {
@@ -154,6 +157,19 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asTextDetail(sttRow, 0, getString(R.string.AQY_Stt), getString(R.string.AQY_Stt_Desc))
                 .slug("aiqiyi_stt_entry")
         );
+
+        items.add(UItem.asHeader(getString(R.string.AQY_VerifyZone)));
+        items.add(SettingsHelper.asSwitchCG(selfCertBadgeRow, getString(R.string.AQY_SelfCert), getString(R.string.AQY_SelfCert_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge())
+                .slug("aiqiyi_self_cert_badge")
+        );
+        items.add(SettingsHelper.asSwitchCG(verifiedLineRow, getString(R.string.AQY_VerifiedLine), getString(R.string.AQY_VerifiedLine_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiVerifiedLine())
+                .slug("aiqiyi_verified_line")
+        );
+        items.add(SettingsHelper.asTextDetail(verifiedOrgRow, 0, getString(R.string.AQY_VerifiedOrg), getVerifiedOrgText())
+                .slug("aiqiyi_verified_org")
+        );
     }
 
     @Override
@@ -212,7 +228,44 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiQuickReplyEntry());
         } else if (item.id == sttRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.stt.AiqiyiSttEntry());
+        } else if (item.id == selfCertBadgeRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiSelfCertBadge(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSelfCertBadge());
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+        } else if (item.id == verifiedLineRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiVerifiedLine(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiVerifiedLine());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiVerifiedLine());
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+        } else if (item.id == verifiedOrgRow) {
+            showVerifiedOrgDialog();
         }
+    }
+
+    private String getVerifiedOrgText() {
+        String t = CherrygramAppearanceConfig.INSTANCE.getAiqiyiVerifiedOrg();
+        if (t == null || t.trim().isEmpty()) {
+            return "Hold";
+        }
+        return t;
+    }
+
+    private void showVerifiedOrgDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(getString(R.string.AQY_VerifiedOrg));
+        final EditText editText = new EditText(getParentActivity());
+        editText.setInputType(InputType.TYPE_CLASS_TEXT);
+        editText.setHint(getString(R.string.AQY_VerifiedOrg_Hint));
+        editText.setText(CherrygramAppearanceConfig.INSTANCE.getAiqiyiVerifiedOrg());
+        editText.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        editText.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        builder.setView(editText);
+        builder.setPositiveButton(getString(R.string.Done), (dialog, which) -> {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiVerifiedOrg(editText.getText().toString().trim());
+            updateRows(true);
+            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+        });
+        builder.setNegativeButton(getString(R.string.Cancel), null);
+        showDialog(builder.create());
     }
 
     private String getCustomTitleText() {
