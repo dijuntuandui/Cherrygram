@@ -187,6 +187,14 @@ object CherrygramMessagesConfig {
     /** Aiqiyi start */
     /** 「顶栏常驻翻译」：开启后翻译条对所有人常驻，绕过会员限制 */
     var aiqiyiTranslateBarAlways by sharedPreferences.boolean("CG_AiqiyiTranslateBarAlways", false)
+    /** 防撤回：保存已删除的内容 */
+    var aiqiyiSaveDeletedMessages by sharedPreferences.boolean("CG_AiqiyiSaveDeletedMessages", true)
+    /** 使已删除的消息半透明 */
+    var aiqiyiTranslucentDeleted by sharedPreferences.boolean("CG_AiqiyiTranslucentDeleted", true)
+    /** 使用图标代替“已删除”标记 */
+    var aiqiyiUseDeletedIcon by sharedPreferences.boolean("CG_AiqiyiUseDeletedIcon", false)
+    /** 自定义已删除消息标记 */
+    var aiqiyiCustomDeletedMark by sharedPreferences.string("CG_AiqiyiCustomDeletedMark", "")
     /** Aiqiyi finish */
 
     /** Misc finish */

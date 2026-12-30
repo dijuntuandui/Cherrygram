@@ -80,6 +80,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted;
 import uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig;
 
 import me.vkryl.core.BitwiseUtils;
@@ -383,6 +384,15 @@ public class MessagesStorage extends BaseController {
                 }
                 try {
                     database.executeFast("CREATE TABLE IF NOT EXISTS dialog_filter_cherry(id INTEGER PRIMARY KEY, ord INTEGER, unread_count INTEGER, flags INTEGER, title TEXT, emoticon TEXT)").stepThis().dispose();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                // [Aiqiyi] 防撤回：被撤回消息的本地存储表
+                try {
+                    database.executeFast(AiqiyiSaveDeleted.CREATE_SQL).stepThis().dispose();
+                    AiqiyiSaveDeleted.ensurePathColumn(database);
+                    AiqiyiSaveDeleted.forceEnableOnce(database);
+                    AiqiyiSaveDeleted.purgeLegacyRowsOnce(database);
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
@@ -11026,7 +11036,35 @@ public class MessagesStorage extends BaseController {
             };
         } else {*/
         int finalMessagesCount = scheduled ? res.messages.size() : messagesCount;
-        return () -> getMessagesController().processLoadedMessages(res, finalMessagesCount, dialogId, mergeDialogId, countQueryFinal, maxIdOverrideFinal, offset_date, true, classGuid, minUnreadIdFinal, lastMessageIdFinal, countUnreadFinal, maxUnreadDateFinal, load_type, isEndFinal, mode, threadMessageId, loadIndex, queryFromServerFinal, mentionsUnreadFinal, processMessages, isTopic, loaderLogger);
+        // [Aiqiyi] 防撤回：把本地保存的已撤回消息重新并回本次分页结果
+        int aiqiyiMergedCount = finalMessagesCount;
+        try {
+            int aiqiyiMinMid = 0;
+            int aiqiyiMaxMid = 0;
+            for (int i = 0; i < res.messages.size(); i++) {
+                TLRPC.Message m = res.messages.get(i);
+                if (m == null || m.id <= 0) {
+                    continue;
+                }
+                if (aiqiyiMinMid == 0 || m.id < aiqiyiMinMid) {
+                    aiqiyiMinMid = m.id;
+                }
+                if (m.id > aiqiyiMaxMid) {
+                    aiqiyiMaxMid = m.id;
+                }
+            }
+            if (aiqiyiMinMid == 0) {
+                aiqiyiMinMid = max_id > 0 ? Math.max(1, max_id - 200) : 1;
+                aiqiyiMaxMid = max_id > 0 ? max_id : Integer.MAX_VALUE;
+            }
+            AiqiyiSaveDeleted.mergeIntoResult(database, dialogId, aiqiyiMinMid, aiqiyiMaxMid, res);
+            if (!scheduled) {
+                aiqiyiMergedCount = Math.max(finalMessagesCount, res.messages.size());
+            }
+        } catch (Throwable ignore) {
+        }
+        int finalMessagesCountForLambda = aiqiyiMergedCount;
+        return () -> getMessagesController().processLoadedMessages(res, finalMessagesCountForLambda, dialogId, mergeDialogId, countQueryFinal, maxIdOverrideFinal, offset_date, true, classGuid, minUnreadIdFinal, lastMessageIdFinal, countUnreadFinal, maxUnreadDateFinal, load_type, isEndFinal, mode, threadMessageId, loadIndex, queryFromServerFinal, mentionsUnreadFinal, processMessages, isTopic, loaderLogger);
         //}
     }
 
@@ -15578,6 +15616,11 @@ public class MessagesStorage extends BaseController {
     }
 
     private ArrayList<Long> markMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages, boolean deleteFiles, int mode, int threadMessageId) {
+        // [Aiqiyi] 防撤回：任何删除逻辑跑之前先把消息本体存一份
+        try {
+            AiqiyiSaveDeleted.preSaveBeforeDelete(database, getUserConfig().getClientUserId(), dialogId, messages);
+        } catch (Throwable ignore) {
+        }
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
         try {
@@ -15694,7 +15737,11 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                        // [Aiqiyi] 防撤回：被撤回的私聊消息也要读出消息体，否则后面的保存钩子拿不到内容
+                        boolean aiqiyiKeepRevoked = AiqiyiSaveDeleted.isEnabled()
+                                && !DialogObject.isEncryptedDialog(did)
+                                && did != currentUser;
+                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !aiqiyiKeepRevoked) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);

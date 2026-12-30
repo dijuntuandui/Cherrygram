@@ -15754,6 +15754,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      * before a cell lays it out (RichWidgetBlock#estimateSafeArea).
      */
     public static String timeString(MessageObject current, MessageObject message, boolean edited, int editDate) {
+        // [Aiqiyi] 防撤回：被撤回的消息用自定义标记代替时间
+        if (current.deleted && !current.deletedByThanos && uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled()) {
+            return uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.getDeletedMark();
+        }
         if (current.notime || current.isSponsored() || current.isQuickReply() || current.isWelcomeMessage()) {
             return "";
         } else if (current.scheduled && current.messageOwner.date == 0x7FFFFFFE) {
@@ -17713,6 +17717,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject == null) {
             return;
         }
+        // [Aiqiyi] 防撤回：已删除消息半透明绘制
+        final boolean aiqiyiTranslucentDeleted = currentMessageObject.deleted && !currentMessageObject.deletedByThanos
+                && uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled()
+                && uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isTranslucent();
+        if (aiqiyiTranslucentDeleted) {
+            canvas.saveLayerAlpha(null, (int) (255 * 0.45f), Canvas.ALL_SAVE_FLAG);
+        }
         if (shouldMakeMessageTransparent()) {
             canvas.saveLayerAlpha(null, (int) (255 * 0.75f), Canvas.ALL_SAVE_FLAG);
         }
@@ -17955,6 +17966,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         canvas.restoreToCount(restore);
 
         if (shouldMakeMessageTransparent()) {
+            canvas.restore();
+        }
+        if (aiqiyiTranslucentDeleted) {
             canvas.restore();
         }
     }
@@ -21944,7 +21958,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawTimeInternal(Canvas canvas, float alpha, boolean fromParent, float timeX, StaticLayout timeLayout, float timeWidth, boolean drawSelectionBackground) {
-        if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && currentPosition != null) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
+        // [Aiqiyi] 防撤回：自定义标记时强制绘制时间位
+        final boolean aiqiyiDeletedMark = currentMessageObject.deleted && !currentMessageObject.deletedByThanos
+                && uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled();
+        if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && currentPosition != null && !aiqiyiDeletedMark) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
             return;
         }
         if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {

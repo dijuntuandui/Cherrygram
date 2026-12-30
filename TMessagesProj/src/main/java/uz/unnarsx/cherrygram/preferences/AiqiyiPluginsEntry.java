@@ -46,6 +46,11 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int inputHintEnabledRow = 3;
     private final int inputHintTextRow = 4;
 
+    private final int saveDeletedRow = 5;
+    private final int translucentDeletedRow = 6;
+    private final int useDeletedIconRow = 7;
+    private final int customDeletedMarkRow = 8;
+
     @Override
     protected CharSequence getTitle() {
         return getString(R.string.AQY_Plugins);
@@ -73,6 +78,23 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         items.add(SettingsHelper.asTextDetail(inputHintTextRow, 0, getString(R.string.AQY_InputHintText), getInputHintText())
                 .slug("aiqiyi_input_hint_text")
         );
+
+        items.add(UItem.asHeader(getString(R.string.AQY_AntiRevoke)));
+        items.add(SettingsHelper.asSwitchCG(saveDeletedRow, getString(R.string.AQY_SaveDeleted), getString(R.string.AQY_SaveDeleted_Desc))
+                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiSaveDeletedMessages())
+                .slug("aiqiyi_save_deleted")
+        );
+        items.add(SettingsHelper.asSwitchCG(translucentDeletedRow, getString(R.string.AQY_TranslucentDeleted), getString(R.string.AQY_TranslucentDeleted_Desc))
+                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslucentDeleted())
+                .slug("aiqiyi_translucent_deleted")
+        );
+        items.add(SettingsHelper.asSwitchCG(useDeletedIconRow, getString(R.string.AQY_UseDeletedIcon), getString(R.string.AQY_UseDeletedIcon_Desc))
+                .setChecked(CherrygramMessagesConfig.INSTANCE.getAiqiyiUseDeletedIcon())
+                .slug("aiqiyi_use_deleted_icon")
+        );
+        items.add(SettingsHelper.asTextDetail(customDeletedMarkRow, 0, getString(R.string.AQY_CustomDeletedMark), getCustomDeletedMarkText())
+                .slug("aiqiyi_custom_deleted_mark")
+        );
     }
 
     @Override
@@ -87,6 +109,17 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiInputHintEnabled());
         } else if (item.id == inputHintTextRow) {
             showInputHintDialog();
+        } else if (item.id == saveDeletedRow) {
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiSaveDeletedMessages(!CherrygramMessagesConfig.INSTANCE.getAiqiyiSaveDeletedMessages());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiSaveDeletedMessages());
+        } else if (item.id == translucentDeletedRow) {
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiTranslucentDeleted(!CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslucentDeleted());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiTranslucentDeleted());
+        } else if (item.id == useDeletedIconRow) {
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiUseDeletedIcon(!CherrygramMessagesConfig.INSTANCE.getAiqiyiUseDeletedIcon());
+            SettingsHelper.updateCheckState(view, CherrygramMessagesConfig.INSTANCE.getAiqiyiUseDeletedIcon());
+        } else if (item.id == customDeletedMarkRow) {
+            showCustomDeletedMarkDialog();
         }
     }
 
@@ -156,6 +189,41 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             } catch (Throwable ignore) {}
             updateRows(true);
             BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(value.isEmpty() ? R.string.AQY_CustomTitle_Cleared : R.string.AQY_CustomTitle_Saved)).show();
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+        AndroidUtilities.runOnUIThread(() -> {
+            editText.requestFocus();
+            AndroidUtilities.showKeyboard(editText);
+        });
+        aqyTintPositiveButton(dialog);
+    }
+
+    private String getCustomDeletedMarkText() {
+        String t = CherrygramMessagesConfig.INSTANCE.getAiqiyiCustomDeletedMark();
+        if (t == null || t.trim().isEmpty()) {
+            return getString(R.string.AQY_InputHintText_Empty);
+        }
+        return t;
+    }
+
+    /** [Aiqiyi] 防撤回：自定义已删除消息标记 */
+    private void showCustomDeletedMarkDialog() {
+        Context context = getContext();
+        if (context == null) return;
+
+        final EditText editText = aqyMakeEditText(context, getString(R.string.AQY_CustomDeletedMark_Hint), CherrygramMessagesConfig.INSTANCE.getAiqiyiCustomDeletedMark());
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(getString(R.string.AQY_CustomDeletedMark));
+        builder.setView(aqyWrapEditText(context, editText));
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            String value = editText.getText().toString().trim();
+            CherrygramMessagesConfig.INSTANCE.setAiqiyiCustomDeletedMark(value);
+            updateRows(true);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(value.isEmpty() ? R.string.AQY_InputHintText_Empty : R.string.AQY_InputHintText_Saved)).show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
 

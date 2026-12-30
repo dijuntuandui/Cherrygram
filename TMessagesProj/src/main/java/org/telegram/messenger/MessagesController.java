@@ -10294,6 +10294,14 @@ public class MessagesController extends BaseController implements NotificationCe
             message.dialog_id = dialogId;
             final MessageObject messageObject = new MessageObject(currentAccount, message, usersDict, chatsDict, true, false, mode == ChatActivity.MODE_SAVED);
             messageObject.scheduled = mode == 1;
+            // [Aiqiyi] 防撤回：从本地防撤回表读回的消息标记为已删除
+            try {
+                if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled()
+                        && uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isDeletedMessageCached(dialogId, message.id)) {
+                    messageObject.deleted = true;
+                }
+            } catch (Throwable ignored) {
+            }
             objects.add(messageObject);
             if (isCache) {
                 if (message.legacy && message.layer < TLRPC.LAYER) {
@@ -15865,6 +15873,14 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             });
             getMessagesStorage().deletePushMessages(dialogId, ids);
+            // [Aiqiyi] 防撤回：服务端下发的删除指令，先把消息本体存下来
+            try {
+                if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled()) {
+                    uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.preSaveBeforeDelete(getMessagesStorage().getDatabase(),
+                            getUserConfig().getClientUserId(), dialogId, ids);
+                }
+            } catch (Throwable ignored) {
+            }
             ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
             getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
         });
@@ -19567,6 +19583,14 @@ public class MessagesController extends BaseController implements NotificationCe
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    // [Aiqiyi] 防撤回：频道/群组消息被撤回前先存一份
+                    try {
+                        if (uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.isEnabled()) {
+                            uz.unnarsx.cherrygram.aiqiyi.AiqiyiSaveDeleted.preSaveBeforeDelete(getMessagesStorage().getDatabase(),
+                                    getUserConfig().getClientUserId(), key, arrayList);
+                        }
+                    } catch (Throwable ignored) {
+                    }
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
                 });
