@@ -10945,6 +10945,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     t = getString(R.string.CG_AppName);
                 }
                 actionBar.setTitle(actionBarDefaultTitle = t, null, true);
+                // [Aiqiyi] 主列表标题实际由 DialogStoriesCell 绘制，同步刷新它
+                if (dialogStoriesCell != null) {
+                    dialogStoriesCell.setTitleOverlayText(t, statusDrawable != null);
+                }
             }
             return;
         }

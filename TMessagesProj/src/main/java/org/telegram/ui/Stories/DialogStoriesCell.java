@@ -2289,7 +2289,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     }
 
     public void setTitleOverlayText(CharSequence titleOverlayText, boolean showEmojiStatus) {
-        if (titleOverlayText != null && statusOverlayShown) return;
         // [Aiqiyi] 自定义标题最高优先级，动态刷新时不允许覆盖
         String aiqiyiCustomTitle = null;
         try {
@@ -2308,6 +2307,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             animatorHasTitleText.setValue(hasOverlayText, true);
             return;
         }
+        if (titleOverlayText != null && statusOverlayShown) return;
         if (titleOverlayText != null) {
             hasOverlayText = true;
             overlayTextId = 0;
