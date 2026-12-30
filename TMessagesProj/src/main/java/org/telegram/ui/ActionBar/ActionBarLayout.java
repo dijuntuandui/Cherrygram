@@ -1561,7 +1561,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         lastFragment.setTitleOverlayTextIfActionBarAttached(titleOverlayText, titleOverlayTextId, overlayAction);
         lastFragment.attachSheets(containerViewBack);
         if (!lastFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                fragmentView.setBackgroundColor(0);
+            } else {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            }
         }
         lastFragment.onResume();
         if (themeAnimatorSet != null) {
@@ -1990,6 +1995,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         pixelDimView = null;
         pixelDim = 0f;
         setAlpha(1.0f);
+        /* [Aiqiyi] 全屏壁纸下不给退场容器补底色，否则会把壁纸盖死 */
+        if (containerViewBack != null
+                && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+            containerViewBack.setBackground(null);
+        }
         containerView.setAlpha(1.0f);
         containerView.setScaleX(1.0f);
         containerView.setScaleY(1.0f);
@@ -2092,6 +2102,24 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (first) {
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
+
+            /* ===== [Aiqiyi] 全屏壁纸转场残影修复（斯拉夫逻辑）=====
+             *
+             * 全屏壁纸开启后 fragmentView 底铺透明，页面 containerView / containerViewBack 都透，
+             * 壁纸 ← 旧页(透明) ← 新页(半透明)，三层全透，旧页跑到哪都还看得见。
+             *
+             * 所以直接把上级页容器按掉（INVISIBLE）。
+             * 不要加 open 条件：返回时 open=false，只护进场会漏掉退场路径，这是反复踩坑的根源。
+             * 不要用 windowBackgroundWhite 补底 —— 深灰主题下补白底比穿透更刺眼。
+             * 转场 150~190ms，中间空白帧眼睛抓不住，代价可接受。
+             * preview 路径（缩放淡入类，分享弹层）不动，有独立视觉语义。
+             */
+            if (!preview && containerViewBack != null
+                    && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                containerViewBack.setVisibility(View.INVISIBLE);
+                containerViewBack.setTranslationX(0);
+                containerViewBack.setAlpha(1.0f);
+            }
         }
         if (USE_SPRING_ANIMATION) {
             if (USE_ACTIONBAR_CROSSFADE) {
@@ -2463,7 +2491,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
         currentActionBar = fragment.actionBar;
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                fragmentView.setBackgroundColor(0);
+            } else {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            }
         }
 
         LayoutContainer temp = containerView;
@@ -2808,7 +2841,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                fragmentView.setBackgroundColor(0);
+            } else {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            }
         }
         containerView.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
@@ -2846,7 +2884,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                fragmentView.setBackgroundColor(0);
+            } else {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            }
         }
         containerView.addView(fragmentView, Utilities.clamp(position, containerView.getChildCount(), 0), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
@@ -3084,7 +3127,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
             currentActionBar = previousFragment.actionBar;
             if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+                // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+                if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                    fragmentView.setBackgroundColor(0);
+                } else {
+                    ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+                }
             }
 
             if (needAnimation) {
@@ -3258,7 +3306,12 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         previousFragment.onBecomeFullyVisible();
         currentActionBar = previousFragment.actionBar;
         if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+                fragmentView.setBackgroundColor(0);
+            } else {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            }
         }
     }
 
