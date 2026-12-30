@@ -2099,6 +2099,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
+        /* [Aiqiyi] 入场节流（丙方案）：快速连点进二级页会把转场卡在半路
+         *
+         * 每次点击都走 first=true，animationProgress 归 0 并 new 一条 spring，
+         * 旧 spring 未 cancel，两条 spring 按 open / close 两套反向公式
+         * 写同一个 View 的 translationX，互相覆盖。
+         *
+         * 系统返回手势不会卡出旧页面，只有进入新页面会卡，
+         * 所以只拦进场不碰退场（不加 open 条件会漏掉返回路径）。
+         * 一处收口覆盖四个进场入口（noDelay / waitingForKeyboardCloseRunnable /
+         * delayedOpenAnimationRunnable / 直调）。
+         */
+        if (open && first && currentSpringAnimation != null && currentSpringAnimation.isRunning()) {
+            return;
+        }
         if (first) {
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
