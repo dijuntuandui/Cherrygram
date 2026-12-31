@@ -1131,15 +1131,12 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         }));
         IMapsProvider.IMapView map = mapView;
         new Thread(() -> {
-            try {
-                map.onCreate(null);
-            } catch (Exception e) {
-                //this will cause exception, but will preload google maps?
-            }
+            // [Aiqiyi] onCreate 由 AqyMapView 在 attach 到窗口时自己完成（见 AiqiyiMapsProvider），
+            // 这里绝不能再调 onCreate：否则 created 被置位，attach 回调直接返回，
+            // getMapAsync 不会被注册，地图永远不显示（只看到占位网格）。
             AndroidUtilities.runOnUIThread(() -> {
                 if (mapView != null && getParentActivity() != null) {
                     try {
-                        map.onCreate(null);
                         ApplicationLoader.getMapsProvider().initializeMaps(ApplicationLoader.applicationContext);
                         mapView.getMapAsync(map1 -> {
                             this.map = map1;

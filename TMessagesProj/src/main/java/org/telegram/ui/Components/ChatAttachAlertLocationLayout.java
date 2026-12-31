@@ -655,15 +655,11 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         });
         final IMapsProvider.IMapView map = mapView;
         new Thread(() -> {
-            try {
-                map.onCreate(null);
-            } catch (Exception e) {
-                //this will cause exception, but will preload google maps?
-            }
+            // [Aiqiyi] onCreate 由 AqyMapView 在 attach 到窗口时自己完成（见 AiqiyiMapsProvider），
+            // 这里再调会把 created 置位，attach 回调直接返回，getMapAsync 永远不注册。
             AndroidUtilities.runOnUIThread(() -> {
                 if (mapView != null && getParentActivity() != null) {
                     try {
-                        map.onCreate(null);
                         ApplicationLoader.getMapsProvider().initializeMaps(ApplicationLoader.applicationContext);
                         mapView.getMapAsync(map1 -> {
                             this.map = map1;
@@ -1679,7 +1675,8 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
                 break;
             }
         }
-        return l;
+        // [Aiqiyi location] 这里直接问系统 LocationManager，补一次伪造
+        return uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(l);
     }
 
     private void positionMarker() {
