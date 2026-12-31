@@ -8855,14 +8855,23 @@ public class Theme {
     }
 
     public static int getColor(int key, ResourcesProvider provider) {
+        // [Aiqiyi] 全屏壁纸：带 provider 的取色路径也要拦。
+        // 13.x 二级页（设置页、聊天设置页等）的页面底色走 BaseFragment.getThemedColor
+        // → Theme.getColor(key, resourceProvider)，provider 非空时直接 return provider.getColor(key)，
+        // 绕过了 getColorFromTable 里的 windowBackgroundGray → 透明 与 applyAiqiyiCardAlpha，
+        // 导致只有 provider 为空的聊天列表透壁纸。这里在分派前先拦一道。
+        if (key == key_windowBackgroundGray && isAiqiyiFullscreenWallpaperEnabled()
+                && !isAiqiyiIgnoreFullscreenWallpaper()) {
+            return 0x00000000;
+        }
         if (provider != null) {
             if (provider.isCompactMode()) {
                 final Integer compactColor = getCompactColor(key, provider);
                 if (compactColor != null) {
-                    return compactColor;
+                    return applyAiqiyiCardAlpha(key, compactColor);
                 }
             }
-            return provider.getColor(key);
+            return applyAiqiyiCardAlpha(key, provider.getColor(key));
         }
         return getColor(key);
     }
