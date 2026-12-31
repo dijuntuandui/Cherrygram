@@ -2113,27 +2113,29 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (open && first && currentSpringAnimation != null && currentSpringAnimation.isRunning()) {
             return;
         }
+        /* ===== [Aiqiyi] 全屏壁纸转场残影修复（斯拉夫逻辑）=====
+         *
+         * 全屏壁纸开启后 fragmentView 底铺透明，页面 containerView / containerViewBack 都透，
+         * 壁纸 ← 旧页(透明) ← 新页(半透明)，三层全透，旧页跑到哪都还看得见。
+         *
+         * 所以直接把上级页容器按掉（INVISIBLE）。
+         *
+         * 两个坑：
+         *   1. 不要加 open 条件 —— 返回时 open=false，只护进场会漏掉退场路径。
+         *   2. 不要放进 if (first) 里 —— 手势拖拽松手走 startLayoutAnimation(open, false, preview)，
+         *      first=false 时整块不执行，手势返回仍会残影。所以放在方法体最前面。
+         * 不要用 windowBackgroundWhite 补底 —— 深灰主题下补白底比穿透更刺眼。
+         * preview 路径（缩放淡入类，分享弹层）不动，有独立视觉语义。
+         */
+        if (!preview && containerViewBack != null
+                && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+            containerViewBack.setVisibility(View.INVISIBLE);
+            containerViewBack.setTranslationX(0);
+            containerViewBack.setAlpha(1.0f);
+        }
         if (first) {
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
-
-            /* ===== [Aiqiyi] 全屏壁纸转场残影修复（斯拉夫逻辑）=====
-             *
-             * 全屏壁纸开启后 fragmentView 底铺透明，页面 containerView / containerViewBack 都透，
-             * 壁纸 ← 旧页(透明) ← 新页(半透明)，三层全透，旧页跑到哪都还看得见。
-             *
-             * 所以直接把上级页容器按掉（INVISIBLE）。
-             * 不要加 open 条件：返回时 open=false，只护进场会漏掉退场路径，这是反复踩坑的根源。
-             * 不要用 windowBackgroundWhite 补底 —— 深灰主题下补白底比穿透更刺眼。
-             * 转场 150~190ms，中间空白帧眼睛抓不住，代价可接受。
-             * preview 路径（缩放淡入类，分享弹层）不动，有独立视觉语义。
-             */
-            if (!preview && containerViewBack != null
-                    && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                containerViewBack.setVisibility(View.INVISIBLE);
-                containerViewBack.setTranslationX(0);
-                containerViewBack.setAlpha(1.0f);
-            }
         }
         if (USE_SPRING_ANIMATION) {
             if (USE_ACTIONBAR_CROSSFADE) {
