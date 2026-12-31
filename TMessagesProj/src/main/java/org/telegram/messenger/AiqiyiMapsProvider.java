@@ -424,6 +424,11 @@ public class AiqiyiMapsProvider implements IMapsProvider {
         @Override
         public IMarker addMarker(IMarkerOptions markerOptions) {
             AqyMarkerOptions o = (AqyMarkerOptions) markerOptions;
+            // [Aiqiyi] flat 标记就是定位方向指示（圆点/箭头），它要跟地图转向，
+            // MapLibre 的 marker 不支持平面旋转，留下只会是图钉旁边一个孤零零的蓝点。直接不画。
+            if (o.flat) {
+                return new AqyMarker(null, this);
+            }
             MarkerOptions mo = new MarkerOptions();
             if (o.position != null) {
                 mo.position(new org.maplibre.android.geometry.LatLng(o.position.latitude, o.position.longitude));
@@ -793,6 +798,7 @@ public class AiqiyiMapsProvider implements IMapsProvider {
 
         @Override
         public LatLng getPosition() {
+            if (marker == null) return new IMapsProvider.LatLng(0, 0);
             org.maplibre.android.geometry.LatLng p = marker.getPosition();
             if (p == null) return new IMapsProvider.LatLng(0, 0);
             return new IMapsProvider.LatLng(p.getLatitude(), p.getLongitude());
@@ -800,6 +806,7 @@ public class AiqiyiMapsProvider implements IMapsProvider {
 
         @Override
         public void setPosition(LatLng latLng) {
+            if (marker == null || latLng == null) return;
             marker.setPosition(new org.maplibre.android.geometry.LatLng(latLng.latitude, latLng.longitude));
         }
 
@@ -810,18 +817,19 @@ public class AiqiyiMapsProvider implements IMapsProvider {
 
         @Override
         public void setIcon(Bitmap bitmap) {
-            if (bitmap == null) return;
+            if (bitmap == null || marker == null) return;
             marker.setIcon(IconFactory.getInstance(ApplicationLoader.applicationContext).fromBitmap(bitmap));
         }
 
         @Override
         public void setIcon(int resId) {
-            if (resId == 0) return;
+            if (resId == 0 || marker == null) return;
             marker.setIcon(IconFactory.getInstance(ApplicationLoader.applicationContext).fromResource(resId));
         }
 
         @Override
         public void remove() {
+            if (marker == null) return;
             try {
                 map.map.removeMarker(marker);
             } catch (Throwable ignore) {
@@ -835,6 +843,7 @@ public class AiqiyiMapsProvider implements IMapsProvider {
         int iconResId;
         String title;
         String snippet;
+        boolean flat;
 
         @Override
         public IMarkerOptions position(LatLng latLng) {
@@ -874,6 +883,7 @@ public class AiqiyiMapsProvider implements IMapsProvider {
 
         @Override
         public IMarkerOptions flat(boolean flat) {
+            this.flat = flat;
             return this;
         }
     }

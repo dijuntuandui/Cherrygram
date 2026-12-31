@@ -1591,13 +1591,18 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
      * Elsewhere (a TextureView, a map drawn as a view) the clip of mapViewClip does it and nothing is cut.
      */
     private int getMapSurfaceCut(int mapTop, float mapViewTop) {
-        if (Build.VERSION.SDK_INT >= 24 || mapTexture != null || mapDrawsAsView || mapView == null) {
+        if (mapTexture != null || mapDrawsAsView || mapView == null) {
             return 0;
         }
         if (mapSurfaceView == null || mapSurfaceView.getParent() == null) {
             mapSurfaceView = MapGlassSnapshot.findChild(mapView.getView(), SurfaceView.class);
         }
         if (mapSurfaceView == null) {
+            return 0;
+        }
+        // [Aiqiyi] MapLibre 的地图是 GLSurfaceView（也是 SurfaceView），父容器裁不掉它，
+        // 在 API 24+ 同样会溢出到面板圆角上方，所以不能按系统版本提前返回 0。
+        if (Build.VERSION.SDK_INT >= 24 && !mapSurfaceView.getClass().getName().startsWith("org.maplibre")) {
             return 0;
         }
         final float bodyTop = mapTop + AndroidUtilities.dp(12) * sheetRound;
