@@ -2098,6 +2098,29 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setVisibility(View.INVISIBLE);
     }
 
+    /** [Aiqiyi] 全屏壁纸：转场时把「退场页容器」直接按掉（斯拉夫逻辑）。
+     *
+     * swap 之后：containerView = 要露出的页，containerViewBack = 要退场的页。
+     * 把后者 INVISIBLE，避免透明两页重叠。
+     *
+     * 为何不写在 startLayoutAnimation 里：
+     *   1. presentFragment / closeLastFragment 都有 onCustomTransitionAnimation 分支，
+     *      子类返回非空动画时就不会调 startLayoutAnimation；
+     *   2. needAnimation=false 也不会调。
+     * 所以同步在 swap 之后调一次，所有分支都覆盖。
+     */
+    private void aiqiyiHideOutgoingContainer() {
+        if (containerViewBack == null) {
+            return;
+        }
+        if (!uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
+            return;
+        }
+        containerViewBack.setVisibility(View.INVISIBLE);
+        containerViewBack.setTranslationX(0);
+        containerViewBack.setAlpha(1.0f);
+    }
+
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
         /* [Aiqiyi] 入场节流（丙方案）：快速连点进二级页会把转场卡在半路
          *
@@ -2571,6 +2594,10 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         bringChildToFront(containerView);
         if (sheetContainer != null) {
             bringChildToFront(sheetContainer);
+        }
+        // [Aiqiyi] 全屏壁纸：进场时按掉退场页（swap 之后，所有动画分支都经过这里）
+        if (!preview) {
+            aiqiyiHideOutgoingContainer();
         }
         if (!needAnimation) {
             presentFragmentInternalRemoveOld(removeLast, currentFragment);
@@ -3089,6 +3116,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             LayoutContainer temp = containerView;
             containerView = containerViewBack;
             containerViewBack = temp;
+
+            // [Aiqiyi] 全屏壁纸：返回时按掉退场页（swap 之后，所有动画分支都经过这里）
+            if (!inPreviewMode && !transitionAnimationPreviewMode) {
+                aiqiyiHideOutgoingContainer();
+            }
 
             previousFragment.setParentLayout(this);
             View fragmentView = previousFragment.fragmentView;
