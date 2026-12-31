@@ -170,6 +170,11 @@ public class MapGlassSnapshot {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || view == null || !view.isAttachedToWindow() || view.getWidth() <= 0 || view.getHeight() <= 0) {
             return;
         }
+        // [Aiqiyi] MapLibre 的 GLSurfaceView 走 Vulkan 渲染，逐帧 PixelCopy 会和渲染线程抢缓冲，
+        // 点击地图时 poke 开始逐帧拷贝即可能崩溃。MapLibre 的 surface 直接跳过。
+        if (view.getClass().getName().startsWith("org.maplibre")) {
+            return;
+        }
         final Surface s = view.getHolder().getSurface();
         if (s == null || !s.isValid()) {
             return;
