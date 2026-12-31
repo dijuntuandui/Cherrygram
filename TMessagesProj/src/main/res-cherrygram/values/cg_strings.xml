@@ -761,4 +761,26 @@
     <string name="AQY_HideReaction_Desc">Hide the reaction button when long-pressing a message</string>
     <string name="AQY_RevealSpoilers">Always Show Spoilers</string>
     <string name="AQY_RevealSpoilers_Desc">Automatically reveal spoiler-covered text and media</string>
+    <!-- [Aiqiyi] 书签专区 -->
+    <string name="AQY_BookmarkZone">Bookmarks</string>
+    <string name="AQY_Bookmarks">Message Bookmarks</string>
+    <string name="AQY_Bookmarks_Desc">Save any message and jump back to it anytime</string>
+    <string name="AQY_Menu_AddBookmark">Add bookmark</string>
+    <string name="AQY_Menu_RemoveBookmark">Remove bookmark</string>
+    <string name="AQY_Menu_AddBookmarks">Add bookmarks</string>
+    <string name="AQY_Menu_RemoveBookmarks">Remove bookmarks</string>
+    <string name="AQY_BookmarkAdded">Added to bookmarks</string>
+    <string name="AQY_BookmarkRemoved">Removed from bookmarks</string>
+    <string name="AQY_BookmarksAdded">Added to bookmarks</string>
+    <string name="AQY_BookmarksRemoved">Removed from bookmarks</string>
+    <string name="AQY_BookmarksTitle">Bookmarks</string>
+    <string name="AQY_BookmarksEmpty">No bookmarks yet. Long press any message to add one.</string>
+    <string name="AQY_BookmarksClearAll">Clear all bookmarks</string>
+    <string name="AQY_BookmarksClearAllConfirm">Clear all bookmarks? This cannot be undone.</string>
+    <string name="AQY_BookmarksCleared">Bookmarks cleared</string>
+    <string name="AQY_BookmarksCount">%1$d saved</string>
+    <string name="AQY_BookmarksOpenChat">Open chat</string>
+    <string name="AQY_BookmarksJumpFail">This message can no longer be located</string>
+    <string name="AQY_BookmarksNoSnapshot">Content not cached, tap to open</string>
+    <string name="AQY_Bookmarks_Empty_Summary">None yet</string>
 </resources>

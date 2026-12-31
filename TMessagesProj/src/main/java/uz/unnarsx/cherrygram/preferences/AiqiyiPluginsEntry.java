@@ -66,6 +66,8 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int selfCertBadgeRow = 20;
     private final int verifiedLineRow = 21;
     private final int verifiedOrgRow = 22;
+    private final int aiqiyiBookmarksRow = 23;
+    private final int aiqiyiBookmarksListRow = 28;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -192,6 +194,19 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers())
                 .slug("aiqiyi_reveal_spoilers")
         );
+        // ===== 书签专区 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_BookmarkZone)));
+        items.add(SettingsHelper.asSwitchCG(aiqiyiBookmarksRow, getString(R.string.AQY_Bookmarks), getString(R.string.AQY_Bookmarks_Desc))
+                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks())
+                .slug("aiqiyi_bookmarks")
+        );
+        // 开关下方再给一行二级页入口，点了直接看书签列表
+        if (CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks()) {
+            items.add(SettingsHelper.asTextDetail(aiqiyiBookmarksListRow, 0,
+                    getString(R.string.AQY_BookmarksTitle), getBookmarkSummary())
+                    .slug("aiqiyi_bookmarks_list")
+            );
+        }
     }
 
     @Override
@@ -273,6 +288,32 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiRevealSpoilers(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiRevealSpoilers());
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
+        } else if (item.id == aiqiyiBookmarksListRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.bookmark.AiqiyiBookmarksEntry());
+        } else if (item.id == aiqiyiBookmarksRow) {
+            CherrygramAppearanceConfig.INSTANCE.setAiqiyiBookmarks(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks());
+            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks());
+            updateRows(true);
+        }
+    }
+
+    private String getBookmarkSummary() {
+        try {
+            java.util.Map<Long, Integer> counts =
+                    uz.unnarsx.cherrygram.aiqiyi.bookmark.AiqiyiBookmarksHelper
+                            .getBookmarkCounts(org.telegram.messenger.UserConfig.selectedAccount);
+            if (counts == null || counts.isEmpty()) {
+                return getString(R.string.AQY_Bookmarks_Empty_Summary);
+            }
+            int total = 0;
+            for (Integer c : counts.values()) {
+                if (c != null) {
+                    total += c;
+                }
+            }
+            return counts.size() + " / " + total;
+        } catch (Throwable ignore) {
+            return "";
         }
     }
 

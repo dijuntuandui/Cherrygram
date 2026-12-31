@@ -150,6 +150,8 @@ var aiqiyiVerifiedLine by sharedPreferences.boolean("AP_AiqiyiVerifiedLine", tru
 var aiqiyiVerifiedOrg by sharedPreferences.string("AP_AiqiyiVerifiedOrg", "Hold")
 
     // ===== 杂项插件 =====
+    /** 爱琦艺插件 - 消息书签 */
+    var aiqiyiBookmarks by sharedPreferences.boolean("AP_AiqiyiBookmarks", true)
     /** 爱琦艺插件 - 特别关注 */
     var aiqiyiSpecialAttention by sharedPreferences.boolean("AP_AiqiyiSpecialAttention", true)
 

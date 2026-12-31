@@ -682,4 +682,26 @@
     <string name="AQY_HideReaction_Desc">隐藏长按消息时的表情回应按钮</string>
     <string name="AQY_RevealSpoilers">始终显示剧透内容</string>
     <string name="AQY_RevealSpoilers_Desc">自动显示文字和媒体的剧透遮罩内容</string>
+    <!-- [Aiqiyi] 书签专区 -->
+    <string name="AQY_BookmarkZone">书签专区</string>
+    <string name="AQY_Bookmarks">消息书签</string>
+    <string name="AQY_Bookmarks_Desc">收藏任意消息，随时翻回去看</string>
+    <string name="AQY_Menu_AddBookmark">添加书签</string>
+    <string name="AQY_Menu_RemoveBookmark">移除书签</string>
+    <string name="AQY_Menu_AddBookmarks">添加书签</string>
+    <string name="AQY_Menu_RemoveBookmarks">移除书签</string>
+    <string name="AQY_BookmarkAdded">已添加到书签</string>
+    <string name="AQY_BookmarkRemoved">已从书签移除</string>
+    <string name="AQY_BookmarksAdded">已添加到书签</string>
+    <string name="AQY_BookmarksRemoved">已从书签移除</string>
+    <string name="AQY_BookmarksTitle">消息书签</string>
+    <string name="AQY_BookmarksEmpty">还没有书签。长按任意消息即可添加。</string>
+    <string name="AQY_BookmarksClearAll">清空全部书签</string>
+    <string name="AQY_BookmarksClearAllConfirm">确定要清空全部书签吗？此操作不可撤销。</string>
+    <string name="AQY_BookmarksCleared">书签已清空</string>
+    <string name="AQY_BookmarksCount">%1$d 条</string>
+    <string name="AQY_BookmarksOpenChat">打开会话</string>
+    <string name="AQY_BookmarksJumpFail">这条消息已无法定位</string>
+    <string name="AQY_BookmarksNoSnapshot">内容未缓存，点击查看</string>
+    <string name="AQY_Bookmarks_Empty_Summary">还没有</string>
 </resources>
