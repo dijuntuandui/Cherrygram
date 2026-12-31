@@ -68,6 +68,7 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int verifiedOrgRow = 22;
     private final int aiqiyiBookmarksRow = 23;
     private final int aiqiyiBookmarksListRow = 28;
+    private final int aiqiyiSignInRow = 29;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -207,6 +208,12 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                     .slug("aiqiyi_bookmarks_list")
             );
         }
+        // ===== 自动签到专区 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_SignInZone)));
+        items.add(SettingsHelper.asTextDetail(aiqiyiSignInRow, 0,
+                getString(R.string.AQY_AutoSignIn), getAutoSignInSummary())
+                .slug("aiqiyi_auto_sign_in")
+        );
     }
 
     @Override
@@ -294,7 +301,17 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiBookmarks(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks());
             updateRows(true);
+        } else if (item.id == aiqiyiSignInRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.signin.AiqiyiSignInEntry());
         }
+    }
+
+    private CharSequence getAutoSignInSummary() {
+        int count = uz.unnarsx.cherrygram.aiqiyi.signin.AiqiyiSignInHelper.getTasks(UserConfig.selectedAccount).size();
+        if (count <= 0) {
+            return getString(R.string.AQY_SignIn_TargetsNone);
+        }
+        return org.telegram.messenger.LocaleController.formatString(R.string.AQY_SignIn_TargetsSet, count);
     }
 
     private String getBookmarkSummary() {
