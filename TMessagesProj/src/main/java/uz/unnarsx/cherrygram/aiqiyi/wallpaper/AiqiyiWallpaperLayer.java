@@ -4,46 +4,42 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.ui.ActionBar.Theme;
 
 /**
- * [Aiqiyi] 全屏壁纸层
+ * [Aiqiyi] 全屏壁纸层（根层容器，挂在 LaunchActivity 的 frameLayout index 0）。
  *
- * 铺在 LaunchActivity 根布局最底部（index 0），作为整个 App 的底图。
- * 上层各页面的 fragmentView 在「全屏壁纸」开启时被设成透明，
- * 壁纸从下往上透出来，形成全屏效果。
+ * 属性：
+ *   1. 绘制屏幕底层壁纸，供透明页面透出来。
+ *   2. 属于根层，不参与转场，所以转场时不会被推走。
  *
- * ===== 为什么不在 onAttachedToWindow 里取一次壁纸 =====
- * Theme.loadWallpaper(true) 是异步的：先 post 到 themeQueue 上解码，
- * 解码完成才把 themedWallpaper 赋值。LaunchActivity 里调用它的下一行
- * 就去取壁纸，此时必然还是 null，取一次 = 永远空白。
- *
- * 所以改成：
- *   1. 每次 onDraw 都重新比对当前壁纸引用，有变化立刻换
- *   2. 还没拿到壁纸时，用 postInvalidateOnAnimation 持续重试（限次数防死循环）
- *   3. 动态壁纸（动画型）每帧重绘驱动动画
+ * ===== 为何改成监听 didSetNewWallpapper =====
+ * Theme.loadWallpaper(true) 是异步的：它把加载丢给 Utilities.themeQueue，
+ * 加载完才给 Theme.wallpaper 赋值，并发 didSetNewWallpapper 通知。
+ * 旧实现靠「每帧 postInvalidateOnAnimation 重试 60 次」硬等，
+ * 一旦加载超过 60 帧（约 1 秒）就永远不再重试，层里空白，
+ * 透明页面透出来的就只剩窗口底色（纯黑）。
+ * 现在改成注册 NotificationCenter，属性变化时被动刷新，不再有时间上限。
  */
-public class AiqiyiWallpaperLayer extends android.widget.FrameLayout {
-
-    /** 未拿到壁纸时的重试上限，约 60 帧 ≈ 1 秒；之后改由外部事件触发刷新 */
-    private static final int MAX_PENDING_RETRY = 60;
+public class AiqiyiWallpaperLayer extends android.widget.FrameLayout implements NotificationCenter.NotificationCenterDelegate {
 
     private Drawable appliedWallpaper;
     private boolean motion;
     private int lastWidth = -1;
     private int lastHeight = -1;
-    private int pendingRetry = 0;
+    private boolean observing;
 
     public AiqiyiWallpaperLayer(Context context) {
         super(context);
         setWillNotDraw(false);
     }
 
-    /** 外部主动刷新（开关切换、切页、onResume 时调用） */
+    /** 壁纸变更 / 主题变更时调用：丢弃缓存后重绘。 */
     public void updateWallpaper() {
-        appliedWallpaper = null;      // 强制 onDraw 重新比对
-        pendingRetry = MAX_PENDING_RETRY;
+        appliedWallpaper = null;
         lastWidth = -1;
+        lastHeight = -1;
         invalidate();
     }
 
@@ -56,15 +52,10 @@ public class AiqiyiWallpaperLayer extends android.widget.FrameLayout {
         final Drawable d = Theme.getCachedWallpaperNonBlocking();
 
         if (d == null) {
-            // 壁纸还在异步加载，继续等一下
-            if (pendingRetry > 0) {
-                pendingRetry--;
-                postInvalidateOnAnimation();
-            }
+            // 还没加载完，直接空着；didSetNewWallpapper 到了会再次 invalidate。
             return;
         }
 
-        pendingRetry = MAX_PENDING_RETRY;
         motion = Theme.isWallpaperMotion();
 
         final int w = getWidth();
@@ -73,7 +64,6 @@ public class AiqiyiWallpaperLayer extends android.widget.FrameLayout {
             return;
         }
 
-        // 壁纸换了 / 尺寸变了，重设 bounds
         if (d != appliedWallpaper || w != lastWidth || h != lastHeight) {
             appliedWallpaper = d;
             lastWidth = w;
@@ -84,7 +74,6 @@ public class AiqiyiWallpaperLayer extends android.widget.FrameLayout {
         d.draw(canvas);
 
         if (motion) {
-            // 动态壁纸需要持续重绘才能跑动画
             postInvalidateOnAnimation();
         }
     }
@@ -92,9 +81,30 @@ public class AiqiyiWallpaperLayer extends android.widget.FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        // 不能用 LAYER_TYPE_HARDWARE：异常情况下会把静态壁纸缓存到 RenderNode
         setLayerType(LAYER_TYPE_NONE, null);
+        if (!observing) {
+            observing = true;
+            NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.didSetNewWallpapper);
+            NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.didSetNewTheme);
+        }
         updateWallpaper();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (observing) {
+            observing = false;
+            NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewWallpapper);
+            NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewTheme);
+        }
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.didSetNewWallpapper || id == NotificationCenter.didSetNewTheme) {
+            updateWallpaper();
+        }
     }
 
     @Override

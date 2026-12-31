@@ -270,6 +270,8 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper());
             Theme.invalidateAiqiyiFullscreenWallpaperCache();
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.didSetNewWallpapper);
+            // [Aiqiyi] 全屏壁纸：开关切换后立即刷新根层壁纸层（该通知在 global 实例上）
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
         } else if (item.id == specialAttentionRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSpecialAttention(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());

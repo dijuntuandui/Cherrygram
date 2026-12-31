@@ -7786,6 +7786,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (backgroundTablet != null) {
                 backgroundTablet.setBackgroundImage(Theme.getCachedWallpaper(), Theme.isWallpaperMotion());
             }
+            // [Aiqiyi] 全屏壁纸：异步加载完成后刷新根层壁纸层，否则层里永远空白。
+            updateAiqiyiWallpaperLayer();
         } else if (id == NotificationCenter.didSetPasscode) {
             flagSecureReason.invalidate();
         } else if (id == NotificationCenter.reloadInterface) {
@@ -7831,6 +7833,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (id == NotificationCenter.didSetNewTheme) {
             ThemeBind.updateAll();
             notifyThemeColorsChanged();
+            // [Aiqiyi] 全屏壁纸：主题切换会换掉壁纸 drawable，同步刷新层。
+            updateAiqiyiWallpaperLayer();
             Boolean nightTheme = (Boolean) args[0];
             if (!nightTheme) {
                 try {
