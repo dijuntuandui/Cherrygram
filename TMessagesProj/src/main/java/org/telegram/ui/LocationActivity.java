@@ -1014,6 +1014,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                     location.geo = new TLRPC.TL_geoPoint();
                     location.geo.lat = AndroidUtilities.fixLocationCoord(userLocation.getLatitude());
                     location.geo._long = AndroidUtilities.fixLocationCoord(userLocation.getLongitude());
+                    // [Aiqiyi location] 坐标伪造：发出前替换为自定义坐标
+                    uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.applyToGeo(location.geo);
                     if (parentFragment != null && parentFragment.isInScheduleMode()) {
                         AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), parentFragment.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> {
                             delegate.didSelectLocation(location, locationType, notify, scheduleDate, 0);
@@ -1914,6 +1916,9 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         location.geo._long = AndroidUtilities.fixLocationCoord(myLocation.getLongitude());
         location.heading = LocationController.getHeading(myLocation);
         location.flags |= 1;
+        // [Aiqiyi location] 坐标伪造：实时位置按开关决定是否替换
+        uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.applyToLiveGeo(location.geo);
+        uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.clearHeadingIfFaked(location);
         location.period = period;
         location.proximity_notification_radius = radius;
         location.flags |= 8;
@@ -2420,7 +2425,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 break;
             }
         }
-        return l;
+        // [Aiqiyi location] 这里直接问系统 LocationManager，补一次伪造
+        return uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(l);
     }
 
     private void positionMarker(Location location) {
@@ -2547,8 +2553,9 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 if (location == null) {
                     return;
                 }
-                positionMarker(location);
-                getLocationController().setMapLocation(location, isFirstLocation);
+                Location fixed = uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(location);
+                positionMarker(fixed);
+                getLocationController().setMapLocation(fixed, isFirstLocation);
                 isFirstLocation = false;
             };
         }

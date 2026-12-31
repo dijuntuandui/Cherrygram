@@ -529,6 +529,8 @@ public class LocationController extends BaseController implements NotificationCe
     }
 
     private void setLastKnownLocation(Location location) {
+        // [Aiqiyi location] 坐标伪造：先替换成伪坐标再做过期判断
+        location = uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(location);
         if (location != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && (SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos()) / 1000000000 > 60 * 5) {
             return;
         }
@@ -898,7 +900,19 @@ public class LocationController extends BaseController implements NotificationCe
     }
 
     public Location getLastKnownLocation() {
-        return lastKnownLocation;
+        // [Aiqiyi location] 地图同步伪造：开了开关就把真实定位换成伪坐标，
+        // 否则上层会自己去问系统拿真实定位。
+        Location cur = lastKnownLocation;
+        try {
+            if (uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationStore.shouldOverrideMap()) {
+                if (cur == null) {
+                    return uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(null);
+                }
+                return uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationInjector.fakeLocation(cur);
+            }
+        } catch (Throwable ignore) {
+        }
+        return cur;
     }
 
     public void loadLiveLocations(long did) {

@@ -69,6 +69,7 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiBookmarksRow = 23;
     private final int aiqiyiBookmarksListRow = 28;
     private final int aiqiyiSignInRow = 29;
+    private final int aiqiyiFakeLocationRow = 30;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -214,6 +215,12 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 getString(R.string.AQY_AutoSignIn), getAutoSignInSummary())
                 .slug("aiqiyi_auto_sign_in")
         );
+        // ===== 伪造专区 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_FakeZone)));
+        items.add(SettingsHelper.asTextDetail(aiqiyiFakeLocationRow, 0,
+                getString(R.string.AQY_FakeLocation), getFakeLocationSummary())
+                .slug("aiqiyi_fake_location")
+        );
     }
 
     @Override
@@ -303,6 +310,8 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             updateRows(true);
         } else if (item.id == aiqiyiSignInRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.signin.AiqiyiSignInEntry());
+        } else if (item.id == aiqiyiFakeLocationRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationEntry());
         }
     }
 
@@ -312,6 +321,17 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             return getString(R.string.AQY_SignIn_TargetsNone);
         }
         return org.telegram.messenger.LocaleController.formatString(R.string.AQY_SignIn_TargetsSet, count);
+    }
+
+    private CharSequence getFakeLocationSummary() {
+        try {
+            if (!uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationStore.shouldOverride()) {
+                return getString(R.string.AQY_Loc_Off);
+            }
+            return uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationStore.formatPoint();
+        } catch (Throwable e) {
+            return "-";
+        }
     }
 
     private String getBookmarkSummary() {
