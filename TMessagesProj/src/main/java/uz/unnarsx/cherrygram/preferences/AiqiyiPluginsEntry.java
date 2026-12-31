@@ -66,7 +66,6 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int selfCertBadgeRow = 20;
     private final int verifiedLineRow = 21;
     private final int verifiedOrgRow = 22;
-    private final int fullscreenWallpaperRow = 23;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -177,10 +176,6 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
         );
 
         items.add(UItem.asHeader(getString(R.string.AQY_MiscZone)));
-        items.add(SettingsHelper.asSwitchCG(fullscreenWallpaperRow, getString(R.string.AQY_FullscreenWallpaper), getString(R.string.AQY_FullscreenWallpaper_Desc))
-                .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper())
-                .slug("aiqiyi_fullscreen_wallpaper")
-        );
         items.add(SettingsHelper.asSwitchCG(specialAttentionRow, getString(R.string.AQY_SpecialAttention), getString(R.string.AQY_SpecialAttention_Desc))
                 .setChecked(CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention())
                 .slug("aiqiyi_special_attention")
@@ -265,13 +260,6 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload);
         } else if (item.id == verifiedOrgRow) {
             showVerifiedOrgDialog();
-        } else if (item.id == fullscreenWallpaperRow) {
-            CherrygramAppearanceConfig.INSTANCE.setAiqiyiFullscreenWallpaper(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper());
-            SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper());
-            Theme.invalidateAiqiyiFullscreenWallpaperCache();
-            NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.didSetNewWallpapper);
-            // [Aiqiyi] 全屏壁纸：开关切换后立即刷新根层壁纸层（该通知在 global 实例上）
-            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.didSetNewWallpapper);
         } else if (item.id == specialAttentionRow) {
             CherrygramAppearanceConfig.INSTANCE.setAiqiyiSpecialAttention(!CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());
             SettingsHelper.updateCheckState(view, CherrygramAppearanceConfig.INSTANCE.getAiqiyiSpecialAttention());

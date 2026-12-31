@@ -327,8 +327,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private ThemeRevealView themeSwitchImageView;
     private ImageView themeSwitchSunView;
     public ActionBarLayout actionBarLayout;
-    // [Aiqiyi] 全屏壁纸层（铺在根布局最底部）
-    private uz.unnarsx.cherrygram.aiqiyi.wallpaper.AiqiyiWallpaperLayer aiqiyiWallpaperLayer;
     private ActionBarLayout layersActionBarLayout;
     public ActionBarLayout rightActionBarLayout;
     private RelativeLayout launchLayout;
@@ -519,10 +517,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         drawerLayoutContainer.setClipChildren(false);
         drawerLayoutContainer.setClipToPadding(false);
 
-        // [Aiqiyi] 壁纸层先加入，占据 index 0，作为整个 App 的底图
-        aiqiyiWallpaperLayer = new uz.unnarsx.cherrygram.aiqiyi.wallpaper.AiqiyiWallpaperLayer(this);
-        aiqiyiWallpaperLayer.setVisibility(View.GONE);
-        frameLayout.addView(aiqiyiWallpaperLayer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         frameLayout.addView(drawerLayoutContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         themeSwitchSunView = new ImageView(this) {
@@ -562,12 +556,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (getLastFragment() != null && getLastFragment().getLastStoryViewer() != null) {
                 getLastFragment().getLastStoryViewer().updatePlayingMode();
             }
-            // [Aiqiyi] 切页面时同步全屏壁纸状态
-            updateAiqiyiWallpaperLayer();
         });
         actionBarLayout.setDelegate(this);
         Theme.loadWallpaper(true);
-        updateAiqiyiWallpaperLayer();
 
         checkCurrentAccount();
         updateCurrentConnectionState(currentAccount);
@@ -1162,24 +1153,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     public FireworksOverlay getFireworksOverlay() {
         return fireworksOverlay;
-    }
-
-    /**
-     * [Aiqiyi] 同步全屏壁纸层状态
-     *
-     * 开关关 -> 隐藏壁纸层，页面恢复各自的 windowBackgroundWhite 底色
-     * 开关开 -> 显示壁纸层并刷新壁纸引用
-     */
-    private void updateAiqiyiWallpaperLayer() {
-        if (aiqiyiWallpaperLayer == null) {
-            return;
-        }
-        final boolean enabled =
-                uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper();
-        aiqiyiWallpaperLayer.setVisibility(enabled ? View.VISIBLE : View.GONE);
-        if (enabled) {
-            aiqiyiWallpaperLayer.updateWallpaper();
-        }
     }
 
     public BottomSheetTabsOverlay getBottomSheetTabsOverlay() {
@@ -7451,8 +7424,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (Theme.selectedAutoNightType == Theme.AUTO_NIGHT_TYPE_SYSTEM) {
             Theme.checkAutoNightThemeConditions(true);
         }
-        // [Aiqiyi] 回到前台时刷新全屏壁纸（设置里改了开关能立刻生效）
-        updateAiqiyiWallpaperLayer();
         LocationController.onAppResumed();
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
@@ -7786,8 +7757,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (backgroundTablet != null) {
                 backgroundTablet.setBackgroundImage(Theme.getCachedWallpaper(), Theme.isWallpaperMotion());
             }
-            // [Aiqiyi] 全屏壁纸：异步加载完成后刷新根层壁纸层，否则层里永远空白。
-            updateAiqiyiWallpaperLayer();
         } else if (id == NotificationCenter.didSetPasscode) {
             flagSecureReason.invalidate();
         } else if (id == NotificationCenter.reloadInterface) {
@@ -7833,8 +7802,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (id == NotificationCenter.didSetNewTheme) {
             ThemeBind.updateAll();
             notifyThemeColorsChanged();
-            // [Aiqiyi] 全屏壁纸：主题切换会换掉壁纸 drawable，同步刷新层。
-            updateAiqiyiWallpaperLayer();
             Boolean nightTheme = (Boolean) args[0];
             if (!nightTheme) {
                 try {

@@ -8855,27 +8855,17 @@ public class Theme {
     }
 
     public static int getColor(int key, ResourcesProvider provider) {
-        // [Aiqiyi] 全屏壁纸：带 provider 的取色路径也要拦。
-        // 13.x 二级页（设置页、聊天设置页等）的页面底色走 BaseFragment.getThemedColor
-        // → Theme.getColor(key, resourceProvider)，provider 非空时直接 return provider.getColor(key)，
-        // 绕过了 getColorFromTable 里的 windowBackgroundGray → 透明 与 applyAiqiyiCardAlpha，
-        // 导致只有 provider 为空的聊天列表透壁纸。这里在分派前先拦一道。
-        if (key == key_windowBackgroundGray && isAiqiyiFullscreenWallpaperEnabled()
-                && !isAiqiyiIgnoreFullscreenWallpaper()) {
-            return 0x00000000;
-        }
         if (provider != null) {
             if (provider.isCompactMode()) {
                 final Integer compactColor = getCompactColor(key, provider);
                 if (compactColor != null) {
-                    return applyAiqiyiCardAlpha(key, compactColor);
+                    return compactColor;
                 }
             }
-            return applyAiqiyiCardAlpha(key, provider.getColor(key));
+            return provider.getColor(key);
         }
         return getColor(key);
     }
-
     public static int getCurrentColor(int key) {
         return currentColors.get(key);
     }
@@ -8888,97 +8878,7 @@ public class Theme {
         return getColor(key, isDefault, false);
     }
 
-    // [Aiqiyi] 全屏壁纸开关缓存。-1 未读，0 关，1 开。
-    private static int aiqiyiFullscreenWallpaperEnabled = -1;
-
-    private static boolean isAiqiyiFullscreenWallpaperEnabled() {
-        final int cached = aiqiyiFullscreenWallpaperEnabled;
-        if (cached != -1) {
-            return cached == 1;
-        }
-        int value = 0;
-        try {
-            if (CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                value = 1;
-            }
-        } catch (Throwable ignore) {
-        }
-        aiqiyiFullscreenWallpaperEnabled = value;
-        return value == 1;
-    }
-
-    /**
-     * [Aiqiyi] 全屏壁纸 —— 卡片色半透明收尾。
-     *
-     * 只在「全屏壁纸」开启时生效，且只针对 windowBackgroundWhite。
-     * 保留原 RGB，只把 alpha 压到 184/255（约 72%）：
-     * 深色主题得到半透明深灰，浅色主题得到半透明白。
-     *
-     * 调用点必须在 color |= 0xff000000 之后，否则 alpha 会被那行拉回不透明。
-     */
-    private static int applyAiqiyiCardAlpha(int key, int color) {
-        if (isAiqiyiFullscreenWallpaperEnabled() && !isAiqiyiIgnoreFullscreenWallpaper()) {
-            if (key == key_windowBackgroundWhite) {
-                // [Aiqiyi] 卡片层：半透，能看到壁纸
-                return (color & 0x00FFFFFF) | (0x94 << 24);
-            }
-            if (key == key_windowBackgroundGray) {
-                // [Aiqiyi] 页面底色层：比卡片更透，否则整页被这层实黑盖住
-                return (color & 0x00FFFFFF) | (0x5A << 24);
-            }
-        }
-        return color;
-    }
-
-    /** 开关变化后调用，让缓存失效重新读取 */
-    public static void invalidateAiqiyiFullscreenWallpaperCache() {
-        aiqiyiFullscreenWallpaperEnabled = -1;
-    }
-
-    /**
-     * [Aiqiyi] 取色时跳过「全屏壁纸」的透明化拦截。
-     *
-     * 个人资料页要求保持纯色、不显示壁纸，但它的 listView 底色用的正是
-     * key_windowBackgroundGray —— 会被全屏壁纸拦成透明，导致卡片缝隙
-     * 里透出底图。这里给它一条绕过通道。
-     */
-    public static int getColorIgnoringFullscreenWallpaper(int key) {
-        return getColorIgnoringFullscreenWallpaper(key, null);
-    }
-
-    /**
-     * [Aiqiyi] 同上的带 provider 版本。
-     *
-     * 实现注意：这里用 ThreadLocal 做“当前线程豁免”标记，
-     * 而不是像初版那样临时把全局开关改成 0 再还原 ——
-     * 全局字段是静态的，主线程画资料页时若后台线程同时在取色，
-     * 会读到被临时改掉的值，出现卡片偶发不透明。ThreadLocal
-     * 只作用于当前线程，不污染别人。
-     */
-    private static final ThreadLocal<Boolean> aiqiyiIgnoreFullscreenWallpaper = new ThreadLocal<>();
-
-    public static int getColorIgnoringFullscreenWallpaper(int key, ResourcesProvider provider) {
-        final Boolean prev = aiqiyiIgnoreFullscreenWallpaper.get();
-        aiqiyiIgnoreFullscreenWallpaper.set(Boolean.TRUE);
-        try {
-            return provider != null ? getColor(key, provider) : getColor(key);
-        } finally {
-            aiqiyiIgnoreFullscreenWallpaper.set(prev);
-        }
-    }
-
-    private static boolean isAiqiyiIgnoreFullscreenWallpaper() {
-        return Boolean.TRUE.equals(aiqiyiIgnoreFullscreenWallpaper.get());
-    }
-
     public static int getColor(int key, boolean[] isDefault, boolean ignoreAnimation) {
-        // [Aiqiyi] 全屏壁纸：页面灰底改透明，让根布局底部的壁纸透上来。
-        // 只拦 windowBackgroundGray（页面底色），不拦 White（卡片色），
-        // 否则所有卡片会一起透底。
-        if (key == key_windowBackgroundGray && isAiqiyiFullscreenWallpaperEnabled()
-                && !isAiqiyiIgnoreFullscreenWallpaper()) {
-            return 0x00000000;
-        }
         if (SharedConfig.compactMode) {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);
@@ -9024,8 +8924,7 @@ public class Theme {
                 } else if (key == key_chat_serviceBackgroundSelected) {
                     return serviceSelectedMessageColor;
                 }
-                // [Aiqiyi] 全屏壁纸：默认主题路径也要过卡片降 alpha，否则直接 return 会绕过
-                return applyAiqiyiCardAlpha(key, getDefaultColor(key));
+                return getDefaultColor(key);
             }
         }
         int index = currentColors.indexOfKey(key);
@@ -9035,8 +8934,7 @@ public class Theme {
             if (fallbackKey != -1) {
                 int fallbackIndex = currentColors.indexOfKey(fallbackKey);
                 if (fallbackIndex >= 0) {
-                    // [Aiqiyi] 全屏壁纸：fallback 路径也要过卡片降 alpha
-                    return applyAiqiyiCardAlpha(key, currentColors.valueAt(fallbackIndex));
+                    return currentColors.valueAt(fallbackIndex);
                 }
             }
 
@@ -9048,16 +8946,14 @@ public class Theme {
             } else if (key == key_chat_serviceBackgroundSelected) {
                 return serviceSelectedMessageColor;
             }
-            // [Aiqiyi] 全屏壁纸：兜底路径也过一遍卡片降 alpha
-            return applyAiqiyiCardAlpha(key, getDefaultColor(key));
+            return getDefaultColor(key);
         } else {
             color = currentColors.valueAt(index);
         }
         if (key_windowBackgroundWhite == key || key_windowBackgroundGray == key || key_actionBarDefault == key || key_actionBarDefaultArchived == key) {
             color |= 0xff000000;
         }
-        // [Aiqiyi] 全屏壁纸：卡片色在这里降 alpha（必须放在 |= 0xff000000 之后）
-        return applyAiqiyiCardAlpha(key, color);
+        return color;
     }
 
     private static boolean isMyMessagesBubbles(int key) {

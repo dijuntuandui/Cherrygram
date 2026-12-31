@@ -1561,12 +1561,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         lastFragment.setTitleOverlayTextIfActionBarAttached(titleOverlayText, titleOverlayTextId, overlayAction);
         lastFragment.attachSheets(containerViewBack);
         if (!lastFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
-            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                fragmentView.setBackgroundColor(0);
-            } else {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-            }
+            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
         }
         lastFragment.onResume();
         if (themeAnimatorSet != null) {
@@ -1995,11 +1990,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         pixelDimView = null;
         pixelDim = 0f;
         setAlpha(1.0f);
-        /* [Aiqiyi] 全屏壁纸下不给退场容器补底色，否则会把壁纸盖死 */
-        if (containerViewBack != null
-                && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-            containerViewBack.setBackground(null);
-        }
         containerView.setAlpha(1.0f);
         containerView.setScaleX(1.0f);
         containerView.setScaleY(1.0f);
@@ -2098,64 +2088,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setVisibility(View.INVISIBLE);
     }
 
-    /** [Aiqiyi] 全屏壁纸：转场时把「退场页容器」直接按掉（斯拉夫逻辑）。
-     *
-     * swap 之后：containerView = 要露出的页，containerViewBack = 要退场的页。
-     * 把后者 INVISIBLE，避免透明两页重叠。
-     *
-     * 为何不写在 startLayoutAnimation 里：
-     *   1. presentFragment / closeLastFragment 都有 onCustomTransitionAnimation 分支，
-     *      子类返回非空动画时就不会调 startLayoutAnimation；
-     *   2. needAnimation=false 也不会调。
-     * 所以同步在 swap 之后调一次，所有分支都覆盖。
-     */
-    private void aiqiyiHideOutgoingContainer() {
-        if (containerViewBack == null) {
-            return;
-        }
-        if (!uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-            return;
-        }
-        containerViewBack.setVisibility(View.INVISIBLE);
-        containerViewBack.setTranslationX(0);
-        containerViewBack.setAlpha(1.0f);
-    }
-
     private void startLayoutAnimation(final boolean open, final boolean first, final boolean preview) {
-        /* [Aiqiyi] 入场节流（丙方案）：快速连点进二级页会把转场卡在半路
-         *
-         * 每次点击都走 first=true，animationProgress 归 0 并 new 一条 spring，
-         * 旧 spring 未 cancel，两条 spring 按 open / close 两套反向公式
-         * 写同一个 View 的 translationX，互相覆盖。
-         *
-         * 系统返回手势不会卡出旧页面，只有进入新页面会卡，
-         * 所以只拦进场不碰退场（不加 open 条件会漏掉返回路径）。
-         * 一处收口覆盖四个进场入口（noDelay / waitingForKeyboardCloseRunnable /
-         * delayedOpenAnimationRunnable / 直调）。
-         */
-        if (open && first && currentSpringAnimation != null && currentSpringAnimation.isRunning()) {
-            return;
-        }
-        /* ===== [Aiqiyi] 全屏壁纸转场残影修复（斯拉夫逻辑）=====
-         *
-         * 全屏壁纸开启后 fragmentView 底铺透明，页面 containerView / containerViewBack 都透，
-         * 壁纸 ← 旧页(透明) ← 新页(半透明)，三层全透，旧页跑到哪都还看得见。
-         *
-         * 所以直接把上级页容器按掉（INVISIBLE）。
-         *
-         * 两个坑：
-         *   1. 不要加 open 条件 —— 返回时 open=false，只护进场会漏掉退场路径。
-         *   2. 不要放进 if (first) 里 —— 手势拖拽松手走 startLayoutAnimation(open, false, preview)，
-         *      first=false 时整块不执行，手势返回仍会残影。所以放在方法体最前面。
-         * 不要用 windowBackgroundWhite 补底 —— 深灰主题下补白底比穿透更刺眼。
-         * preview 路径（缩放淡入类，分享弹层）不动，有独立视觉语义。
-         */
-        if (!preview && containerViewBack != null
-                && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-            containerViewBack.setVisibility(View.INVISIBLE);
-            containerViewBack.setTranslationX(0);
-            containerViewBack.setAlpha(1.0f);
-        }
         if (first) {
             animationProgress = 0.0f;
             lastFrameTime = System.nanoTime() / 1000000;
@@ -2530,12 +2463,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
 
         currentActionBar = fragment.actionBar;
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
-            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                fragmentView.setBackgroundColor(0);
-            } else {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-            }
+            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
         }
 
         LayoutContainer temp = containerView;
@@ -2594,10 +2522,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         bringChildToFront(containerView);
         if (sheetContainer != null) {
             bringChildToFront(sheetContainer);
-        }
-        // [Aiqiyi] 全屏壁纸：进场时按掉退场页（swap 之后，所有动画分支都经过这里）
-        if (!preview) {
-            aiqiyiHideOutgoingContainer();
         }
         if (!needAnimation) {
             presentFragmentInternalRemoveOld(removeLast, currentFragment);
@@ -2884,12 +2808,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
-            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                fragmentView.setBackgroundColor(0);
-            } else {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-            }
+            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
         }
         containerView.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
@@ -2927,12 +2846,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
-            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                fragmentView.setBackgroundColor(0);
-            } else {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-            }
+            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
         }
         containerView.addView(fragmentView, Utilities.clamp(position, containerView.getChildCount(), 0), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
@@ -3117,11 +3031,6 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             containerView = containerViewBack;
             containerViewBack = temp;
 
-            // [Aiqiyi] 全屏壁纸：返回时按掉退场页（swap 之后，所有动画分支都经过这里）
-            if (!inPreviewMode && !transitionAnimationPreviewMode) {
-                aiqiyiHideOutgoingContainer();
-            }
-
             previousFragment.setParentLayout(this);
             View fragmentView = previousFragment.fragmentView;
             if (fragmentView == null) {
@@ -3174,15 +3083,8 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 presentingFragmentDescriptions = previousFragment.getThemeDescriptions();
             }
             currentActionBar = previousFragment.actionBar;
-            if (!previousFragment.hasOwnBackground) {
-                // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来。
-                // 去掉 getBackground()==null 限制：从资料页返回时 fragmentView 背景可能已被污染成非透明，
-                // 若不强制重设，会一直顶着资料页的 peerColor/纯色，导致聊天页背景串色。
-                if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                    fragmentView.setBackgroundColor(0);
-                } else if (fragmentView.getBackground() == null) {
-                    ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-                }
+            if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
+                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
             }
 
             if (needAnimation) {
@@ -3356,12 +3258,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         previousFragment.onBecomeFullyVisible();
         currentActionBar = previousFragment.actionBar;
         if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-            // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
-            if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
-                fragmentView.setBackgroundColor(0);
-            } else {
-                ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
-            }
+            ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
         }
     }
 

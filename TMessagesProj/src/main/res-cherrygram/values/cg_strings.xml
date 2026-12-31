@@ -749,8 +749,6 @@
     <string name="AQY_VerifiedOrg_Hint">Enter organization name</string>
     <string name="AQY_VerifyZone">Local Verification Zone</string>
     <string name="AQY_MiscZone">Misc Plugins</string>
-    <string name="AQY_FullscreenWallpaper">Fullscreen wallpaper</string>
-    <string name="AQY_FullscreenWallpaper_Desc">Show chat wallpaper on all pages. Profile page stays plain.</string>
     <string name="AQY_SpecialAttention">Special Attention</string>
     <string name="AQY_SpecialAttention_Desc">Get a separate alert when a specially-watched person messages you</string>
     <string name="AQY_AttentionAdded">Added to special attention</string>

@@ -670,8 +670,6 @@
     <string name="AQY_VerifiedOrg_Hint">输入组织名称</string>
     <string name="AQY_VerifyZone">本地认证专区</string>
     <string name="AQY_MiscZone">杂项插件</string>
-    <string name="AQY_FullscreenWallpaper">全屏壁纸</string>
-    <string name="AQY_FullscreenWallpaper_Desc">在所有页面显示聊天壁纸作为背景，支持静态与动态壁纸。个人资料页保持纯色不显示壁纸。</string>
     <string name="AQY_SpecialAttention">特别关注</string>
     <string name="AQY_SpecialAttention_Desc">被特别关注的人发消息时单独提醒，不混在普通消息里</string>
     <string name="AQY_AttentionAdded">已加入特别关注</string>

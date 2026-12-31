@@ -150,8 +150,6 @@ var aiqiyiVerifiedLine by sharedPreferences.boolean("AP_AiqiyiVerifiedLine", tru
 var aiqiyiVerifiedOrg by sharedPreferences.string("AP_AiqiyiVerifiedOrg", "Hold")
 
     // ===== 杂项插件 =====
-    /** 爱琦艺插件 - 全屏壁纸 */
-    var aiqiyiFullscreenWallpaper by sharedPreferences.boolean("CP_AiqiyiFullscreenWallpaper", false)
     /** 爱琦艺插件 - 特别关注 */
     var aiqiyiSpecialAttention by sharedPreferences.boolean("AP_AiqiyiSpecialAttention", true)
 
