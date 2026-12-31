@@ -116,7 +116,8 @@ public class ApplicationLoader extends Application {
     }
 
     protected IMapsProvider onCreateMapsProvider() {
-        return new GoogleMapsProvider();
+        // [Aiqiyi] 旧基座瓦片地图（MapLibre + OSM）
+        return new AiqiyiMapsProvider();
     }
 
     public static PushListenerController.IPushListenerServiceProvider getPushProvider() {
