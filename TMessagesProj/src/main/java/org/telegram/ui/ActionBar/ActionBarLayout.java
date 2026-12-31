@@ -3174,11 +3174,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 presentingFragmentDescriptions = previousFragment.getThemeDescriptions();
             }
             currentActionBar = previousFragment.actionBar;
-            if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
-                // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来
+            if (!previousFragment.hasOwnBackground) {
+                // [Aiqiyi] 全屏壁纸开启时页面底铺透明，壁纸从根层透上来。
+                // 去掉 getBackground()==null 限制：从资料页返回时 fragmentView 背景可能已被污染成非透明，
+                // 若不强制重设，会一直顶着资料页的 peerColor/纯色，导致聊天页背景串色。
                 if (uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiFullscreenWallpaper()) {
                     fragmentView.setBackgroundColor(0);
-                } else {
+                } else if (fragmentView.getBackground() == null) {
                     ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
                 }
             }
