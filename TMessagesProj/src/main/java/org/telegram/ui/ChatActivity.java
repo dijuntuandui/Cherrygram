@@ -34269,6 +34269,15 @@ public class ChatActivity extends BaseFragment implements
                     CGMessageMenuInjector.INSTANCE.showGeminiItems(this, popupLayout, selectedObject);
                 }
 
+                // [Aiqiyi local] 长按菜单追加「替换显示文字 / 伪装发送时间」
+                if (popupLayout != null && selectedObject != null
+                        && uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()) {
+                    try {
+                        uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                                .showReplaceItems(this, popupLayout, selectedObject);
+                    } catch (Throwable ignore) {
+                    }
+                }
                 // [Aiqiyi bookmark] 长按菜单追加「添加/移除书签」
                 if (popupLayout != null && selectedObject != null
                         && uz.unnarsx.cherrygram.core.configs.CherrygramAppearanceConfig.INSTANCE.getAiqiyiBookmarks()) {
