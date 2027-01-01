@@ -174,7 +174,18 @@ public class UserObject {
         if (user == null) {
             return null;
         }
-        return getEmojiStatusDocumentId(user.emoji_status);
+        final Long aiqiyiId = getEmojiStatusDocumentId(user.emoji_status);
+        if (aiqiyiId == null) {
+            // [Aiqiyi local] 本地表情符号状态（名字旁）：本人无服务端状态时用本地存的
+            try {
+                if (UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId() == user.id) {
+                    final long localId = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.localDocumentId();
+                    if (localId != 0L) return localId;
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        return aiqiyiId;
     }
 
     public static Long getEmojiStatusDocumentId(TLRPC.EmojiStatus emojiStatus) {

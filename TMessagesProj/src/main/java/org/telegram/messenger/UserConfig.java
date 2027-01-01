@@ -375,6 +375,8 @@ public class UserConfig extends BaseController {
             if (currentUser != null) {
                 checkPremiumSelf(null, currentUser);
                 clientUserId = currentUser.id;
+                // [Aiqiyi local] 本地表情符号状态（名字旁）启动盖回
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.applyTo(currentUser);
             }
             configLoaded = true;
         }

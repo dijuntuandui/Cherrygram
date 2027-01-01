@@ -6388,6 +6388,28 @@ public class MessageObject {
             messageText = "";
         }
 
+        // [Aiqiyi local] 本地消息文本替换（仅本机渲染，不回写服务器）
+        if (messageText != null && messageText.length() > 0) {
+            messageText = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalMessageHelper.apply(messageText);
+        }
+        // [Aiqiyi local] 编辑历史快照 + 单条消息替换
+        if (messageOwner != null && messageOwner.message != null
+                && messageOwner.message.length() > 0 && messageOwner.id > 0) {
+            try {
+                long __aqyDid = messageOwner.dialog_id != 0 ? messageOwner.dialog_id : getDialogId();
+                if (__aqyDid != 0) {
+                    uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageReplaceStore.trackEdit(
+                            __aqyDid, messageOwner.id, messageOwner.message, messageOwner.edit_date);
+                }
+            } catch (Throwable ignore) {
+            }
+        }
+        if (messageOwner != null && messageText != null && messageText.length() > 0) {
+            final String perMsg = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageReplaceStore.get(messageOwner.dialog_id, messageOwner.id);
+            if (perMsg != null) {
+                messageText = perMsg;
+            }
+        }
         isEmbedVideoCached = null;
         cachedStartsTimestamp = null;
         cachedSavedTimestamp = null;

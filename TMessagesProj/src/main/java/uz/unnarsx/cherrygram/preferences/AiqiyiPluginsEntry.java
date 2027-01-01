@@ -70,6 +70,7 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiBookmarksListRow = 28;
     private final int aiqiyiSignInRow = 29;
     private final int aiqiyiFakeLocationRow = 30;
+    private final int aiqiyiLocalZoneRow = 31;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -221,6 +222,12 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 getString(R.string.AQY_FakeLocation), getFakeLocationSummary())
                 .slug("aiqiyi_fake_location")
         );
+        // ===== 本地功能专区 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_LocalZone)));
+        items.add(SettingsHelper.asTextDetail(aiqiyiLocalZoneRow, 0,
+                getString(R.string.AQY_LocalZone), getLocalZoneSummary())
+                .slug("aiqiyi_local_zone")
+        );
     }
 
     @Override
@@ -312,7 +319,16 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.signin.AiqiyiSignInEntry());
         } else if (item.id == aiqiyiFakeLocationRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationEntry());
+        } else if (item.id == aiqiyiLocalZoneRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalZoneEntry());
         }
+    }
+
+    private CharSequence getLocalZoneSummary() {
+        if (!uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()) {
+            return getString(R.string.AQY_LocalZone_Disabled);
+        }
+        return getString(R.string.AQY_LocalZone_Enabled);
     }
 
     private CharSequence getAutoSignInSummary() {

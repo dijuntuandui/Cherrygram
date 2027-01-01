@@ -24883,7 +24883,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (TextUtils.isEmpty(upstream) || currentMessageObject.realDate != 0 || currentMessageObject.isRepostPreview) {
             return upstream;
         }
-        final String time = LocaleController.getInstance().getFormatterDay().format((long) (messageObject.messageOwner.date) * 1000);
+        // [Aiqiyi local] 时间显示覆盖（仅渲染层，不动 messageOwner.date）
+        final int displayDate = uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalTimeHelper.displayDate(
+                messageObject.getDialogId(), messageObject.getId(), messageObject.messageOwner.date);
+        final String time = LocaleController.getInstance().getFormatterDay().format((long) (displayDate) * 1000);
         if (edited) {
             int editDate = currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date;
             if (editDate == 0 && currentMessageObject.isEditing()) {
