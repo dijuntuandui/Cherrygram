@@ -5308,7 +5308,12 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public TLRPC.UserFull getUserFull(long uid) {
-        return fullUsers.get(uid);
+        TLRPC.UserFull userFull = fullUsers.get(uid);
+        // [Aiqiyi local] 本地企业功能：读的时候把本地存的营业时间 / 企业位置补回去
+        if (userFull != null && uid == getUserConfig().getClientUserId()) {
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.applyTo(userFull);
+        }
+        return userFull;
     }
 
     public TLRPC.ChatFull getChatFull(long chatId) {
@@ -5818,6 +5823,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 putUsers(res.users, false);
                 putChats(res.chats, false);
                 res.full_user.user = getUser(res.full_user.id);
+                // [Aiqiyi local] 本地企业功能：服务端返回的 userFull 不带企业信息（非会员），
+                // 这里把本地存的营业时间 / 企业位置补回去，否则下一轮刷新就盖没了
+                if (userFull.user != null && userFull.user.id == getUserConfig().getClientUserId()) {
+                    uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.applyTo(userFull);
+                }
                 getMessagesStorage().updateUserInfo(userFull, false);
                 getStoriesController().updateStoriesFromFullPeer(dialogId, userFull.stories);
                 ChatThemeController.getInstance(currentAccount).saveChatWallpaper(res.full_user.id, res.full_user.wallpaper);

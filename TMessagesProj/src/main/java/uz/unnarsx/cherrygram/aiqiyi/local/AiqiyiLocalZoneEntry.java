@@ -212,6 +212,11 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         if (item.id == localZoneEnabledRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalZoneEnabled(!AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled());
             applyLocalPremium(account);
+            if (AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()) {
+                AiqiyiLocalBusiness.refresh(account);
+            } else {
+                AiqiyiLocalBusiness.clearInMemory(account);
+            }
             listView.adapter.update(true);
         } else if (item.id == localStarsOverrideRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalStarsOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalStarsOverride());
@@ -225,6 +230,11 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             listView.adapter.update(true);
         } else if (item.id == localBusinessRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalBusinessOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride());
+            if (AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride()) {
+                AiqiyiLocalBusiness.refresh(account);
+            } else {
+                AiqiyiLocalBusiness.clearInMemory(account);
+            }
             listView.adapter.update(true);
         } else if (item.id == localBusinessInfoRow) {
             presentFragment(new org.telegram.ui.Business.LocationActivity());
