@@ -420,6 +420,10 @@ public class ConnectionsManager extends BaseController {
     }
 
     private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        // [Aiqiyi local] 本地企业功能：营业时间 / 企业位置等保存请求本机放行（服务端会按非会员拒）
+        if (uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalBusiness.intercept(object, onComplete)) {
+            return;
+        }
         // [Aiqiyi] 幽灵模式：拦住已读/输入/在线包，不让它们离开本机
         if (AiqiyiGhostUtils.isEnabled()) {
             AiqiyiGhostUtils.InterceptResult ghostResult = AiqiyiGhostUtils.interceptRequest(object, onComplete);
