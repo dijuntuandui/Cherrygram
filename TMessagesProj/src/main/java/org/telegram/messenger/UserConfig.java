@@ -575,6 +575,16 @@ public class UserConfig extends BaseController {
     }
 
     public boolean isPremium() {
+        // [Aiqiyi local] 本地高级版全局放行：总闸 + 本地高级版同时开启 → true。
+        // 仅本机伪装，不改 currentUser.premium、不上报服务器。
+        try {
+            final uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig localCfg =
+                    uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE;
+            if (localCfg.getLocalZoneEnabled() && localCfg.getLocalPremiumOverride()) {
+                return true;
+            }
+        } catch (Throwable ignore) {
+        }
         TLRPC.User user = currentUser;
         if (user == null) {
             return false;
