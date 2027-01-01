@@ -71,6 +71,7 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
     private final int aiqiyiSignInRow = 29;
     private final int aiqiyiFakeLocationRow = 30;
     private final int aiqiyiLocalZoneRow = 31;
+    private final int aiqiyiComebackRow = 32;
     private final int specialAttentionRow = 24;
     private final int syntaxHighlightRow = 25;
     private final int hideReactionRow = 26;
@@ -228,6 +229,12 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
                 getString(R.string.AQY_LocalZone), getLocalZoneSummary())
                 .slug("aiqiyi_local_zone")
         );
+        // ===== 回怼系统 =====
+        items.add(UItem.asHeader(getString(R.string.AQY_Comeback_Title)));
+        items.add(SettingsHelper.asTextDetail(aiqiyiComebackRow, 0,
+                getString(R.string.AQY_Comeback_Title), getComebackSummary())
+                .slug("aiqiyi_comeback")
+        );
     }
 
     @Override
@@ -321,6 +328,8 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.location.AiqiyiLocationEntry());
         } else if (item.id == aiqiyiLocalZoneRow) {
             presentFragment(new uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalZoneEntry());
+        } else if (item.id == aiqiyiComebackRow) {
+            presentFragment(new uz.unnarsx.cherrygram.aiqiyi.comeback.AiqiyiComebackEntry());
         }
     }
 
@@ -329,6 +338,11 @@ public class AiqiyiPluginsEntry extends BaseCGPreferencesEntry {
             return getString(R.string.AQY_LocalZone_Disabled);
         }
         return getString(R.string.AQY_LocalZone_Enabled);
+    }
+
+    private CharSequence getComebackSummary() {
+        boolean on = uz.unnarsx.cherrygram.aiqiyi.comeback.AiqiyiComebackHelper.getInstance().isEnabled();
+        return getString(on ? R.string.AQY_LocalZone_On : R.string.AQY_LocalZone_Off);
     }
 
     private CharSequence getAutoSignInSummary() {

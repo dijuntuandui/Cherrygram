@@ -72,7 +72,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
     // Aiqiyi: 临时导出礼物目录（用于挑选模板，挑完即删）
     private final int DUMP_ROW = 337;
     // Aiqiyi: 本地钱包账本入口
-    private final int localWalletLedgerRow = 342;
 
     @Override
     protected CharSequence getTitle() {
@@ -120,11 +119,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
                 .slug("aqy_local_gram_balance")
         );
         items.add(UItem.asShadow(getString(R.string.AQY_LocalGram_Note)));
-
-        // ===== 本地钱包账本 =====
-        items.add(UItem.asHeader("本地钱包"));
-        items.add(SettingsHelper.asTextDetail(localWalletLedgerRow, 0, "本地钱包", "充值 / 发送 / 交易记录")
-                .slug("aqy_local_wallet_ledger"));
 
         // ===== 本地高级版 =====
         items.add(UItem.asHeader(getString(R.string.AQY_LocalPremium_Header)));
@@ -246,8 +240,6 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             showBalanceInput(account, true);
         } else if (item.id == localGramBalanceRow) {
             showBalanceInput(account, false);
-        } else if (item.id == localWalletLedgerRow) {
-            presentFragment(new AiqiyiLocalWalletActivity());
         } else if (item.id == clearLocalGiftsRow) {
             // Aiqiyi: 清空当前账号的真实本地礼物列表
             final long clearUserId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
