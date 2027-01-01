@@ -264,6 +264,8 @@ public class UserConfig extends BaseController {
             TLRPC.User oldUser = currentUser;
             currentUser = user;
             clientUserId = user.id;
+            // [Aiqiyi local] 本地高级版写回 user 对象（服务端每次刷新都会覆盖，这里每次重新写回）
+            uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalPremium.apply(user, clientUserId);
             checkPremiumSelf(oldUser, user);
         }
     }
@@ -377,6 +379,8 @@ public class UserConfig extends BaseController {
                 clientUserId = currentUser.id;
                 // [Aiqiyi local] 本地表情符号状态（名字旁）启动盖回
                 uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.applyTo(currentUser);
+                // [Aiqiyi local] 本地高级版启动盖回 user.premium
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalPremium.apply(currentUser, clientUserId);
             }
             configLoaded = true;
         }

@@ -211,6 +211,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
 
         if (item.id == localZoneEnabledRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalZoneEnabled(!AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled());
+            applyLocalPremium(account);
             listView.adapter.update(true);
         } else if (item.id == localStarsOverrideRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalStarsOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalStarsOverride());
@@ -220,6 +221,7 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
             listView.adapter.update(true);
         } else if (item.id == localPremiumRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalPremiumOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalPremiumOverride());
+            applyLocalPremium(account);
             listView.adapter.update(true);
         } else if (item.id == localBusinessRow) {
             AiqiyiLocalDataConfig.INSTANCE.setLocalBusinessOverride(!AiqiyiLocalDataConfig.INSTANCE.getLocalBusinessOverride());
@@ -368,6 +370,26 @@ public class AiqiyiLocalZoneEntry extends BaseCGPreferencesEntry {
         });
         builder.setNegativeButton(getString(R.string.Cancel), null);
         builder.show();
+    }
+
+    /** [Aiqiyi local] 本地高级版开关变动后：写回 user 对象 + 落盘 + 刷 UI */
+    private void applyLocalPremium(int account) {
+        try {
+            final UserConfig userConfig = UserConfig.getInstance(account);
+            if (userConfig == null) {
+                return;
+            }
+            AiqiyiLocalPremium.apply(userConfig.getCurrentUser(), userConfig.getClientUserId());
+            userConfig.saveConfig(true);
+            org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(
+                    org.telegram.messenger.NotificationCenter.currentUserPremiumStatusChanged);
+            org.telegram.messenger.NotificationCenter.getGlobalInstance().postNotificationName(
+                    org.telegram.messenger.NotificationCenter.premiumStatusChangedGlobal);
+            org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(
+                    org.telegram.messenger.NotificationCenter.updateInterfaces,
+                    org.telegram.messenger.MessagesController.UPDATE_MASK_ALL);
+        } catch (Throwable ignore) {
+        }
     }
 
     private CharSequence getStarsBalanceText() {
