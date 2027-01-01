@@ -375,12 +375,14 @@ public class UserConfig extends BaseController {
                 }
             }
             if (currentUser != null) {
-                checkPremiumSelf(null, currentUser);
                 clientUserId = currentUser.id;
+                // [Aiqiyi local] 本地高级版启动盖回 user.premium
+                // 必须在 checkPremiumSelf 之前：否则启动时会先用服务端的 premium=false
+                // 发一轮 updatePremium(false) / premiumStatusChanged，会员状态会被翻回去
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalPremium.apply(currentUser, clientUserId);
+                checkPremiumSelf(null, currentUser);
                 // [Aiqiyi local] 本地表情符号状态（名字旁）启动盖回
                 uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalEmojiStatus.applyTo(currentUser);
-                // [Aiqiyi local] 本地高级版启动盖回 user.premium
-                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiLocalPremium.apply(currentUser, clientUserId);
             }
             configLoaded = true;
         }
