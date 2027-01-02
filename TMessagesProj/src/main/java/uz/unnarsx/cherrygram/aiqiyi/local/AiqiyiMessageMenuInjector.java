@@ -1,142 +1,93 @@
 /**
  * 爱琦艺客户端 - 长按菜单「替换显示文字 / 伪装发送时间」注入
  *
- * 参考 Cherrygram 的 CGMessageMenuInjector 机制：
- * 独立往 popupLayout 里追加 Cell，不碰原生 options 数组，
- * 因此不会干扰原有菜单项。
+ * 走原生 items/options/icons 数组，跟原生菜单项同构：
+ * 宽度、高度、点击、滚动全部由原生逻辑处理，不再自己往 popupLayout 塞自定义 View。
  *
  * 行为：
- *   长按文本消息   → 菜单多出「替换显示文字」
- *   已替换过的消息 → 额外多出「恢复原文」
- *   长按任意消息   → 菜单多出「伪装发送时间」
- *   已伪装过的消息 → 额外多出「恢复原始时间」
+ *   打开「启用消息替换」→ 长按文本消息多出「替换显示文字」，已替换过的多出「恢复原文」
+ *   打开「启用时间伪装」→ 长按任意消息多出「伪装发送时间」，已伪装过的多出「恢复原始时间」
  * 设置只作用于本机渲染，不发送、不上传。
  */
 package uz.unnarsx.cherrygram.aiqiyi.local;
 
 import android.text.InputType;
-import android.widget.LinearLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.R;
-import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
-import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.EditTextBoldCursor;
-import org.telegram.ui.Components.LayoutHelper;
+
+import java.util.ArrayList;
 
 import uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig;
 
 public class AiqiyiMessageMenuInjector {
 
-    /**
-     * 往长按菜单里追加爱琦艺条目。
-     *
-     * @param chatActivity   当前聊天页
-     * @param popupLayout    菜单容器
-     * @param selectedObject 长按选中的消息
-     */
-    public static void showReplaceItems(ChatActivity chatActivity,
-                                        ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout,
-                                        MessageObject selectedObject) {
-        if (chatActivity == null || popupLayout == null || selectedObject == null
-                || selectedObject.messageOwner == null) {
-            return;
-        }
-        if (chatActivity.getParentActivity() == null) {
-            return;
-        }
+    public static final int OPTION_REPLACE_TEXT = 0x41510001;
+    public static final int OPTION_RESTORE_TEXT = 0x41510002;
+    public static final int OPTION_FAKE_TIME = 0x41510003;
+    public static final int OPTION_RESTORE_TIME = 0x41510004;
 
+    /**
+     * 往原生 items/options/icons 头部插入爱琦艺条目。
+     * 必须在 ChatActivity 构建 scrimPopupWindowItems 循环之前调用。
+     */
+    public static void appendMenuItems(MessageObject selectedObject,
+                                       ArrayList<CharSequence> items,
+                                       ArrayList<Integer> options,
+                                       ArrayList<Integer> icons) {
+        if (selectedObject == null || selectedObject.messageOwner == null) {
+            return;
+        }
+        if (items == null || options == null || icons == null) {
+            return;
+        }
         final long chatId = selectedObject.messageOwner.dialog_id;
         final int messageId = selectedObject.messageOwner.id;
+
+        final ArrayList<CharSequence> addItems = new ArrayList<>();
+        final ArrayList<Integer> addOptions = new ArrayList<>();
+        final ArrayList<Integer> addIcons = new ArrayList<>();
 
         final boolean canReplaceText = AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride()
                 && selectedObject.messageOwner.message != null
                 && selectedObject.messageOwner.message.length() > 0;
+        if (canReplaceText) {
+            addItems.add(LocaleController.getString(R.string.AQY_Menu_ReplaceText));
+            addOptions.add(OPTION_REPLACE_TEXT);
+            addIcons.add(R.drawable.msg_edit);
+            if (AiqiyiMessageReplaceStore.has(chatId, messageId)) {
+                addItems.add(LocaleController.getString(R.string.AQY_Menu_RestoreText));
+                addOptions.add(OPTION_RESTORE_TEXT);
+                addIcons.add(R.drawable.chats_undo);
+            }
+        }
 
-        final boolean canFakeTime = AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride();
+        if (AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride()) {
+            addItems.add(LocaleController.getString(R.string.AQY_Menu_FakeTime));
+            addOptions.add(OPTION_FAKE_TIME);
+            addIcons.add(R.drawable.msg_contacts_time);
+            if (AiqiyiMessageReplaceStore.hasTime(chatId, messageId)) {
+                addItems.add(LocaleController.getString(R.string.AQY_Menu_RestoreTime));
+                addOptions.add(OPTION_RESTORE_TIME);
+                addIcons.add(R.drawable.chats_undo);
+            }
+        }
 
-        if (!canReplaceText && !canFakeTime) {
+        if (addItems.isEmpty()) {
             return;
         }
-
-        final boolean hasReplace = AiqiyiMessageReplaceStore.has(chatId, messageId);
-        final boolean hasTime = AiqiyiMessageReplaceStore.hasTime(chatId, messageId);
-
-        LinearLayout sections = new LinearLayout(chatActivity.getParentActivity());
-        sections.setOrientation(LinearLayout.VERTICAL);
-
-        // ---- 分隔线 ----
-        ActionBarPopupWindow.GapView gap = new ActionBarPopupWindow.GapView(chatActivity.getContext(), chatActivity.getResourceProvider());
-        gap.setLayoutParams(LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
-        sections.addView(gap);
-
-        // ---- 替换显示文字（仅文本消息） ----
-        if (canReplaceText) {
-            ActionBarMenuSubItem replaceCell = new ActionBarMenuSubItem(chatActivity.getParentActivity(), true, false, chatActivity.getResourceProvider());
-            replaceCell.setTextAndIcon(
-                    LocaleController.getString(R.string.AQY_Menu_ReplaceText),
-                    R.drawable.msg_edit
-            );
-            replaceCell.setOnClickListener(v -> {
-                chatActivity.closeMenu();
-                showReplaceInput(chatActivity, chatId, messageId);
-            });
-            sections.addView(replaceCell);
-
-            if (hasReplace) {
-                ActionBarMenuSubItem restoreCell = new ActionBarMenuSubItem(chatActivity.getParentActivity(), false, false, chatActivity.getResourceProvider());
-                restoreCell.setTextAndIcon(
-                        LocaleController.getString(R.string.AQY_Menu_RestoreText),
-                        R.drawable.chats_undo
-                );
-                restoreCell.setOnClickListener(v -> {
-                    chatActivity.closeMenu();
-                    AiqiyiMessageReplaceStore.remove(chatId, messageId);
-                    refreshChat(chatActivity);
-                });
-                sections.addView(restoreCell);
-            }
-        }
-
-        // ---- 伪装发送时间（任意消息） ----
-        if (canFakeTime) {
-            ActionBarMenuSubItem timeCell = new ActionBarMenuSubItem(chatActivity.getParentActivity(), !canReplaceText, false, chatActivity.getResourceProvider());
-            timeCell.setTextAndIcon(
-                    LocaleController.getString(R.string.AQY_Menu_FakeTime),
-                    R.drawable.msg_contacts_time
-            );
-            timeCell.setOnClickListener(v -> {
-                chatActivity.closeMenu();
-                showTimeInput(chatActivity, chatId, messageId);
-            });
-            sections.addView(timeCell);
-
-            if (hasTime) {
-                ActionBarMenuSubItem restoreTimeCell = new ActionBarMenuSubItem(chatActivity.getParentActivity(), false, false, chatActivity.getResourceProvider());
-                restoreTimeCell.setTextAndIcon(
-                        LocaleController.getString(R.string.AQY_Menu_RestoreTime),
-                        R.drawable.chats_undo
-                );
-                restoreTimeCell.setOnClickListener(v -> {
-                    chatActivity.closeMenu();
-                    AiqiyiMessageReplaceStore.removeTime(chatId, messageId);
-                    refreshChat(chatActivity);
-                });
-                sections.addView(restoreTimeCell);
-            }
-        }
-
-        popupLayout.addView(sections, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        items.addAll(0, addItems);
+        options.addAll(0, addOptions);
+        icons.addAll(0, addIcons);
     }
 
-    /**
-     * 弹出输入框，让用户填写这条消息要显示成什么文字。
-     */
-    private static void showReplaceInput(ChatActivity chatActivity, long chatId, int messageId) {
+    /** 弹出输入框，让用户填写这条消息要显示成什么文字。 */
+    public static void openReplaceInput(ChatActivity chatActivity, long chatId, int messageId) {
         if (chatActivity.getParentActivity() == null) {
             return;
         }
@@ -169,10 +120,8 @@ public class AiqiyiMessageMenuInjector {
         builder.show();
     }
 
-    /**
-     * 弹出输入框，让用户填写这条消息要显示成几点（HH:mm）。
-     */
-    private static void showTimeInput(ChatActivity chatActivity, long chatId, int messageId) {
+    /** 弹出输入框，让用户填写这条消息要显示成几点（HH:mm）。 */
+    public static void openTimeInput(ChatActivity chatActivity, long chatId, int messageId) {
         if (chatActivity.getParentActivity() == null) {
             return;
         }
@@ -208,9 +157,17 @@ public class AiqiyiMessageMenuInjector {
         builder.show();
     }
 
-    /**
-     * 解析 "HH:mm" / "H:m" / "HH:mm:ss" 为当天秒数；失败返回 -1。
-     */
+    public static void restoreText(ChatActivity chatActivity, long chatId, int messageId) {
+        AiqiyiMessageReplaceStore.remove(chatId, messageId);
+        refreshChat(chatActivity);
+    }
+
+    public static void restoreTime(ChatActivity chatActivity, long chatId, int messageId) {
+        AiqiyiMessageReplaceStore.removeTime(chatId, messageId);
+        refreshChat(chatActivity);
+    }
+
+    /** 解析 "HH:mm" / "H:m" / "HH:mm:ss" 为当天秒数；失败返回 -1。 */
     private static int parseHhMm(String raw) {
         try {
             String[] parts = raw.split(":");

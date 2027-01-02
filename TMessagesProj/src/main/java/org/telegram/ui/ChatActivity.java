@@ -34269,13 +34269,11 @@ public class ChatActivity extends BaseFragment implements
                     CGMessageMenuInjector.INSTANCE.showGeminiItems(this, popupLayout, selectedObject);
                 }
 
-                // [Aiqiyi local] 长按菜单追加「替换显示文字 / 伪装发送时间」
-                if (popupLayout != null && selectedObject != null) {
-                    try {
-                        uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
-                                .showReplaceItems(this, popupLayout, selectedObject);
-                    } catch (Throwable ignore) {
-                    }
+                // [Aiqiyi local] 长按菜单追加「替换显示文字 / 伪装发送时间」（走原生 items/options，同原生渲染）
+                try {
+                    uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                            .appendMenuItems(selectedObject, items, options, icons);
+                } catch (Throwable ignore) {
                 }
                 // [Aiqiyi bookmark] 长按菜单追加「添加/移除书签」
                 if (popupLayout != null && selectedObject != null
@@ -36931,6 +36929,26 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }, getResourceProvider(), AlertsCreator.SUGGEST_DATE_PICKER_MODE_EDIT).show(), AmountUtils.Amount.of(suggestedPost != null ? suggestedPost.price : null), !ChatObject.canManageMonoForum(currentAccount, getDialogId()));
+                break;
+            }
+            case uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector.OPTION_REPLACE_TEXT: {
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                        .openReplaceInput(this, selectedObject.messageOwner.dialog_id, selectedObject.messageOwner.id);
+                break;
+            }
+            case uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector.OPTION_RESTORE_TEXT: {
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                        .restoreText(this, selectedObject.messageOwner.dialog_id, selectedObject.messageOwner.id);
+                break;
+            }
+            case uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector.OPTION_FAKE_TIME: {
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                        .openTimeInput(this, selectedObject.messageOwner.dialog_id, selectedObject.messageOwner.id);
+                break;
+            }
+            case uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector.OPTION_RESTORE_TIME: {
+                uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
+                        .restoreTime(this, selectedObject.messageOwner.dialog_id, selectedObject.messageOwner.id);
                 break;
             }
         }
