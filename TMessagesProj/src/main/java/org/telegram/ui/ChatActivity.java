@@ -34270,8 +34270,7 @@ public class ChatActivity extends BaseFragment implements
                 }
 
                 // [Aiqiyi local] 长按菜单追加「替换显示文字 / 伪装发送时间」
-                if (popupLayout != null && selectedObject != null
-                        && uz.unnarsx.cherrygram.core.configs.AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()) {
+                if (popupLayout != null && selectedObject != null) {
                     try {
                         uz.unnarsx.cherrygram.aiqiyi.local.AiqiyiMessageMenuInjector
                                 .showReplaceItems(this, popupLayout, selectedObject);

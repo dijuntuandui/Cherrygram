@@ -53,13 +53,11 @@ public class AiqiyiMessageMenuInjector {
         final long chatId = selectedObject.messageOwner.dialog_id;
         final int messageId = selectedObject.messageOwner.id;
 
-        final boolean canReplaceText = AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
-                && AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride()
+        final boolean canReplaceText = AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride()
                 && selectedObject.messageOwner.message != null
                 && selectedObject.messageOwner.message.length() > 0;
 
-        final boolean canFakeTime = AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
-                && AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride();
+        final boolean canFakeTime = AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride();
 
         if (!canReplaceText && !canFakeTime) {
             return;

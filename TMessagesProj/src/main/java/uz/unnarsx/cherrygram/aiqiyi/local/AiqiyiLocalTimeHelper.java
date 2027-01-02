@@ -36,8 +36,7 @@ public class AiqiyiLocalTimeHelper {
      * 从配置刷新内存镜像。App 启动时也应调用一次。
      */
     public static void syncFast() {
-        boolean on = AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
-                && AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride();
+        boolean on = AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOverride();
         fastEnabled = on;
         fastMode = on ? AiqiyiLocalDataConfig.INSTANCE.getLocalTimeMode() : 0;
         fastOffset = AiqiyiLocalDataConfig.INSTANCE.getLocalTimeOffset();

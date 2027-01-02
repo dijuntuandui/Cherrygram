@@ -28,8 +28,7 @@ public class AiqiyiLocalMessageHelper {
     }
 
     public static void syncFastEnabled() {
-        boolean on = AiqiyiLocalDataConfig.INSTANCE.getLocalZoneEnabled()
-                && AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride();
+        boolean on = AiqiyiLocalDataConfig.INSTANCE.getLocalMessageOverride();
         rebuildRules(AiqiyiLocalDataConfig.INSTANCE.getLocalMessageRules());
         List<String[]> c = cachedRules;
         fastEnabled = on && c != null && !c.isEmpty();
